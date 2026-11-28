@@ -3,6 +3,7 @@ import 'server-only';
 import { randomUUID } from 'node:crypto';
 
 import { pilotContactBlocked } from '@/lib/pilot-access-blocks';
+import { prepareFppBusinessProfiles } from '@/lib/fpp-business-profile';
 import { emptyVisitorSettings, fppVisitorDetails } from '@/lib/fpp-visitor-settings';
 import { prepareVisitorSettings, visiblePhoto } from '@/lib/fpp-visitor-storage';
 import { prepareRestaurantDatabase } from '@/lib/restaurant-data';
@@ -183,19 +184,38 @@ export async function getFppDirectory(): Promise<FppDirectoryProfile[]> {
   });
 }
 
-export async function getFppVisitorProfile(postId: string, language: 'en' | 'pt') {
+export async function getFppVisitorProfile(postId: string, language: 'en' | 'pt'): Promise<{
+  displayName: string;
+  hasPhoto: boolean;
+  businessId?: string;
+  details: Array<{ key: string; label: string; value: string | null | undefined }>;
+} | null> {
   await prepareFppCommunity();
   await prepareVisitorSettings();
   await prepareRestaurantDatabase();
+  await prepareFppBusinessProfiles();
 
   const [row] = sqlRows(await executePrivateSql(`SELECT COALESCE(l.name, p.author_name) AS author_name, l.id AS business_id, a.profession, a.skills, a.languages, a.projects,
+      b.description AS business_description, b.services AS business_services, b.markets AS business_markets,
       CASE WHEN l.id IS NULL AND json_extract(s.preferences, '$.shareDetails') = 1 THEN s.preferences ELSE NULL END AS shared_settings,
       CASE WHEN ${visiblePhoto} AND json_extract(s.preferences, '$.photo') <> '' THEN 1 ELSE 0 END AS has_photo
     FROM fpp_posts p JOIN professional_profiles a ON a.user_id = p.user_id
     LEFT JOIN fpp_visitor_settings s ON s.user_id = p.user_id
     ${fppBusinessJoin}
+    LEFT JOIN fpp_business_profiles b ON b.restaurant_id = l.id AND b.published = 1
     WHERE p.id = ? AND p.status = 'published' AND (COALESCE(p.restaurant_id, '') = '' OR l.id IS NOT NULL)`, [postId]));
   if (!row?.author_name) return null;
+  const identity = { displayName: row.author_name, hasPhoto: row.has_photo === '1' };
+  if (row.business_id) {
+    const countryNames = new Intl.DisplayNames([language], { type: 'region' });
+    const markets: string[] = JSON.parse(row.business_markets ?? '[]');
+    const businessDetails = [
+      { key: 'description', label: language === 'pt' ? 'Sobre o restaurante' : 'About the restaurant', value: row.business_description },
+      { key: 'services', label: language === 'pt' ? 'Serviços' : 'Services', value: row.business_services },
+      { key: 'markets', label: language === 'pt' ? 'Países de colaboração' : 'Collaboration countries', value: markets.map(code => countryNames.of(code)).join(', ') },
+    ];
+    return { ...identity, details: businessDetails.filter(detail => detail.value), businessId: row.business_id };
+  }
   const details = row.shared_settings ? fppVisitorDetails({
     displayName: row.author_name,
     profession: row.profession ?? '',
@@ -203,7 +223,7 @@ export async function getFppVisitorProfile(postId: string, language: 'en' | 'pt'
     languages: row.languages ?? '',
     projects: row.projects ?? '',
   }, { ...emptyVisitorSettings, ...JSON.parse(row.shared_settings) }, language) : [];
-  return { displayName: row.author_name, details, hasPhoto: row.has_photo === '1', ...(row.business_id ? { businessId: row.business_id } : {}) };
+  return { ...identity, details };
 }
 
 export async function getPublishedFppPhoto(postId: string) {

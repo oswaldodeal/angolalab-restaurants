@@ -2,11 +2,13 @@ import RestaurantOrders from '@/components/RestaurantOrders';
 import OwnerPublishedComments from '@/components/OwnerPublishedComments';
 import OwnerLogoForm from '@/components/OwnerLogoForm';
 import OwnerDetailsForm from '@/components/OwnerDetailsForm';
+import OwnerBusinessProfileForm from '@/components/OwnerBusinessProfileForm';
 import OwnerCoverPhoto from '@/components/OwnerCoverPhoto';
 import { createHash } from 'node:crypto';
 import OwnerMenuPhotos from '@/components/OwnerMenuPhotos';
 import Link from 'next/link';
 import { getOwnedRestaurants } from '@/lib/restaurant-owners';
+import { getOwnedFppBusinessProfiles } from '@/lib/fpp-business-profile';
 import { readMenuPhotos } from '@/lib/store';
 import StaffMenuEditor from '@/components/StaffMenuEditor';
 
@@ -16,6 +18,7 @@ export default async function OwnerRestaurants({ userId, language }: { userId: s
   try { restaurants = await getOwnedRestaurants(); }
   catch { return <p role="alert" className="mt-6 text-red-700">{pt ? 'Não foi possível carregar os seus restaurantes. Tente novamente.' : 'Unable to load your restaurants. Please try again.'}</p>; }
   if (!restaurants.length) return null;
+  const businessProfiles = await getOwnedFppBusinessProfiles(userId).catch(() => null);
   return <section className="mt-6 border-t border-[#ded8c5] pt-6">
     <h2 className="text-xl font-semibold">{pt ? 'Os meus restaurantes' : 'My restaurants'}</h2>
     <div className="mt-4 space-y-6">{restaurants.map(restaurant => <article key={restaurant.id} className="rounded-xl border border-[#ded8c5] p-4">
@@ -23,6 +26,9 @@ export default async function OwnerRestaurants({ userId, language }: { userId: s
         <h3 className="text-lg font-semibold">{restaurant.name}</h3>
         <Link href={`${pt ? '/pt/restaurantes' : '/en/restaurants'}/${restaurant.id}`} className="font-semibold text-emerald-700 underline underline-offset-4">{pt ? 'Ver perfil' : 'View profile'}</Link>
       </div>
+      {businessProfiles
+        ? <OwnerBusinessProfileForm id={restaurant.id!} language={language} profile={businessProfiles.get(restaurant.id!)} />
+        : <p role="alert" className="mt-4 text-sm text-red-700">{pt ? 'Não foi possível carregar os detalhes do Perfil Empresarial.' : 'Unable to load Business Profile details.'}</p>}
       <RestaurantOrders userId={userId} language={language} restaurantId={restaurant.id!} counter />
       <OwnerPublishedComments restaurantId={restaurant.id!} userId={userId} language={language}/>
       <OwnerLogoForm id={restaurant.id!} language={language} src={restaurant.logo_url} token={restaurant.logo_url ? createHash('sha256').update(restaurant.logo_url).digest('hex') : ''} />
