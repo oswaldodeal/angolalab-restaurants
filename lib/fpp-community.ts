@@ -220,6 +220,17 @@ export async function getPublishedFppPhoto(postId: string) {
 
 export const fppReviewPageSize = 25;
 
+export async function getFppNewProfiles(page: number) {
+  await prepareFppCommunity();
+  return sqlRows(await executePrivateSql(`SELECT a.user_id, a.display_name, a.profession
+    FROM professional_profiles a
+    WHERE NOT EXISTS (SELECT 1 FROM fpp_posts p WHERE p.user_id = a.user_id)
+    ORDER BY a.display_name COLLATE NOCASE, a.user_id
+    LIMIT CAST(? AS INTEGER) OFFSET CAST(? AS INTEGER)`,
+  [String(fppReviewPageSize + 1), String((page - 1) * fppReviewPageSize)])) as unknown as
+    Array<{ user_id: string; display_name: string; profession: string }>;
+}
+
 export async function getFppReview(page: number) {
   await prepareFppCommunity();
   const offset = (page - 1) * fppReviewPageSize;

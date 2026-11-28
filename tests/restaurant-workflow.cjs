@@ -898,7 +898,7 @@ async function action(id, decision, consent = true) {
   assert.equal(await submitProfessionalProfile(null, profileForm), 'blocked');
   assert.equal((await getProfessionalProfile(profileOwner)).displayName, 'João Updated');
   const { shareFppPost } = load('app/professional-profile/actions');
-  const { getOwnFppPosts, getPublishedFppPosts, getFppReview } = load('lib/fpp-community');
+  const { getOwnFppPosts, getPublishedFppPosts, getFppNewProfiles, getFppReview } = load('lib/fpp-community');
   const { decideFpp } = load('app/staff/review/fpp/actions');
   const staffDecision = async (id, decision) => {
     const form = new FormData();
@@ -928,6 +928,9 @@ async function action(id, decision, consent = true) {
   assert.equal(await shareFppPost(null, postForm), 'not-eligible');
   clerkUserId = profileOwner;
   assert.equal((await getOwnFppPosts(profileOwner)).length, 0);
+  const newProfiles = await getFppNewProfiles(1);
+  assert.ok(newProfiles.some(profile => profile.user_id === profileOwner));
+  assert.ok(!newProfiles.some(profile => profile.user_id === 'user_no_profile'));
   assert.equal(db.prepare('SELECT id FROM fpp_requests WHERE user_id=?').get(profileOwner), undefined);
   session = load('lib/staff-auth').makeSession();
   postForm.delete('consent');
@@ -942,6 +945,9 @@ async function action(id, decision, consent = true) {
   assert.equal(ownPosts.length, 3);
   assert.equal((await getOwnFppPosts(otherProfileOwner)).length, 0);
   assert.equal((await getPublishedFppPosts()).length, 0);
+  const remainingNewProfiles = await getFppNewProfiles(1);
+  assert.ok(!remainingNewProfiles.some(profile => profile.user_id === profileOwner), 'Submitting a pending post removes an author from New profiles');
+  assert.ok(remainingNewProfiles.some(profile => profile.user_id === otherProfileOwner));
   const idea = ownPosts.find(post => post.kind === 'idea');
   const question = ownPosts.find(post => post.kind === 'question');
   loggedIn = false;

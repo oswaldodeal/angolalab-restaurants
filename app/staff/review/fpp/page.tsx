@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { staffAuthorized } from '@/lib/staff-auth';
 import { getFppCommentReview } from '@/lib/fpp-comments';
-import { fppReviewPageSize, getFppReview } from '@/lib/fpp-community';
+import { fppReviewPageSize, getFppNewProfiles, getFppReview } from '@/lib/fpp-community';
 import { fppPostTypes, fppPostStatusLabels } from '@/lib/fpp-posts';
 import { decideFpp, decideFppComment } from './actions';
 
@@ -16,10 +16,15 @@ export default async function FppAdmin({ searchParams }: { searchParams: Promise
   const query = await searchParams;
   const page = /^\d{1,6}$/.test(query.page ?? '') ? Math.max(1, Number(query.page)) : 1;
   const commentsView = query.view === 'comments';
-  const review = commentsView ? null : await getFppReview(page).catch(() => null);
+  const profilesView = query.view === 'profiles';
+  const postsView = !commentsView && !profilesView;
+  const review = postsView ? await getFppReview(page).catch(() => null) : null;
   const comments = commentsView ? await getFppCommentReview(page, fppReviewPageSize).catch(() => null) : null;
-  const active = commentsView ? comments : review;
-  const pageLink = (number: number) => `?page=${number}${commentsView ? '&view=comments' : ''}`;
+  const profiles = profilesView ? await getFppNewProfiles(page).catch(() => null) : null;
+  const active = profilesView ? profiles : commentsView ? comments : review;
+  const pageLink = (number: number) => `?page=${number}${postsView ? '' : '&view=' + query.view}`;
+  const emptyMessage = profilesView ? 'No profiles without posts on this page.'
+    : commentsView ? 'No comments to review.' : 'No posts on this page.';
 
   return (
     <section className="min-h-[65vh] bg-white px-5 py-12 text-[#222]">
@@ -27,14 +32,22 @@ export default async function FppAdmin({ searchParams }: { searchParams: Promise
         <Link href="/staff/review" className="font-semibold text-emerald-800 underline">Back to Staff Review</Link>
         <h1 className="mt-5 text-3xl font-semibold">FPP admin</h1>
         <nav aria-label="FPP navigation" className="mt-4 flex flex-wrap gap-4 border-b border-[#D2AC37] pb-4">
-          <Link className="font-semibold text-emerald-800 underline" href="/staff/review/fpp" aria-current={!commentsView ? 'page' : undefined}>Posts</Link>
+          <Link className="font-semibold text-emerald-800 underline" href="/staff/review/fpp" aria-current={postsView ? 'page' : undefined}>Posts</Link>
           <Link className="font-semibold text-emerald-800 underline" href="?view=comments" aria-current={commentsView ? 'page' : undefined}>Comments</Link>
+          <Link className="font-semibold text-emerald-800 underline" href="?view=profiles" aria-current={profilesView ? 'page' : undefined}>New profiles</Link>
           <Link className="font-semibold text-emerald-800 underline" href="/en/professionals">View AngolaLab Community</Link>
         </nav>
         {query.result && <p role="status" className="mt-4">{query.result === 'saved' ? 'Decision saved.' : query.result === 'stale' ? 'This item has already changed. Review its current status.' : 'Unable to save the decision.'}</p>}
         {!active && <p role="alert" className="mt-6 text-red-700">Unable to load FPP review. Reload to try again.</p>}
-        {active?.length === 0 && <p className="mt-6">{commentsView ? 'No comments to review.' : 'No posts on this page.'}</p>}
+        {profilesView && <p className="mt-6">People who have saved a professional profile and haven’t submitted a community post.</p>}
+        {active?.length === 0 && <p className="mt-6">{emptyMessage}</p>}
         <div className="mt-6 space-y-4">
+          {profiles?.slice(0, fppReviewPageSize).map(profile => (
+            <article key={profile.user_id} className="rounded-xl border border-[#ded8c5] bg-[#fffdf8] p-5">
+              <h2 className="break-words text-lg font-semibold">{profile.display_name}</h2>
+              {profile.profession && <p className="mt-1 break-words text-sm">{profile.profession}</p>}
+            </article>
+          ))}
           {comments?.slice(0, fppReviewPageSize).map(comment => <article key={comment.id} className="rounded-xl border border-[#ded8c5] bg-[#fffdf8] p-5">
             <p className="text-sm">{fppPostStatusLabels[comment.status].en}</p>
             <h2 className="mt-2 break-words text-lg font-semibold">{comment.post_title}</h2>
