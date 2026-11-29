@@ -2,6 +2,7 @@ import 'server-only';
 
 import { randomUUID } from 'node:crypto';
 
+import { businessInterests } from '@/lib/business-interests';
 import { pilotContactBlocked } from '@/lib/pilot-access-blocks';
 import { prepareFppBusinessProfiles } from '@/lib/fpp-business-profile';
 import { emptyVisitorSettings, fppVisitorDetails } from '@/lib/fpp-visitor-settings';
@@ -196,7 +197,7 @@ export async function getFppVisitorProfile(postId: string, language: 'en' | 'pt'
   await prepareFppBusinessProfiles();
 
   const [row] = sqlRows(await executePrivateSql(`SELECT COALESCE(l.name, p.author_name) AS author_name, l.id AS business_id, a.profession, a.skills, a.languages, a.projects,
-      b.description AS business_description, b.services AS business_services, b.markets AS business_markets,
+      b.description AS business_description, b.services AS business_services, b.interests AS business_interests,
       CASE WHEN l.id IS NULL AND json_extract(s.preferences, '$.shareDetails') = 1 THEN s.preferences ELSE NULL END AS shared_settings,
       CASE WHEN ${visiblePhoto} AND json_extract(s.preferences, '$.photo') <> '' THEN 1 ELSE 0 END AS has_photo
     FROM fpp_posts p JOIN professional_profiles a ON a.user_id = p.user_id
@@ -207,12 +208,12 @@ export async function getFppVisitorProfile(postId: string, language: 'en' | 'pt'
   if (!row?.author_name) return null;
   const identity = { displayName: row.author_name, hasPhoto: row.has_photo === '1' };
   if (row.business_id) {
-    const countryNames = new Intl.DisplayNames([language], { type: 'region' });
-    const markets: string[] = JSON.parse(row.business_markets ?? '[]');
+    const interests: string[] = JSON.parse(row.business_interests ?? '[]');
+    const interestLabels = businessInterests.filter(interest => interests.includes(interest.id)).map(interest => interest[language]);
     const businessDetails = [
       { key: 'description', label: language === 'pt' ? 'Sobre o restaurante' : 'About the restaurant', value: row.business_description },
       { key: 'services', label: language === 'pt' ? 'Serviços' : 'Services', value: row.business_services },
-      { key: 'markets', label: language === 'pt' ? 'Países de colaboração' : 'Collaboration countries', value: markets.map(code => countryNames.of(code)).join(', ') },
+      { key: 'interests', label: language === 'pt' ? 'Interesses comerciais' : 'Business interests', value: interestLabels.join(', ') },
     ];
     return { ...identity, details: businessDetails.filter(detail => detail.value), businessId: row.business_id };
   }

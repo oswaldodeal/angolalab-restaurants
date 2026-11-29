@@ -3,7 +3,7 @@
 import { useActionState, useState } from 'react';
 import { saveBusinessProfile } from '@/app/owner/business-profile-actions';
 import type { BusinessProfile } from '@/lib/fpp-business-profile';
-import { countryCodes } from '@/lib/fpp-visitor-settings';
+import { businessInterests } from '@/lib/business-interests';
 
 export default function OwnerBusinessProfileForm({ id, language, profile }: {
   id: string;
@@ -11,8 +11,7 @@ export default function OwnerBusinessProfileForm({ id, language, profile }: {
   profile?: BusinessProfile;
 }) {
   const pt = language === 'pt';
-  const countries = new Intl.DisplayNames([language], { type: 'region' });
-  const [draft, setDraft] = useState(profile ?? { description: '', services: '', markets: [], published: false });
+  const [draft, setDraft] = useState(profile ?? { description: '', services: '', interests: [], published: false });
   const [result, action, pending] = useActionState(saveBusinessProfile, '');
   const [dirty, setDirty] = useState(false);
   const saved = result === 'saved' || result === 'published';
@@ -37,18 +36,18 @@ export default function OwnerBusinessProfileForm({ id, language, profile }: {
               onChange={event => setDraft({ ...draft, services: event.target.value })} />
           </label>
           <fieldset>
-            <legend className="font-semibold">{pt ? 'Países onde queremos colaborar' : 'Countries where we want to collaborate'}</legend>
+            <legend className="font-semibold">{pt ? 'Interesses comerciais' : 'Business interests'}</legend>
             <div className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-              {countryCodes.map(code => (
-                <label key={code} className="flex items-start gap-2">
-                  <input type="checkbox" name="markets" value={code} checked={draft.markets.includes(code)}
+              {businessInterests.map(interest => (
+                <label key={interest.id} className="flex items-start gap-2">
+                  <input type="checkbox" name="interests" value={interest.id} checked={draft.interests.includes(interest.id)}
                     className="mt-1 accent-[#927018]" onChange={event => {
                       const checked = event.target.checked;
                       setDraft(current => ({
-                        ...current, markets: checked ? [...current.markets, code] : current.markets.filter(market => market !== code),
+                        ...current, interests: checked ? [...current.interests, interest.id] : current.interests.filter(id => id !== interest.id),
                       }));
                     }} />
-                  {countries.of(code)}
+                  {interest[language]}
                 </label>
               ))}
             </div>

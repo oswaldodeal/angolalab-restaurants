@@ -959,6 +959,12 @@ async function action(id, decision, consent = true) {
   assert.deepEqual(Object.keys(visible).sort(), ['author_name', 'body', 'business_id', 'business_name', 'business_tier', 'has_photo', 'id', 'kind', 'title']);
   assert.equal(visible.author_name, 'João Updated');
   assert.equal(visible.id, idea.id);
+  db.exec(`CREATE TABLE fpp_business_profiles (
+    restaurant_id TEXT PRIMARY KEY NOT NULL, description TEXT NOT NULL, services TEXT NOT NULL,
+    markets TEXT NOT NULL CHECK (json_valid(markets)), published INTEGER NOT NULL
+  )`);
+  db.prepare('INSERT INTO fpp_business_profiles VALUES (?, ?, ?, ?, 1)')
+    .run(another.id, 'Existing description', 'Existing services', '["AO"]');
   const { getFppVisitorProfile, getFppDirectory } = load('lib/fpp-community');
   const { saveFppVisitorSettings: saveVisitorProfile } = load('app/professional-profile/visitor-actions');
   const visitorPreferences = new FormData();
@@ -1020,12 +1026,14 @@ async function action(id, decision, consent = true) {
   assert.equal(await staffDecision(businessPost.id, 'published'), '/staff/review/fpp?result=saved');
   const { saveBusinessProfile } = load('app/owner/business-profile-actions');
   const { getOwnedFppBusinessProfiles } = load('lib/fpp-business-profile');
+  assert.deepEqual((await getFppVisitorProfile(businessPost.id, 'en')).details.map(detail => detail.value),
+    ['Existing description', 'Existing services'], 'Legacy details stay visible without publishing old countries');
   const businessForm = new FormData();
   businessForm.set('id', another.id);
   businessForm.set('description', 'Cozinha angolana em Luanda.');
   businessForm.set('services', 'Catering para eventos.');
-  businessForm.append('markets', 'AO');
-  businessForm.append('markets', 'GB');
+  businessForm.append('interests', 'wholesale-food');
+  businessForm.append('interests', 'drinks');
   assert.equal(await saveBusinessProfile('', businessForm), 'saved');
   assert.equal((await getOwnedFppBusinessProfiles(clerkUserId)).get(another.id).published, false);
   assert.deepEqual((await getFppVisitorProfile(businessPost.id, 'en')).details, []);
@@ -1036,8 +1044,8 @@ async function action(id, decision, consent = true) {
   clerkUserId = 'user_secondcounter123456';
   assert.equal(await saveBusinessProfile('', businessForm), 'published');
   const businessDetails = (await getFppVisitorProfile(businessPost.id, 'en')).details;
-  assert.deepEqual(businessDetails.map(detail => detail.value), ['Cozinha angolana em Luanda.', 'Catering para eventos.', 'Angola, United Kingdom']);
-  assert.equal((await getFppVisitorProfile(businessPost.id, 'pt')).details[2].value, 'Angola, Reino Unido');
+  assert.deepEqual(businessDetails.map(detail => detail.value), ['Cozinha angolana em Luanda.', 'Catering para eventos.', 'Wholesale food, Drinks suppliers']);
+  assert.equal((await getFppVisitorProfile(businessPost.id, 'pt')).details[2].value, 'Alimentos por grosso, Fornecedores de bebidas');
   businessForm.delete('published');
   assert.equal(await saveBusinessProfile('', businessForm), 'saved');
   assert.deepEqual((await getFppVisitorProfile(businessPost.id, 'en')).details, []);
