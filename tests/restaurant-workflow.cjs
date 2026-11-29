@@ -997,10 +997,12 @@ async function action(id, decision, consent = true) {
   assert.ok(!(await getFppDirectory()).some(entry => entry.name === 'Other learner'));
   assert.equal(await saveVisitorProfile(null, visitorPreferences), 'saved');
   const newDirectoryEntry = (await getFppDirectory()).find(entry => entry.name === 'Other learner');
-  assert.equal(newDirectoryEntry.id, null, 'A new profile can opt into the directory before its first post');
+  assert.match(newDirectoryEntry.id, /^[a-f0-9-]{36}$/);
+  assert.equal((await getFppVisitorProfile(newDirectoryEntry.id, 'en')).displayName, 'Other learner');
   visitorPreferences.delete('directoryDetails');
   assert.equal(await saveVisitorProfile(null, visitorPreferences), 'saved');
   assert.ok(!(await getFppDirectory()).some(entry => entry.name === 'Other learner'));
+  assert.equal(await getFppVisitorProfile(newDirectoryEntry.id, 'en'), null);
   visitorPreferences.set('directoryDetails', 'on');
   clerkUserId = profileOwner;
 

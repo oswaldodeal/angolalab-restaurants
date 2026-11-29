@@ -156,11 +156,32 @@ export type FppDirectoryProfile = {
   bio?: string;
 };
 
+let directoryLinksReady: Promise<unknown> | undefined;
+function prepareDirectoryLinks() {
+  directoryLinksReady ??= executePrivateSql(`CREATE TABLE IF NOT EXISTS fpp_directory_links (
+    user_id TEXT PRIMARY KEY NOT NULL REFERENCES professional_profiles(user_id),
+    id TEXT UNIQUE NOT NULL
+  )`).catch(error => { directoryLinksReady = undefined; throw error; });
+  return directoryLinksReady;
+}
+
+const directoryOptIn = "json_extract(s.preferences, '$.directoryDetails') = 1";
+const profilePhotoFlag = `CASE WHEN ${visiblePhoto} AND json_extract(s.preferences, '$.photo') <> '' THEN 1 ELSE 0 END`;
+
 export async function getFppDirectory(): Promise<FppDirectoryProfile[]> {
   await prepareFppCommunity();
   await prepareVisitorSettings();
   await prepareRestaurantDatabase();
   await prepareFppBusinessProfiles();
+  await prepareDirectoryLinks();
+  await executePrivateSql(`INSERT INTO fpp_directory_links (user_id, id)
+    SELECT s.user_id, lower(hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-' ||
+      hex(randomblob(2)) || '-' || hex(randomblob(2)) || '-' || hex(randomblob(6)))
+    FROM fpp_visitor_settings s WHERE ${directoryOptIn}
+      AND NOT EXISTS (SELECT 1 FROM fpp_directory_links d WHERE d.user_id = s.user_id)
+      AND NOT EXISTS (SELECT 1 FROM fpp_posts p WHERE p.user_id = s.user_id)
+    ON CONFLICT(user_id) DO NOTHING`);
+
 
   const rows = sqlRows(await executePrivateSql(`WITH latest AS (
     SELECT p.id, COALESCE(l.name, p.author_name) AS author_name, l.id AS business_id,
@@ -178,11 +199,12 @@ export async function getFppDirectory(): Promise<FppDirectoryProfile[]> {
     SELECT id, author_name, business_id, directory_fields, introductions, has_photo, profession, skills, languages
     FROM latest WHERE position = 1
     UNION ALL
-    SELECT NULL, a.display_name, NULL, json_extract(s.preferences, '$.visible'),
+    SELECT d.id, a.display_name, NULL, json_extract(s.preferences, '$.visible'),
       CASE WHEN json_extract(s.preferences, '$.introductions') = 1 THEN 1 ELSE 0 END,
-      0, a.profession, a.skills, a.languages
+      ${profilePhotoFlag}, a.profession, a.skills, a.languages
     FROM professional_profiles a JOIN fpp_visitor_settings s ON s.user_id = a.user_id
-    WHERE json_extract(s.preferences, '$.directoryDetails') = 1
+    JOIN fpp_directory_links d ON d.user_id = a.user_id
+    WHERE ${directoryOptIn}
       AND NOT EXISTS (SELECT 1 FROM fpp_posts p WHERE p.user_id = a.user_id)
   ) SELECT entries.*, b.description AS bio FROM entries
     LEFT JOIN fpp_business_profiles b ON b.restaurant_id = entries.business_id AND b.published = 1
@@ -214,7 +236,7 @@ export async function getFppVisitorProfile(postId: string, language: 'en' | 'pt'
   await prepareRestaurantDatabase();
   await prepareFppBusinessProfiles();
 
-  const [row] = sqlRows(await executePrivateSql(`SELECT COALESCE(l.name, p.author_name) AS author_name, l.id AS business_id, a.profession, a.skills, a.languages, a.projects,
+  const [post] = sqlRows(await executePrivateSql(`SELECT COALESCE(l.name, p.author_name) AS author_name, l.id AS business_id, a.profession, a.skills, a.languages, a.projects,
       b.description AS business_description, b.services AS business_services, b.interests AS business_interests,
       CASE WHEN l.id IS NULL AND json_extract(s.preferences, '$.shareDetails') = 1 THEN s.preferences ELSE NULL END AS shared_settings,
       CASE WHEN ${visiblePhoto} AND json_extract(s.preferences, '$.photo') <> '' THEN 1 ELSE 0 END AS has_photo
@@ -223,6 +245,7 @@ export async function getFppVisitorProfile(postId: string, language: 'en' | 'pt'
     ${fppBusinessJoin}
     LEFT JOIN fpp_business_profiles b ON b.restaurant_id = l.id AND b.published = 1
     WHERE p.id = ? AND p.status = 'published' AND (COALESCE(p.restaurant_id, '') = '' OR l.id IS NOT NULL)`, [postId]));
+  const row = post ?? await getOptedInDirectoryProfile(postId);
   if (!row?.author_name) return null;
   const identity = { displayName: row.author_name, hasPhoto: row.has_photo === '1' };
   if (row.business_id) {
@@ -245,6 +268,18 @@ export async function getFppVisitorProfile(postId: string, language: 'en' | 'pt'
   return { ...identity, details };
 }
 
+async function getOptedInDirectoryProfile(id: string) {
+  await prepareDirectoryLinks();
+  const [row] = sqlRows(await executePrivateSql(`SELECT a.display_name AS author_name,
+    a.profession, a.skills, a.languages, a.projects,
+    CASE WHEN json_extract(s.preferences, '$.shareDetails') = 1 THEN s.preferences END AS shared_settings,
+    ${profilePhotoFlag} AS has_photo
+    FROM fpp_directory_links d JOIN professional_profiles a ON a.user_id = d.user_id
+    JOIN fpp_visitor_settings s ON s.user_id = d.user_id
+    WHERE d.id = ? AND ${directoryOptIn}`, [id]));
+  return row;
+}
+
 export async function getPublishedFppPhoto(postId: string) {
   await Promise.all([prepareFppCommunity(), prepareVisitorSettings(), prepareRestaurantDatabase()]);
   const [row] = sqlRows(await executePrivateSql(`SELECT json_extract(s.preferences, '$.photo') AS photo
@@ -254,7 +289,12 @@ export async function getPublishedFppPhoto(postId: string) {
         SELECT 1 FROM restaurant_owners o JOIN restaurant_listings l ON l.id = o.restaurant_id
         WHERE o.clerk_user_id = p.user_id AND l.id = p.restaurant_id
       ))`, [postId]));
-  return row?.photo ?? null;
+  if (row?.photo) return row.photo;
+  await prepareDirectoryLinks();
+  const [directory] = sqlRows(await executePrivateSql(`SELECT json_extract(s.preferences, '$.photo') AS photo
+    FROM fpp_directory_links d JOIN fpp_visitor_settings s ON s.user_id = d.user_id
+    WHERE d.id = ? AND ${directoryOptIn} AND ${visiblePhoto}`, [postId]));
+  return directory?.photo ?? null;
 }
 
 export const fppReviewPageSize = 25;
