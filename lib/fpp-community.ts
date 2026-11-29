@@ -153,12 +153,14 @@ export type FppDirectoryProfile = {
   hasPhoto: boolean;
   introductions: boolean;
   business?: true;
+  bio?: string;
 };
 
 export async function getFppDirectory(): Promise<FppDirectoryProfile[]> {
   await prepareFppCommunity();
   await prepareVisitorSettings();
   await prepareRestaurantDatabase();
+  await prepareFppBusinessProfiles();
 
   const rows = sqlRows(await executePrivateSql(`WITH latest AS (
     SELECT p.id, COALESCE(l.name, p.author_name) AS author_name, l.id AS business_id,
@@ -182,7 +184,9 @@ export async function getFppDirectory(): Promise<FppDirectoryProfile[]> {
     FROM professional_profiles a JOIN fpp_visitor_settings s ON s.user_id = a.user_id
     WHERE json_extract(s.preferences, '$.directoryDetails') = 1
       AND NOT EXISTS (SELECT 1 FROM fpp_posts p WHERE p.user_id = a.user_id)
-  ) SELECT * FROM entries ORDER BY author_name COLLATE NOCASE, id`));
+  ) SELECT entries.*, b.description AS bio FROM entries
+    LEFT JOIN fpp_business_profiles b ON b.restaurant_id = entries.business_id AND b.published = 1
+    ORDER BY entries.author_name COLLATE NOCASE, entries.id`));
 
   return rows.map(row => {
     const visible: string[] = row.directory_fields ? JSON.parse(row.directory_fields) : [];
@@ -194,7 +198,7 @@ export async function getFppDirectory(): Promise<FppDirectoryProfile[]> {
       languages: visible.includes('languages') ? (row.languages ?? '') : '',
       hasPhoto: row.has_photo === '1',
       introductions: row.introductions === '1',
-      ...(row.business_id ? { business: true as const } : {}),
+      ...(row.business_id ? { business: true as const, bio: row.bio ?? '' } : {}),
     };
   });
 }
