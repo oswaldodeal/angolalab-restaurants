@@ -993,6 +993,17 @@ async function action(id, decision, consent = true) {
   assert.equal(directory.length, 1);
   assert.equal(directory[0].skills, 'Web design');
   assert.equal(directory[0].profession, '');
+  clerkUserId = otherProfileOwner;
+  assert.ok(!(await getFppDirectory()).some(entry => entry.name === 'Other learner'));
+  assert.equal(await saveVisitorProfile(null, visitorPreferences), 'saved');
+  const newDirectoryEntry = (await getFppDirectory()).find(entry => entry.name === 'Other learner');
+  assert.equal(newDirectoryEntry.id, null, 'A new profile can opt into the directory before its first post');
+  visitorPreferences.delete('directoryDetails');
+  assert.equal(await saveVisitorProfile(null, visitorPreferences), 'saved');
+  assert.ok(!(await getFppDirectory()).some(entry => entry.name === 'Other learner'));
+  visitorPreferences.set('directoryDetails', 'on');
+  clerkUserId = profileOwner;
+
   assert.equal(JSON.stringify(directory).includes('Private city'), false);
   visitorPreferences.delete('shareDetails');
   assert.equal(await saveVisitorProfile(null, visitorPreferences), 'saved');

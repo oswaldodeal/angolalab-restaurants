@@ -31,8 +31,8 @@ export default function FppDirectory({ language, profiles }: {
         <div className="rounded-2xl border border-[#dedbd3] bg-white p-6 sm:p-9">
           <h1 className="text-3xl font-bold sm:text-4xl">{pt ? 'Descubra pessoas e empresas' : 'Discover People & Businesses'}</h1>
           <p className="mt-3 max-w-3xl text-sm leading-7 text-[#555]">
-            {pt ? 'Encontre profissionais, investigadores, criadores de projetos e empresas que já publicaram na comunidade. Os detalhes do perfil aparecem com autorização do titular.'
-              : 'Find professionals, researchers, project builders and businesses who have published in the community. Profile details appear with the owner’s permission.'}
+            {pt ? 'Encontre profissionais, investigadores, criadores de projetos e empresas da comunidade. Os detalhes do perfil aparecem com autorização do titular.'
+              : 'Find professionals, researchers, project builders and businesses in the community. Profile details appear with the owner’s permission.'}
           </p>
         </div>
 
@@ -59,18 +59,18 @@ export default function FppDirectory({ language, profiles }: {
             <p className="rounded-xl border border-[#dedbd3] bg-white p-6 text-sm text-[#555]">
               {results === undefined ? (pt ? 'O diretório está temporariamente indisponível.' : 'The directory is temporarily unavailable.')
                 : profiles?.length ? (pt ? 'Nenhum perfil corresponde à pesquisa.' : 'No profiles match your search.')
-                : (pt ? 'Ainda não há perfis com publicações na comunidade.' : 'No profiles have published in the community yet.')}
+                : (pt ? 'Ainda não há perfis no diretório.' : 'No profiles in the directory yet.')}
             </p>
           ) : (
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {results.map(profile => <article key={profile.id} className="flex min-w-0 flex-col rounded-2xl border border-[#dedbd3] bg-white p-5 shadow-sm">
+              {results.map((profile, index) => <article key={profile.id ?? 'new-' + index} className="flex min-w-0 flex-col rounded-2xl border border-[#dedbd3] bg-white p-5 shadow-sm">
                 <div className="flex items-start gap-3">
-                  {profile.hasPhoto
+                  {profile.id && profile.hasPhoto
                     ? <img src={'/api/fpp/photo/' + profile.id} alt="" loading="lazy" width={56} height={56} className="size-14 shrink-0 rounded-full object-cover" />
                     : <span aria-hidden="true" className="flex size-14 shrink-0 items-center justify-center rounded-full bg-[#e9ddbc] text-xl font-bold text-[#5f4a18]">{Array.from(profile.name)[0]}</span>}
                   <div className="min-w-0">
                     <h2 className="break-words text-lg font-bold">
-                      <Link href={visitorBase + profile.id} className="text-emerald-800 underline-offset-4 hover:underline focus-visible:underline">{profile.name}</Link>
+                      {profile.id ? <Link href={visitorBase + profile.id} className="text-emerald-800 underline-offset-4 hover:underline focus-visible:underline">{profile.name}</Link> : profile.name}
                     </h2>
                     {profile.business && <p className="mt-1 text-sm font-medium text-[#76570f]">{pt ? 'Perfil Empresarial' : 'Business Profile'}</p>}
                     {profile.profession && <p className="mt-1 break-words text-sm text-[#555]">{profile.profession}</p>}

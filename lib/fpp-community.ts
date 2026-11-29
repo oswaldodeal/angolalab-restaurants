@@ -145,7 +145,7 @@ async function readFppFeed() {
 }
 
 export type FppDirectoryProfile = {
-  id: string;
+  id: string | null;
   name: string;
   profession: string;
   skills: string;
@@ -172,13 +172,22 @@ export async function getFppDirectory(): Promise<FppDirectoryProfile[]> {
     LEFT JOIN fpp_visitor_settings s ON s.user_id = p.user_id
     ${fppBusinessJoin}
     WHERE p.status = 'published' AND (COALESCE(p.restaurant_id, '') = '' OR l.id IS NOT NULL)
-  ) SELECT id, author_name, business_id, directory_fields, introductions, has_photo, profession, skills, languages
-    FROM latest WHERE position = 1 ORDER BY author_name COLLATE NOCASE, id`));
+  ), entries AS (
+    SELECT id, author_name, business_id, directory_fields, introductions, has_photo, profession, skills, languages
+    FROM latest WHERE position = 1
+    UNION ALL
+    SELECT NULL, a.display_name, NULL, json_extract(s.preferences, '$.visible'),
+      CASE WHEN json_extract(s.preferences, '$.introductions') = 1 THEN 1 ELSE 0 END,
+      0, a.profession, a.skills, a.languages
+    FROM professional_profiles a JOIN fpp_visitor_settings s ON s.user_id = a.user_id
+    WHERE json_extract(s.preferences, '$.directoryDetails') = 1
+      AND NOT EXISTS (SELECT 1 FROM fpp_posts p WHERE p.user_id = a.user_id)
+  ) SELECT * FROM entries ORDER BY author_name COLLATE NOCASE, id`));
 
   return rows.map(row => {
     const visible: string[] = row.directory_fields ? JSON.parse(row.directory_fields) : [];
     return {
-      id: row.id!,
+      id: row.id ?? null,
       name: row.author_name!,
       profession: visible.includes('profession') ? (row.profession ?? '') : '',
       skills: visible.includes('skills') ? (row.skills ?? '') : '',
