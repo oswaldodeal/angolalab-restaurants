@@ -1161,6 +1161,20 @@ async function action(id, decision, consent = true) {
   assert.equal((await getPublishedFppPosts()).length, 0, 'Revoking the owner link hides the attributed business post');
   assert.equal((await getPublishedFppComments([businessPost.id]))[0].profile_post_id, null, 'Revoked business links are omitted');
   assert.equal(await submitFppComment(null, fppCommentForm), 'not-eligible');
+  clerkUserId = otherProfileOwner;
+  const categoryForm = new FormData();
+  categoryForm.set('body', 'A community discussion for this category.');
+  categoryForm.set('consent', 'on');
+  for (const kind of ['literature', 'finance', 'travel', 'transportation', 'technology', 'health']) {
+    categoryForm.set('kind', kind);
+    categoryForm.set('title', 'Category: ' + kind);
+    assert.equal(await shareFppPost(null, categoryForm), 'submitted');
+    const post = (await getOwnFppPosts(clerkUserId)).find(entry => entry.title === 'Category: ' + kind);
+    assert.equal(post.kind, kind);
+    assert.deepEqual(await getPublishedFppPosts(undefined, kind), []);
+    assert.equal(await staffDecision(post.id, 'published'), '/staff/review/fpp?result=saved');
+    assert.deepEqual((await getPublishedFppPosts(undefined, kind)).map(entry => entry.id), [post.id]);
+  }
   console.log('PASS: FPP photo consent, removal, business ownership and tiers, and comment moderation.');
   console.log('PASS: automatic FPP access, legacy requests, staff authorization, all post types, private pending entries, approval, rejection and removal.');
   console.log('PASS: private professional profile creation, editing, account isolation and blocked updates.');

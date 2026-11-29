@@ -4,6 +4,11 @@ export const fppPostTypes = {
   project: { en: 'Project', pt: 'Projeto' },
   note: { en: 'Note', pt: 'Aviso' },
   literature: { en: 'Books & literature', pt: 'Livros e literatura' },
+  finance: { en: 'Finance', pt: 'Finanças' },
+  travel: { en: 'Travel', pt: 'Viagens' },
+  transportation: { en: 'Transportation', pt: 'Transportes' },
+  technology: { en: 'Technology', pt: 'Tecnologia' },
+  health: { en: 'Health', pt: 'Saúde' },
 } as const;
 
 export type FppPostType = keyof typeof fppPostTypes;

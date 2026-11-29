@@ -40,7 +40,8 @@ async function prepareFppTables() {
     published_at TEXT,
     restaurant_id TEXT,
     kind_override TEXT CHECK (kind_override = 'note'),
-    extended_kind TEXT CHECK (extended_kind = 'literature')
+    extended_kind TEXT CHECK (extended_kind = 'literature'),
+    post_type TEXT
   )`);
   const columns = async () => sqlRows(await executePrivateSql('PRAGMA table_info(fpp_posts)'));
   const existing = await columns();
@@ -48,6 +49,7 @@ async function prepareFppTables() {
     ['restaurant_id', 'TEXT'],
     ['kind_override', "TEXT CHECK (kind_override = 'note')"],
     ['extended_kind', "TEXT CHECK (extended_kind = 'literature')"],
+    ['post_type', 'TEXT'],
   ] as const) {
     if (existing.some(column => column.name === name)) continue;
     try {
@@ -64,7 +66,7 @@ type PostDraft = { kind: FppPostType; title: string; body: string };
 export type FppPost = PostDraft & { id: string; author_name: string; status: FppPostStatus };
 export async function getOwnFppPosts(userId: string) {
   await prepareFppCommunity();
-  return sqlRows(await executePrivateSql(`SELECT id, COALESCE(extended_kind, kind_override, kind) AS kind, title, status FROM fpp_posts
+  return sqlRows(await executePrivateSql(`SELECT id, COALESCE(post_type, extended_kind, kind_override, kind) AS kind, title, status FROM fpp_posts
     WHERE user_id = ? ORDER BY created_at DESC, id DESC LIMIT 30`, [userId])) as unknown as
     Array<Pick<FppPost, 'id' | 'kind' | 'title' | 'status'>>;
 }
@@ -86,11 +88,13 @@ export async function submitFppPost(userId: string, id: string, post: PostDraft,
   // The original table restricts kind to three values. Keep it and its dependent comments intact.
   const kindOverride = post.kind === 'note' ? post.kind : null;
   const extendedKind = post.kind === 'literature' ? post.kind : null;
-  const result = await executePrivateSql(`INSERT INTO fpp_posts (id, user_id, kind, title, body, author_name, status, created_at, restaurant_id, kind_override, extended_kind)
-    SELECT ?, p.user_id, ?, ?, ?, ${authorName}, 'pending', ?, ?, ?, ?
+  const legacyKind = post.kind === 'idea' || post.kind === 'question' || post.kind === 'project';
+  const postType = legacyKind || kindOverride || extendedKind ? null : post.kind;
+  const result = await executePrivateSql(`INSERT INTO fpp_posts (id, user_id, kind, title, body, author_name, status, created_at, restaurant_id, kind_override, extended_kind, post_type)
+    SELECT ?, p.user_id, ?, ?, ?, ${authorName}, 'pending', ?, ?, ?, ?, ?
     FROM professional_profiles p JOIN fpp_requests r ON r.user_id = p.user_id
     WHERE p.user_id = ? AND NOT ${pilotContactBlocked} ${businessCheck}`,
-  [id, kindOverride || extendedKind ? 'idea' : post.kind, post.title, post.body, ...(restaurantId ? [restaurantId] : []), now, restaurantId, kindOverride, extendedKind, userId, contactKeys, ...(restaurantId ? [restaurantId] : [])]);
+  [id, legacyKind ? post.kind : 'idea', post.title, post.body, ...(restaurantId ? [restaurantId] : []), now, restaurantId, kindOverride, extendedKind, postType, userId, contactKeys, ...(restaurantId ? [restaurantId] : [])]);
   return Number(result.affected_row_count) === 1;
 }
 
@@ -123,15 +127,15 @@ export async function getPublishedFppPosts(postId?: string, postType?: FppPostTy
     return await readFppFeed(postId, postType);
   } catch (error) {
     console.error('FPP feed enrichment failed:', error instanceof Error ? error.message : 'unknown');
-    const rows = sqlRows(await executePrivateSql(`SELECT id, COALESCE(extended_kind, kind_override, kind) AS kind, title, body, author_name FROM fpp_posts
+    const rows = sqlRows(await executePrivateSql(`SELECT id, COALESCE(post_type, extended_kind, kind_override, kind) AS kind, title, body, author_name FROM fpp_posts
       WHERE status = 'published' AND COALESCE(restaurant_id, '') = ''
-        ${postId ? 'AND id = ?' : postType ? 'AND COALESCE(extended_kind, kind_override, kind) = ?' : ''} ORDER BY published_at DESC, id DESC LIMIT 50`, postId ? [postId] : postType ? [postType] : []));
+        ${postId ? 'AND id = ?' : postType ? 'AND COALESCE(post_type, extended_kind, kind_override, kind) = ?' : ''} ORDER BY published_at DESC, id DESC LIMIT 50`, postId ? [postId] : postType ? [postType] : []));
     return rows.map(row => ({ ...row, has_photo: '0', business_id: null, business_name: null, business_tier: null })) as FeedPost[];
   }
 }
 
 async function readFppFeed(postId?: string, postType?: FppPostType) {
-  return sqlRows(await executePrivateSql(`SELECT p.id, COALESCE(p.extended_kind, p.kind_override, p.kind) AS kind, p.title, p.body, p.author_name,
+  return sqlRows(await executePrivateSql(`SELECT p.id, COALESCE(p.post_type, p.extended_kind, p.kind_override, p.kind) AS kind, p.title, p.body, p.author_name,
       CASE WHEN ${visiblePhoto} AND json_extract(s.preferences, '$.photo') <> '' THEN 1 ELSE 0 END AS has_photo,
       l.id AS business_id, l.name AS business_name,
       CASE WHEN l.id IS NULL THEN NULL
@@ -142,7 +146,7 @@ async function readFppFeed(postId?: string, postType?: FppPostType) {
     ${fppBusinessJoin}
     LEFT JOIN restaurant_verified_contacts v ON v.id = l.id
     LEFT JOIN restaurant_pro_plans plans ON plans.id = l.id
-    WHERE p.status = 'published' AND (COALESCE(p.restaurant_id, '') = '' OR l.id IS NOT NULL) ${postId ? 'AND p.id = ?' : postType ? 'AND COALESCE(p.extended_kind, p.kind_override, p.kind) = ?' : ''} ORDER BY p.published_at DESC, p.id DESC LIMIT 50`, postId ? [postId] : postType ? [postType] : [])) as unknown as FeedPost[];
+    WHERE p.status = 'published' AND (COALESCE(p.restaurant_id, '') = '' OR l.id IS NOT NULL) ${postId ? 'AND p.id = ?' : postType ? 'AND COALESCE(p.post_type, p.extended_kind, p.kind_override, p.kind) = ?' : ''} ORDER BY p.published_at DESC, p.id DESC LIMIT 50`, postId ? [postId] : postType ? [postType] : [])) as unknown as FeedPost[];
 }
 
 export type FppDirectoryProfile = {
@@ -293,7 +297,7 @@ export async function getFppProfilePosts(profileId: string) {
     JOIN fpp_visitor_settings s ON s.user_id = d.user_id
     WHERE d.id = ? AND ${directoryOptIn}
   )
-  SELECT p.id, COALESCE(p.extended_kind, p.kind_override, p.kind) AS kind, p.title, p.body
+  SELECT p.id, COALESCE(p.post_type, p.extended_kind, p.kind_override, p.kind) AS kind, p.title, p.body
   FROM fpp_posts p ${fppBusinessJoin}
   WHERE p.status = 'published' AND EXISTS (
     SELECT 1 FROM profile a WHERE (a.business_id IS NOT NULL AND a.business_id = l.id)
@@ -345,7 +349,7 @@ export async function getFppNewProfiles(page: number) {
 export async function getFppReview(page: number) {
   await prepareFppCommunity();
   const offset = (page - 1) * fppReviewPageSize;
-  return sqlRows(await executePrivateSql(`SELECT id, COALESCE(extended_kind, kind_override, kind) AS kind, title, body, author_name, status FROM fpp_posts
+  return sqlRows(await executePrivateSql(`SELECT id, COALESCE(post_type, extended_kind, kind_override, kind) AS kind, title, body, author_name, status FROM fpp_posts
     ORDER BY (status = 'pending') DESC, created_at DESC, id DESC LIMIT CAST(? AS INTEGER) OFFSET CAST(? AS INTEGER)`,
   [String(fppReviewPageSize + 1), String(offset)])) as unknown as FppPost[];
 }
