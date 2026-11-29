@@ -928,6 +928,12 @@ async function action(id, decision, consent = true) {
   assert.equal(await shareFppPost(null, postForm), 'not-eligible');
   clerkUserId = profileOwner;
   assert.equal((await getOwnFppPosts(profileOwner)).length, 0);
+  db.exec(`CREATE TABLE fpp_business_profiles (
+    restaurant_id TEXT PRIMARY KEY NOT NULL, description TEXT NOT NULL, services TEXT NOT NULL,
+    markets TEXT NOT NULL CHECK (json_valid(markets)), published INTEGER NOT NULL
+  )`);
+  db.prepare('INSERT INTO fpp_business_profiles VALUES (?, ?, ?, ?, 1)')
+    .run(another.id, 'Existing description', 'Existing services', '["AO"]');
   const newProfiles = await getFppNewProfiles(1);
   assert.ok(newProfiles.some(profile => profile.user_id === profileOwner));
   assert.ok(!newProfiles.some(profile => profile.user_id === 'user_no_profile'));
@@ -959,12 +965,6 @@ async function action(id, decision, consent = true) {
   assert.deepEqual(Object.keys(visible).sort(), ['author_name', 'body', 'business_id', 'business_name', 'business_tier', 'has_photo', 'id', 'kind', 'title']);
   assert.equal(visible.author_name, 'João Updated');
   assert.equal(visible.id, idea.id);
-  db.exec(`CREATE TABLE fpp_business_profiles (
-    restaurant_id TEXT PRIMARY KEY NOT NULL, description TEXT NOT NULL, services TEXT NOT NULL,
-    markets TEXT NOT NULL CHECK (json_valid(markets)), published INTEGER NOT NULL
-  )`);
-  db.prepare('INSERT INTO fpp_business_profiles VALUES (?, ?, ?, ?, 1)')
-    .run(another.id, 'Existing description', 'Existing services', '["AO"]');
   const { getFppVisitorProfile, getFppDirectory } = load('lib/fpp-community');
   const { saveFppVisitorSettings: saveVisitorProfile } = load('app/professional-profile/visitor-actions');
   const visitorPreferences = new FormData();
@@ -1049,6 +1049,12 @@ async function action(id, decision, consent = true) {
   businessForm.delete('published');
   assert.equal(await saveBusinessProfile('', businessForm), 'saved');
   assert.deepEqual((await getFppVisitorProfile(businessPost.id, 'en')).details, []);
+  const [directoryBusiness] = await getFppDirectory();
+  assert.equal(directoryBusiness.id, businessPost.id);
+  assert.equal(directoryBusiness.name, 'Second counter test');
+  assert.equal(directoryBusiness.business, true);
+  assert.equal(directoryBusiness.profession, '');
+  assert.ok((await getFppNewProfiles(1)).some(profile => profile.kind === 'business' && profile.user_id === another.id));
   const [basicPost] = await getPublishedFppPosts();
   assert.equal(basicPost.business_tier, 'basic');
   assert.equal(basicPost.business_name, 'Second counter test');

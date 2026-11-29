@@ -23,7 +23,7 @@ export default async function FppAdmin({ searchParams }: { searchParams: Promise
   const profiles = profilesView ? await getFppNewProfiles(page).catch(() => null) : null;
   const active = profilesView ? profiles : commentsView ? comments : review;
   const pageLink = (number: number) => `?page=${number}${postsView ? '' : '&view=' + query.view}`;
-  const emptyMessage = profilesView ? 'No profiles without posts on this page.'
+  const emptyMessage = profilesView ? 'No profiles on this page.'
     : commentsView ? 'No comments to review.' : 'No posts on this page.';
 
   return (
@@ -39,12 +39,13 @@ export default async function FppAdmin({ searchParams }: { searchParams: Promise
         </nav>
         {query.result && <p role="status" className="mt-4">{query.result === 'saved' ? 'Decision saved.' : query.result === 'stale' ? 'This item has already changed. Review its current status.' : 'Unable to save the decision.'}</p>}
         {!active && <p role="alert" className="mt-6 text-red-700">Unable to load FPP review. Reload to try again.</p>}
-        {profilesView && <p className="mt-6">People who have saved a professional profile and haven’t submitted a community post.</p>}
+        {profilesView && <p className="mt-6">Saved business profiles and personal profiles that haven’t submitted a community post.</p>}
         {active?.length === 0 && <p className="mt-6">{emptyMessage}</p>}
         <div className="mt-6 space-y-4">
           {profiles?.slice(0, fppReviewPageSize).map(profile => (
-            <article key={profile.user_id} className="rounded-xl border border-[#ded8c5] bg-[#fffdf8] p-5">
+            <article key={profile.kind + profile.user_id} className="rounded-xl border border-[#ded8c5] bg-[#fffdf8] p-5">
               <h2 className="break-words text-lg font-semibold">{profile.display_name}</h2>
+              {profile.kind === 'business' && <p className="mt-1 text-sm text-[#76570f]">Business Profile</p>}
               {profile.profession && <p className="mt-1 break-words text-sm">{profile.profession}</p>}
             </article>
           ))}

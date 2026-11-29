@@ -152,6 +152,7 @@ export type FppDirectoryProfile = {
   languages: string;
   hasPhoto: boolean;
   introductions: boolean;
+  business?: true;
 };
 
 export async function getFppDirectory(): Promise<FppDirectoryProfile[]> {
@@ -160,18 +161,18 @@ export async function getFppDirectory(): Promise<FppDirectoryProfile[]> {
   await prepareRestaurantDatabase();
 
   const rows = sqlRows(await executePrivateSql(`WITH latest AS (
-    SELECT p.id, p.author_name,
-      CASE WHEN json_extract(s.preferences, '$.directoryDetails') = 1
+    SELECT p.id, COALESCE(l.name, p.author_name) AS author_name, l.id AS business_id,
+      CASE WHEN l.id IS NULL AND json_extract(s.preferences, '$.directoryDetails') = 1
         THEN json_extract(s.preferences, '$.visible') END AS directory_fields,
-      CASE WHEN json_extract(s.preferences, '$.introductions') = 1 THEN 1 ELSE 0 END AS introductions,
+      CASE WHEN l.id IS NULL AND json_extract(s.preferences, '$.introductions') = 1 THEN 1 ELSE 0 END AS introductions,
       CASE WHEN ${visiblePhoto} AND json_extract(s.preferences, '$.photo') <> '' THEN 1 ELSE 0 END AS has_photo,
       a.profession, a.skills, a.languages,
-      ROW_NUMBER() OVER (PARTITION BY p.user_id ORDER BY p.published_at DESC, p.id DESC) AS position
+      ROW_NUMBER() OVER (PARTITION BY l.id, CASE WHEN l.id IS NULL THEN p.user_id END ORDER BY p.published_at DESC, p.id DESC) AS position
     FROM fpp_posts p JOIN professional_profiles a ON a.user_id = p.user_id
     LEFT JOIN fpp_visitor_settings s ON s.user_id = p.user_id
     ${fppBusinessJoin}
-    WHERE p.status = 'published' AND COALESCE(p.restaurant_id, '') = '' AND l.id IS NULL
-  ) SELECT id, author_name, directory_fields, introductions, has_photo, profession, skills, languages
+    WHERE p.status = 'published' AND (COALESCE(p.restaurant_id, '') = '' OR l.id IS NOT NULL)
+  ) SELECT id, author_name, business_id, directory_fields, introductions, has_photo, profession, skills, languages
     FROM latest WHERE position = 1 ORDER BY author_name COLLATE NOCASE, id`));
 
   return rows.map(row => {
@@ -184,6 +185,7 @@ export async function getFppDirectory(): Promise<FppDirectoryProfile[]> {
       languages: visible.includes('languages') ? (row.languages ?? '') : '',
       hasPhoto: row.has_photo === '1',
       introductions: row.introductions === '1',
+      ...(row.business_id ? { business: true as const } : {}),
     };
   });
 }
@@ -246,13 +248,22 @@ export const fppReviewPageSize = 25;
 
 export async function getFppNewProfiles(page: number) {
   await prepareFppCommunity();
-  return sqlRows(await executePrivateSql(`SELECT a.user_id, a.display_name, a.profession
+  await prepareRestaurantDatabase();
+  await prepareFppBusinessProfiles();
+  return sqlRows(await executePrivateSql(`WITH profiles AS (
+    SELECT a.user_id, a.display_name, a.profession, 'person' AS kind
     FROM professional_profiles a
     WHERE NOT EXISTS (SELECT 1 FROM fpp_posts p WHERE p.user_id = a.user_id)
-    ORDER BY a.display_name COLLATE NOCASE, a.user_id
+    UNION ALL
+    SELECT l.id, l.name, '', 'business'
+    FROM fpp_business_profiles b JOIN restaurant_listings l ON l.id = b.restaurant_id
+    WHERE EXISTS (SELECT 1 FROM restaurant_owners o WHERE o.restaurant_id = l.id)
+  )
+  SELECT user_id, display_name, profession, kind FROM profiles
+    ORDER BY display_name COLLATE NOCASE, kind, user_id
     LIMIT CAST(? AS INTEGER) OFFSET CAST(? AS INTEGER)`,
   [String(fppReviewPageSize + 1), String((page - 1) * fppReviewPageSize)])) as unknown as
-    Array<{ user_id: string; display_name: string; profession: string }>;
+    Array<{ user_id: string; display_name: string; profession: string; kind: 'person' | 'business' }>;
 }
 
 export async function getFppReview(page: number) {
