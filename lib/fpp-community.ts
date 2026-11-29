@@ -115,21 +115,22 @@ type FeedPost = Omit<FppPost, 'status'> & {
   business_tier: 'basic' | 'verified' | 'pro' | null;
 };
 
-export async function getPublishedFppPosts() {
+export async function getPublishedFppPosts(postId?: string) {
   await prepareFppCommunity();
   try {
     await prepareVisitorSettings();
     await prepareRestaurantDatabase();
-    return await readFppFeed();
+    return await readFppFeed(postId);
   } catch (error) {
     console.error('FPP feed enrichment failed:', error instanceof Error ? error.message : 'unknown');
     const rows = sqlRows(await executePrivateSql(`SELECT id, COALESCE(extended_kind, kind_override, kind) AS kind, title, body, author_name FROM fpp_posts
-      WHERE status = 'published' AND COALESCE(restaurant_id, '') = '' ORDER BY published_at DESC, id DESC LIMIT 50`));
+      WHERE status = 'published' AND COALESCE(restaurant_id, '') = ''
+        ${postId ? 'AND id = ?' : ''} ORDER BY published_at DESC, id DESC LIMIT 50`, postId ? [postId] : []));
     return rows.map(row => ({ ...row, has_photo: '0', business_id: null, business_name: null, business_tier: null })) as FeedPost[];
   }
 }
 
-async function readFppFeed() {
+async function readFppFeed(postId?: string) {
   return sqlRows(await executePrivateSql(`SELECT p.id, COALESCE(p.extended_kind, p.kind_override, p.kind) AS kind, p.title, p.body, p.author_name,
       CASE WHEN ${visiblePhoto} AND json_extract(s.preferences, '$.photo') <> '' THEN 1 ELSE 0 END AS has_photo,
       l.id AS business_id, l.name AS business_name,
@@ -141,7 +142,7 @@ async function readFppFeed() {
     ${fppBusinessJoin}
     LEFT JOIN restaurant_verified_contacts v ON v.id = l.id
     LEFT JOIN restaurant_pro_plans plans ON plans.id = l.id
-    WHERE p.status = 'published' AND (COALESCE(p.restaurant_id, '') = '' OR l.id IS NOT NULL) ORDER BY p.published_at DESC, p.id DESC LIMIT 50`)) as unknown as FeedPost[];
+    WHERE p.status = 'published' AND (COALESCE(p.restaurant_id, '') = '' OR l.id IS NOT NULL) ${postId ? 'AND p.id = ?' : ''} ORDER BY p.published_at DESC, p.id DESC LIMIT 50`, postId ? [postId] : [])) as unknown as FeedPost[];
 }
 
 export type FppDirectoryProfile = {

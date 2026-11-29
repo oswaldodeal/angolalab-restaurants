@@ -11,6 +11,7 @@ export default async function FppVisitorProfile({ id, language }: { id: string; 
   if (!profile) notFound();
   const pt = language === 'pt';
   const posts = await getFppProfilePosts(id);
+  const community = pt ? '/pt/profissionais' : '/en/professionals';
 
   return (
     <section className="min-h-[65vh] bg-[#f3f2ef] px-5 py-12 text-[#222]">
@@ -44,7 +45,9 @@ export default async function FppVisitorProfile({ id, language }: { id: string; 
                 {posts.map(post => (
                   <li key={post.id} className="rounded-xl border border-[#ded8c5] p-4">
                     <p className="text-sm font-semibold text-emerald-800">{fppPostTypes[post.kind][language]}</p>
-                    <h2 className="mt-1 break-words text-lg font-semibold">{post.title}</h2>
+                    <h2 className="mt-1 break-words text-lg font-semibold">
+                      <Link href={community + '?post=' + post.id} className="text-emerald-800 underline underline-offset-4">{post.title}</Link>
+                    </h2>
                     <p className="mt-2 whitespace-pre-wrap break-words">{post.body}</p>
                   </li>
                 ))}

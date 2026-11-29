@@ -19,10 +19,10 @@ function AuthorLink({ profileBase, id, name, hasPhoto }: {
   );
 }
 
-export default async function FppCommunity({ language, restaurantId }: { language: 'en' | 'pt'; restaurantId?: string }) {
+export default async function FppCommunity({ language, restaurantId, postId }: { language: 'en' | 'pt'; restaurantId?: string; postId?: string }) {
   const pt = language === 'pt';
   const [posts, user] = accountsConfigured()
-    ? await Promise.all([getPublishedFppPosts().catch(() => null), auth()])
+    ? await Promise.all([getPublishedFppPosts(postId).catch(() => null), auth()])
     : [null, null];
   const comments = await getPublishedFppComments(posts?.map(post => post.id) ?? []).catch(() => null);
   const profile = user?.userId ? await getProfessionalProfile(user.userId).catch(() => null) : null;
@@ -60,7 +60,8 @@ export default async function FppCommunity({ language, restaurantId }: { languag
         </div>
         <section aria-label={pt ? 'Publicações recentes' : 'Recent posts'} className="mt-6 space-y-4">
           {posts === null && <p>{pt ? 'As publicações estão temporariamente indisponíveis.' : 'Posts are temporarily unavailable.'}</p>}
-          {posts?.length === 0 && <p>{pt ? 'Ainda não há publicações.' : 'No posts yet.'}</p>}
+          {postId && <Link href={pt ? '/pt/profissionais' : '/en/professionals'} className="font-semibold text-emerald-800 underline">{pt ? 'Ver todas as publicações' : 'View all posts'}</Link>}
+          {posts?.length === 0 && <p>{postId ? (pt ? 'Esta publicação já não está disponível.' : 'This post is no longer available.') : (pt ? 'Ainda não há publicações.' : 'No posts yet.')}</p>}
           {posts?.map(post => <article key={post.id} id={'post-' + post.id} className="rounded-xl border border-[#ded8c5] bg-white p-5">
             <p className="text-sm font-semibold text-emerald-800">{fppPostTypes[post.kind][language]}</p>
             <h2 className="mt-2 break-words text-xl font-semibold">{post.title}</h2>
@@ -73,7 +74,7 @@ export default async function FppCommunity({ language, restaurantId }: { languag
               </Link>}
             </div>
             <p className="mt-3 whitespace-pre-wrap break-words">{post.body}</p>
-            <details className="mt-4 border-t border-[#ded8c5] pt-3">
+            <details open={postId === post.id || undefined} className="mt-4 border-t border-[#ded8c5] pt-3">
               <summary className="cursor-pointer font-semibold text-emerald-800">{pt ? 'Comentários' : 'Comments'}</summary>
               {comments === null && <p className="mt-3 text-sm">{pt ? 'Comentários temporariamente indisponíveis.' : 'Comments are temporarily unavailable.'}</p>}
               {commentsByPost.get(post.id)?.map(comment => <div key={comment.id} className="mt-3 rounded-lg bg-[#f7f5ef] p-3 text-sm">
