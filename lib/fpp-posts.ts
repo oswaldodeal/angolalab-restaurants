@@ -3,6 +3,7 @@ export const fppPostTypes = {
   question: { en: 'Question', pt: 'Pergunta' },
   project: { en: 'Project', pt: 'Projeto' },
   note: { en: 'Note', pt: 'Aviso' },
+  literature: { en: 'Books & literature', pt: 'Livros e literatura' },
 } as const;
 
 export type FppPostType = keyof typeof fppPostTypes;
