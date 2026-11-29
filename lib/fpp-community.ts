@@ -280,6 +280,28 @@ async function getOptedInDirectoryProfile(id: string) {
   return row;
 }
 
+export async function getFppProfilePosts(profileId: string) {
+  await Promise.all([prepareFppCommunity(), prepareVisitorSettings(), prepareRestaurantDatabase()]);
+  await prepareDirectoryLinks();
+  return sqlRows(await executePrivateSql(`WITH profile AS (
+    SELECT p.user_id, l.id AS business_id
+    FROM fpp_posts p ${fppBusinessJoin}
+    WHERE p.id = ? AND p.status = 'published' AND (COALESCE(p.restaurant_id, '') = '' OR l.id IS NOT NULL)
+    UNION ALL
+    SELECT d.user_id, NULL FROM fpp_directory_links d
+    JOIN fpp_visitor_settings s ON s.user_id = d.user_id
+    WHERE d.id = ? AND ${directoryOptIn}
+  )
+  SELECT p.id, COALESCE(p.extended_kind, p.kind_override, p.kind) AS kind, p.title, p.body
+  FROM fpp_posts p ${fppBusinessJoin}
+  WHERE p.status = 'published' AND EXISTS (
+    SELECT 1 FROM profile a WHERE (a.business_id IS NOT NULL AND a.business_id = l.id)
+      OR (a.business_id IS NULL AND l.id IS NULL AND COALESCE(p.restaurant_id, '') = '' AND a.user_id = p.user_id)
+  )
+  ORDER BY p.published_at DESC, p.id DESC`, [profileId, profileId])) as unknown as
+    Array<Pick<FppPost, 'id' | 'kind' | 'title' | 'body'>>;
+}
+
 export async function getPublishedFppPhoto(postId: string) {
   await Promise.all([prepareFppCommunity(), prepareVisitorSettings(), prepareRestaurantDatabase()]);
   const [row] = sqlRows(await executePrivateSql(`SELECT json_extract(s.preferences, '$.photo') AS photo

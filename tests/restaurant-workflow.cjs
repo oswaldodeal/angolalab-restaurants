@@ -965,7 +965,7 @@ async function action(id, decision, consent = true) {
   assert.deepEqual(Object.keys(visible).sort(), ['author_name', 'body', 'business_id', 'business_name', 'business_tier', 'has_photo', 'id', 'kind', 'title']);
   assert.equal(visible.author_name, 'João Updated');
   assert.equal(visible.id, idea.id);
-  const { getFppVisitorProfile, getFppDirectory } = load('lib/fpp-community');
+  const { getFppVisitorProfile, getFppDirectory, getFppProfilePosts } = load('lib/fpp-community');
   const { saveFppVisitorSettings: saveVisitorProfile } = load('app/professional-profile/visitor-actions');
   const visitorPreferences = new FormData();
   for (const key of ['interests', 'publication', 'founder', 'instagram', 'facebook', 'city', 'country']) visitorPreferences.set(key, '');
@@ -998,6 +998,7 @@ async function action(id, decision, consent = true) {
   assert.equal(await saveVisitorProfile(null, visitorPreferences), 'saved');
   const newDirectoryEntry = (await getFppDirectory()).find(entry => entry.name === 'Other learner');
   assert.match(newDirectoryEntry.id, /^[a-f0-9-]{36}$/);
+  assert.deepEqual(await getFppProfilePosts(newDirectoryEntry.id), []);
   assert.equal((await getFppVisitorProfile(newDirectoryEntry.id, 'en')).displayName, 'Other learner');
   visitorPreferences.delete('directoryDetails');
   assert.equal(await saveVisitorProfile(null, visitorPreferences), 'saved');
@@ -1010,6 +1011,7 @@ async function action(id, decision, consent = true) {
   visitorPreferences.delete('shareDetails');
   assert.equal(await saveVisitorProfile(null, visitorPreferences), 'saved');
   assert.deepEqual((await getFppVisitorProfile(idea.id, 'en')).details, []);
+  assert.deepEqual((await getFppProfilePosts(idea.id)).map(post => post.id), [idea.id]);
   assert.equal(await staffDecision(idea.id, 'removed'), '/staff/review/fpp?result=saved');
   assert.deepEqual(await getFppDirectory(), [], 'A removed post no longer lists its author');
   assert.equal(await getFppVisitorProfile(idea.id, 'en'), null, 'Removed posts do not lead to visitor profiles');
@@ -1037,6 +1039,7 @@ async function action(id, decision, consent = true) {
   const avatar = () => avatarRoute.GET(new Request('https://pilot.test/avatar'), { params: Promise.resolve({ id: businessPost.id }) });
   assert.equal((await avatar()).status, 404, 'Pending posts cannot expose photos');
   assert.equal(await staffDecision(businessPost.id, 'published'), '/staff/review/fpp?result=saved');
+  assert.deepEqual((await getFppProfilePosts(businessPost.id)).map(post => post.id), [businessPost.id]);
   const { saveBusinessProfile } = load('app/owner/business-profile-actions');
   const { getOwnedFppBusinessProfiles } = load('lib/fpp-business-profile');
   assert.deepEqual((await getFppVisitorProfile(businessPost.id, 'en')).details.map(detail => detail.value),
