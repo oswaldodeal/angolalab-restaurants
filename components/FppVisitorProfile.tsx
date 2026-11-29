@@ -1,3 +1,7 @@
+import { auth } from '@clerk/nextjs/server';
+import { getPublishedFppComments } from '@/lib/fpp-comments';
+import { getProfessionalProfile } from '@/lib/professional-profile';
+import FppPostComments from './FppPostComments';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { accountsConfigured } from '@/lib/account-auth';
@@ -11,6 +15,18 @@ export default async function FppVisitorProfile({ id, language }: { id: string; 
   if (!profile) notFound();
   const pt = language === 'pt';
   const posts = await getFppProfilePosts(id);
+  const [comments, user] = await Promise.all([
+    getPublishedFppComments(posts.map(post => post.id)).catch(() => null),
+    auth(),
+  ]);
+  const canComment = user.userId ? Boolean(await getProfessionalProfile(user.userId).catch(() => null)) : false;
+  const commentsByPost = new Map<string, NonNullable<typeof comments>>();
+  for (const comment of comments ?? []) {
+    const group = commentsByPost.get(comment.post_id) ?? [];
+    group.push(comment);
+    commentsByPost.set(comment.post_id, group);
+  }
+  const account = pt ? '/pt/conta' : '/en/account';
   const community = pt ? '/pt/profissionais' : '/en/professionals';
 
   return (
@@ -49,6 +65,9 @@ export default async function FppVisitorProfile({ id, language }: { id: string; 
                       <Link href={community + '?post=' + post.id} className="text-emerald-800 underline underline-offset-4">{post.title}</Link>
                     </h2>
                     <p className="mt-2 whitespace-pre-wrap break-words">{post.body}</p>
+                    <FppPostComments language={language} postId={post.id} comments={commentsByPost.get(post.id)}
+                      commentsUnavailable={comments === null} account={account} signedIn={Boolean(user.userId)}
+                      canComment={canComment} open />
                   </li>
                 ))}
               </ul>
