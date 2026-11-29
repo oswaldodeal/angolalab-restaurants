@@ -5,13 +5,13 @@ import FppPostComments, { AuthorLink } from './FppPostComments';
 import Link from 'next/link';
 import { accountsConfigured } from '@/lib/account-auth';
 import { getPublishedFppPosts } from '@/lib/fpp-community';
-import { fppPostTypes } from '@/lib/fpp-posts';
+import { fppPostTypes, type FppPostType } from '@/lib/fpp-posts';
 import { withRestaurantReferral } from '@/lib/restaurant-referral';
 
-export default async function FppCommunity({ language, restaurantId, postId }: { language: 'en' | 'pt'; restaurantId?: string; postId?: string }) {
+export default async function FppCommunity({ language, restaurantId, postId, postType }: { language: 'en' | 'pt'; restaurantId?: string; postId?: string; postType?: FppPostType }) {
   const pt = language === 'pt';
   const [posts, user] = accountsConfigured()
-    ? await Promise.all([getPublishedFppPosts(postId).catch(() => null), auth()])
+    ? await Promise.all([getPublishedFppPosts(postId, postType).catch(() => null), auth()])
     : [null, null];
   const comments = await getPublishedFppComments(posts?.map(post => post.id) ?? []).catch(() => null);
   const profile = user?.userId ? await getProfessionalProfile(user.userId).catch(() => null) : null;
@@ -47,10 +47,21 @@ export default async function FppCommunity({ language, restaurantId, postId }: {
             {pt ? 'Diretório de pessoas' : 'People directory'}
           </Link>
         </div>
+        {!postId && <form method="get" action={pt ? '/pt/profissionais' : '/en/professionals'} className="mt-6 flex flex-wrap items-end gap-3">
+          {restaurantId && <input type="hidden" name="restaurant" value={restaurantId} />}
+          <label className="block text-sm font-semibold">
+            {pt ? 'Tipo de publicação' : 'Post type'}
+            <select name="type" defaultValue={postType ?? ''} className="mt-1 block rounded-lg border border-[#ded8c5] bg-white px-3 py-2 font-normal">
+              <option value="">{pt ? 'Todos os tipos' : 'All types'}</option>
+              {Object.entries(fppPostTypes).map(([kind, labels]) => <option key={kind} value={kind}>{labels[language]}</option>)}
+            </select>
+          </label>
+          <button type="submit" className="rounded-lg bg-[#252a32] px-4 py-2 text-sm font-semibold text-white">{pt ? 'Filtrar' : 'Filter'}</button>
+        </form>}
         <section aria-label={pt ? 'Publicações recentes' : 'Recent posts'} className="mt-6 space-y-4">
           {posts === null && <p>{pt ? 'As publicações estão temporariamente indisponíveis.' : 'Posts are temporarily unavailable.'}</p>}
           {postId && <Link href={pt ? '/pt/profissionais' : '/en/professionals'} className="font-semibold text-emerald-800 underline">{pt ? 'Ver todas as publicações' : 'View all posts'}</Link>}
-          {posts?.length === 0 && <p>{postId ? (pt ? 'Esta publicação já não está disponível.' : 'This post is no longer available.') : (pt ? 'Ainda não há publicações.' : 'No posts yet.')}</p>}
+          {posts?.length === 0 && <p>{postId ? (pt ? 'Esta publicação já não está disponível.' : 'This post is no longer available.') : postType ? (pt ? 'Ainda não há publicações deste tipo.' : 'No posts of this type yet.') : (pt ? 'Ainda não há publicações.' : 'No posts yet.')}</p>}
           {posts?.map(post => <article key={post.id} id={'post-' + post.id} className="rounded-xl border border-[#ded8c5] bg-white p-5">
             <p className="text-sm font-semibold text-emerald-800">{fppPostTypes[post.kind][language]}</p>
             <h2 className="mt-2 break-words text-xl font-semibold">{post.title}</h2>
