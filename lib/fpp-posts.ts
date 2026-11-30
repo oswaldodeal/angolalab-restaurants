@@ -9,6 +9,9 @@ export const fppPostTypes = {
   transportation: { en: 'Transportation', pt: 'Transportes' },
   technology: { en: 'Technology', pt: 'Tecnologia' },
   health: { en: 'Health', pt: 'Saúde' },
+  wholesale: { en: 'Wholesale', pt: 'Comércio grossista' },
+  food: { en: 'Food', pt: 'Alimentação' },
+  drinks: { en: 'Drinks', pt: 'Bebidas' },
 } as const;
 
 export type FppPostType = keyof typeof fppPostTypes;
