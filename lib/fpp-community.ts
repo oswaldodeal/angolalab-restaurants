@@ -170,6 +170,15 @@ function prepareDirectoryLinks() {
   return directoryLinksReady;
 }
 
+let businessDirectoryLinksReady: Promise<unknown> | undefined;
+function prepareBusinessDirectoryLinks() {
+  businessDirectoryLinksReady ??= executePrivateSql(`CREATE TABLE IF NOT EXISTS fpp_business_directory_links (
+    restaurant_id TEXT PRIMARY KEY NOT NULL REFERENCES restaurant_listings(id) ON DELETE CASCADE,
+    id TEXT UNIQUE NOT NULL
+  )`).catch(error => { businessDirectoryLinksReady = undefined; throw error; });
+  return businessDirectoryLinksReady;
+}
+
 const directoryOptIn = "json_extract(s.preferences, '$.directoryDetails') = 1";
 const profilePhotoFlag = `CASE WHEN ${visiblePhoto} AND json_extract(s.preferences, '$.photo') <> '' THEN 1 ELSE 0 END`;
 
@@ -188,6 +197,14 @@ export async function getFppDirectory(): Promise<FppDirectoryProfile[]> {
     ON CONFLICT(user_id) DO NOTHING`);
 
 
+  await prepareBusinessDirectoryLinks();
+  await executePrivateSql(`INSERT INTO fpp_business_directory_links (restaurant_id, id)
+    SELECT b.restaurant_id, lower(hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-' ||
+      hex(randomblob(2)) || '-' || hex(randomblob(2)) || '-' || hex(randomblob(6)))
+    FROM fpp_business_profiles b WHERE b.published = 1
+      AND EXISTS (SELECT 1 FROM restaurant_owners o WHERE o.restaurant_id = b.restaurant_id)
+    ON CONFLICT(restaurant_id) DO NOTHING`);
+
   const rows = sqlRows(await executePrivateSql(`WITH latest AS (
     SELECT p.id, COALESCE(l.name, p.author_name) AS author_name, l.id AS business_id,
       CASE WHEN l.id IS NULL AND json_extract(s.preferences, '$.directoryDetails') = 1
@@ -202,7 +219,7 @@ export async function getFppDirectory(): Promise<FppDirectoryProfile[]> {
     WHERE p.status = 'published' AND (COALESCE(p.restaurant_id, '') = '' OR l.id IS NOT NULL)
   ), entries AS (
     SELECT id, author_name, business_id, directory_fields, introductions, has_photo, profession, skills, languages
-    FROM latest WHERE position = 1
+    FROM latest WHERE position = 1 AND (business_id IS NULL OR EXISTS (SELECT 1 FROM fpp_business_profiles b WHERE b.restaurant_id = latest.business_id AND b.published = 1))
     UNION ALL
     SELECT d.id, a.display_name, NULL, json_extract(s.preferences, '$.visible'),
       CASE WHEN json_extract(s.preferences, '$.introductions') = 1 THEN 1 ELSE 0 END,
@@ -211,6 +228,13 @@ export async function getFppDirectory(): Promise<FppDirectoryProfile[]> {
     JOIN fpp_directory_links d ON d.user_id = a.user_id
     WHERE ${directoryOptIn}
       AND NOT EXISTS (SELECT 1 FROM fpp_posts p WHERE p.user_id = a.user_id)
+    UNION ALL
+    SELECT d.id, l.name, l.id, NULL, 0, 0, '', '', ''
+    FROM fpp_business_directory_links d
+    JOIN fpp_business_profiles b ON b.restaurant_id = d.restaurant_id AND b.published = 1
+    JOIN restaurant_listings l ON l.id = d.restaurant_id
+    WHERE EXISTS (SELECT 1 FROM restaurant_owners o WHERE o.restaurant_id = l.id)
+      AND NOT EXISTS (SELECT 1 FROM latest WHERE latest.business_id = l.id)
   ) SELECT entries.*, b.description AS bio FROM entries
     LEFT JOIN fpp_business_profiles b ON b.restaurant_id = entries.business_id AND b.published = 1
     ORDER BY entries.author_name COLLATE NOCASE, entries.id`));
@@ -250,7 +274,14 @@ export async function getFppVisitorProfile(postId: string, language: 'en' | 'pt'
     ${fppBusinessJoin}
     LEFT JOIN fpp_business_profiles b ON b.restaurant_id = l.id AND b.published = 1
     WHERE p.id = ? AND p.status = 'published' AND (COALESCE(p.restaurant_id, '') = '' OR l.id IS NOT NULL)`, [postId]));
-  const row = post ?? await getOptedInDirectoryProfile(postId);
+  await prepareBusinessDirectoryLinks();
+  const [business] = sqlRows(await executePrivateSql(`SELECT l.name AS author_name, l.id AS business_id,
+    b.description AS business_description, b.services AS business_services, b.interests AS business_interests,
+    NULL AS shared_settings, 0 AS has_photo, '' AS profession, '' AS skills, '' AS languages, '' AS projects
+    FROM fpp_business_directory_links d JOIN restaurant_listings l ON l.id = d.restaurant_id
+    JOIN fpp_business_profiles b ON b.restaurant_id = l.id AND b.published = 1
+    WHERE d.id = ? AND EXISTS (SELECT 1 FROM restaurant_owners o WHERE o.restaurant_id = l.id)`, [postId]));
+  const row = post ?? business ?? await getOptedInDirectoryProfile(postId);
   if (!row?.author_name) return null;
   const identity = { displayName: row.author_name, hasPhoto: row.has_photo === '1' };
   if (row.business_id) {
@@ -288,6 +319,8 @@ async function getOptedInDirectoryProfile(id: string) {
 export async function getFppProfilePosts(profileId: string) {
   await Promise.all([prepareFppCommunity(), prepareVisitorSettings(), prepareRestaurantDatabase()]);
   await prepareDirectoryLinks();
+  await prepareFppBusinessProfiles();
+  await prepareBusinessDirectoryLinks();
   return sqlRows(await executePrivateSql(`WITH profile AS (
     SELECT p.user_id, l.id AS business_id
     FROM fpp_posts p ${fppBusinessJoin}
@@ -296,6 +329,10 @@ export async function getFppProfilePosts(profileId: string) {
     SELECT d.user_id, NULL FROM fpp_directory_links d
     JOIN fpp_visitor_settings s ON s.user_id = d.user_id
     WHERE d.id = ? AND ${directoryOptIn}
+    UNION ALL
+    SELECT NULL, d.restaurant_id FROM fpp_business_directory_links d
+    JOIN fpp_business_profiles b ON b.restaurant_id = d.restaurant_id AND b.published = 1
+    WHERE d.id = ? AND EXISTS (SELECT 1 FROM restaurant_owners o WHERE o.restaurant_id = d.restaurant_id)
   )
   SELECT p.id, COALESCE(p.post_type, p.extended_kind, p.kind_override, p.kind) AS kind, p.title, p.body
   FROM fpp_posts p ${fppBusinessJoin}
@@ -303,7 +340,7 @@ export async function getFppProfilePosts(profileId: string) {
     SELECT 1 FROM profile a WHERE (a.business_id IS NOT NULL AND a.business_id = l.id)
       OR (a.business_id IS NULL AND l.id IS NULL AND COALESCE(p.restaurant_id, '') = '' AND a.user_id = p.user_id)
   )
-  ORDER BY p.published_at DESC, p.id DESC`, [profileId, profileId])) as unknown as
+  ORDER BY p.published_at DESC, p.id DESC`, [profileId, profileId, profileId])) as unknown as
     Array<Pick<FppPost, 'id' | 'kind' | 'title' | 'body'>>;
 }
 
