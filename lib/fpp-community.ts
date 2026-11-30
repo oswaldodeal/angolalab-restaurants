@@ -7,7 +7,7 @@ import { pilotContactBlocked } from '@/lib/pilot-access-blocks';
 import { prepareFppBusinessProfiles } from '@/lib/fpp-business-profile';
 import { emptyVisitorSettings, fppVisitorDetails } from '@/lib/fpp-visitor-settings';
 import { prepareVisitorSettings, visiblePhoto } from '@/lib/fpp-visitor-storage';
-import { prepareRestaurantDatabase } from '@/lib/restaurant-data';
+import { prepareRestaurantDatabase, readRestaurantLogos } from '@/lib/restaurant-data';
 import { prepareProfessionalProfiles } from '@/lib/professional-profile';
 import { executePrivateSql, sqlRows } from '@/lib/turso';
 import type { FppPostStatus, FppPostType } from '@/lib/fpp-posts';
@@ -156,6 +156,7 @@ export type FppDirectoryProfile = {
   skills: string;
   languages: string;
   hasPhoto: boolean;
+  logoUrl?: string;
   introductions: boolean;
   business?: true;
   bio?: string;
@@ -239,6 +240,7 @@ export async function getFppDirectory(): Promise<FppDirectoryProfile[]> {
     LEFT JOIN fpp_business_profiles b ON b.restaurant_id = entries.business_id AND b.published = 1
     ORDER BY entries.author_name COLLATE NOCASE, entries.id`));
 
+  const logos = new Map((await readRestaurantLogos()).map(logo => [logo.restaurant_id, logo.photo_url]));
   return rows.map(row => {
     const visible: string[] = row.directory_fields ? JSON.parse(row.directory_fields) : [];
     return {
@@ -247,7 +249,8 @@ export async function getFppDirectory(): Promise<FppDirectoryProfile[]> {
       profession: visible.includes('profession') ? (row.profession ?? '') : '',
       skills: visible.includes('skills') ? (row.skills ?? '') : '',
       languages: visible.includes('languages') ? (row.languages ?? '') : '',
-      hasPhoto: row.has_photo === '1',
+      hasPhoto: !row.business_id && row.has_photo === '1',
+      logoUrl: row.business_id ? logos.get(row.business_id) ?? undefined : undefined,
       introductions: row.introductions === '1',
       ...(row.business_id ? { business: true as const, bio: row.bio ?? '' } : {}),
     };
@@ -258,6 +261,7 @@ export async function getFppVisitorProfile(postId: string, language: 'en' | 'pt'
   displayName: string;
   hasPhoto: boolean;
   businessId?: string;
+  logoUrl?: string;
   details: Array<{ key: string; label: string; value: string | null | undefined }>;
 } | null> {
   await prepareFppCommunity();
@@ -292,7 +296,8 @@ export async function getFppVisitorProfile(postId: string, language: 'en' | 'pt'
       { key: 'services', label: language === 'pt' ? 'Serviços' : 'Services', value: row.business_services },
       { key: 'interests', label: language === 'pt' ? 'Interesses comerciais' : 'Business interests', value: interestLabels.join(', ') },
     ];
-    return { ...identity, details: businessDetails.filter(detail => detail.value), businessId: row.business_id };
+    const [logo] = await readRestaurantLogos(row.business_id);
+    return { ...identity, hasPhoto: false, logoUrl: logo?.photo_url ?? undefined, details: businessDetails.filter(detail => detail.value), businessId: row.business_id };
   }
   const details = row.shared_settings ? fppVisitorDetails({
     displayName: row.author_name,

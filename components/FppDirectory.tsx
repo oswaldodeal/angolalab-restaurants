@@ -65,8 +65,8 @@ export default function FppDirectory({ language, profiles }: {
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {results.map((profile, index) => <article key={profile.id ?? 'new-' + index} className="flex min-w-0 flex-col rounded-2xl border border-[#dedbd3] bg-white p-5 shadow-sm">
                 <div className="flex items-start gap-3">
-                  {profile.id && profile.hasPhoto
-                    ? <img src={'/api/fpp/photo/' + profile.id} alt="" loading="lazy" width={56} height={56} className="size-14 shrink-0 rounded-full object-cover" />
+                  {profile.logoUrl || (profile.id && profile.hasPhoto)
+                    ? <img src={profile.logoUrl ?? ('/api/fpp/photo/' + profile.id)} alt="" loading="lazy" width={56} height={56} className="size-14 shrink-0 rounded-full object-cover" />
                     : <span aria-hidden="true" className="flex size-14 shrink-0 items-center justify-center rounded-full bg-[#e9ddbc] text-xl font-bold text-[#5f4a18]">{Array.from(profile.name)[0]}</span>}
                   <div className="min-w-0">
                     <h2 className="break-words text-lg font-bold">
