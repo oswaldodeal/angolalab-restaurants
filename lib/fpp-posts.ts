@@ -12,6 +12,7 @@ export const fppPostTypes = {
   wholesale: { en: 'Wholesale', pt: 'Comércio grossista' },
   food: { en: 'Food', pt: 'Alimentação' },
   drinks: { en: 'Drinks', pt: 'Bebidas' },
+  promotion: { en: 'Promotion', pt: 'Promoção' },
 } as const;
 
 export type FppPostType = keyof typeof fppPostTypes;
