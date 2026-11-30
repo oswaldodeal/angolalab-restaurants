@@ -1,4 +1,8 @@
 import Link from 'next/link';
+import { matchPostIntent } from '@/lib/fpp-matching';
+import { getPublishedFppPosts } from '@/lib/fpp-community';
+import { prepareFppBusinessProfiles } from '@/lib/fpp-business-profile';
+import { executePrivateSql, sqlRows } from '@/lib/turso';
 import { getRestaurantDirectory, getSavedMenu, prepareRestaurantDatabase } from '@/lib/restaurant-data';
 import { CITIES, COUNTRIES } from '@/lib/store';
 
@@ -25,12 +29,26 @@ export default async function FindMe({ searchParams }: PageProps<'/findme'>) {
   const location = city && country ? `${city[language]}, ${country[language]}` : '';
 
   const selected = categories.find(category => category.id === params.category);
-  const directory = (selected?.id === 'restaurants' || selected?.id === 'offers') ? await getRestaurantDirectory() : null;
+  const postId = typeof params.post === 'string' && /^[a-f0-9-]{36}$/.test(params.post) ? params.post : undefined;
+  const post = postId ? (await getPublishedFppPosts(postId).catch(() => []))[0] : undefined;
+  const intent = post ? matchPostIntent(post.title, post.body) : null;
+  const wholesale = selected?.id === 'businesses' && intent === 'wholesale-food';
+  const directory = (selected?.id === 'restaurants' || selected?.id === 'offers' || wholesale) ? await getRestaurantDirectory() : null;
   const restaurants = directory?.restaurants.filter(restaurant =>
     restaurant.status === 'verified' && restaurant.profilePlan === 'pro' && restaurant.ownerId !== 'demo' &&
     (!city || (restaurant.city === city.id && restaurant.country === city.country))
   ) ?? [];
   let offersUnavailable = false;
+  let matches = restaurants;
+  if (wholesale && !directory?.unavailable) {
+    try {
+      await prepareFppBusinessProfiles();
+      const rows = sqlRows(await executePrivateSql("SELECT restaurant_id FROM fpp_business_profiles WHERE published=1 AND EXISTS (SELECT 1 FROM json_each(interests) WHERE value='wholesale-food')"));
+      const ids = new Set(rows.map(row => row.restaurant_id));
+      matches = restaurants.filter(restaurant => ids.has(restaurant.id) && restaurant.id !== post?.business_id);
+    } catch { offersUnavailable = true; matches = []; }
+  }
+
   const offers = selected?.id === 'offers' && !directory?.unavailable ? await (async () => {
     try {
       await prepareRestaurantDatabase();
@@ -71,6 +89,7 @@ export default async function FindMe({ searchParams }: PageProps<'/findme'>) {
         {selected && (
           <section id="findme-results" className="mt-8 scroll-mt-28 rounded-xl border border-[#ded8c5] bg-white p-5 sm:p-7">
             <h2 className="text-2xl font-semibold">{selected[language]}</h2>
+            {wholesale && <p className="mt-3 text-sm text-[#555]">{pt ? 'Possíveis clientes: restaurantes Pro Verificados com interesse em alimentos por grosso. Confirme localização e necessidades diretamente. Não constitui uma encomenda.' : 'Potential customers: Pro Verified restaurants interested in wholesale food. Confirm location and needs directly. This is not an order.'}</p>}
             {(directory?.unavailable || offersUnavailable) ? (
               <p role="status" className="mt-3 text-[#555]">{pt ? 'Os registos estão temporariamente indisponíveis.' : 'Listings are temporarily unavailable.'}</p>
             ) : selected.id === 'offers' ? (
@@ -92,9 +111,9 @@ export default async function FindMe({ searchParams }: PageProps<'/findme'>) {
                   </li>;
                 })}
               </ul> : <p className="mt-3 text-[#555]">{pt ? 'Não há promoções disponíveis nesta seleção.' : 'No active offers for this selection.'}</p>
-            ) : restaurants.length > 0 ? (
+            ) : matches.length > 0 ? (
               <ul className="mt-4 divide-y divide-[#e9e5db]">
-                {restaurants.map(restaurant => (
+                {matches.map(restaurant => (
                   <li key={restaurant.id} className="py-3">
                     <Link href={`${restaurantPath}/${encodeURIComponent(restaurant.id)}`} className="font-semibold text-emerald-700 underline underline-offset-4">
                       {restaurant.name}
