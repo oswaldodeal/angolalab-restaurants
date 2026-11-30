@@ -5,7 +5,9 @@ import FppPostComments, { AuthorLink } from './FppPostComments';
 import Link from 'next/link';
 import { matchPostIntent } from '@/lib/fpp-matching';
 import { accountsConfigured } from '@/lib/account-auth';
-import { getPublishedFppPosts } from '@/lib/fpp-community';
+import FppParticipation from './FppParticipation';
+import { isPilotContactBlocked, verifiedContactKeys } from '@/lib/pilot-access-blocks';
+import { getOwnFppPosts, getFppBusinesses, getPublishedFppPosts } from '@/lib/fpp-community';
 import { fppPostTypes, type FppPostType } from '@/lib/fpp-posts';
 import { withRestaurantReferral } from '@/lib/restaurant-referral';
 
@@ -16,6 +18,11 @@ export default async function FppCommunity({ language, restaurantId, postId, pos
     : [null, null];
   const comments = await getPublishedFppComments(posts?.map(post => post.id) ?? []).catch(() => null);
   const profile = user?.userId ? await getProfessionalProfile(user.userId).catch(() => null) : null;
+  const participation = user?.userId && profile ? await Promise.all([
+    getOwnFppPosts(user.userId),
+    verifiedContactKeys(user.userId).then(isPilotContactBlocked),
+    getFppBusinesses(user.userId),
+  ]).catch(() => null) : null;
   const commentsByPost = new Map<string, NonNullable<typeof comments>>();
   for (const comment of comments ?? []) {
     const group = commentsByPost.get(comment.post_id) ?? [];
@@ -48,6 +55,10 @@ export default async function FppCommunity({ language, restaurantId, postId, pos
             {pt ? 'Diretório de pessoas' : 'People directory'}
           </Link>
         </div>
+        {user?.userId && (profile ? participation ? <details className="mt-5 rounded-xl border border-[#ded8c5] border-t-4 border-t-[#b18d32] bg-[#fffdf8] p-5">
+          <summary className="cursor-pointer font-semibold text-emerald-800">{pt ? 'Criar publicação' : 'Create post'}</summary>
+          <FppParticipation language={language} posts={participation[0]} blocked={participation[1]} businesses={participation[2]} />
+        </details> : <p role="status" className="mt-4 text-red-700">{pt ? 'Não foi possível carregar o formulário. Tenta novamente.' : 'Unable to load the post form. Please try again.'}</p> : <Link href={account + '#professional-profile'} className="mt-4 inline-block font-semibold text-emerald-800 underline">{pt ? 'Configurar perfil para publicar' : 'Set up your profile to post'}</Link>)}
         {!postId && <form method="get" action={pt ? '/pt/profissionais' : '/en/professionals'} className="mt-6 flex flex-wrap items-end gap-3">
           {restaurantId && <input type="hidden" name="restaurant" value={restaurantId} />}
           <label className="block text-sm font-semibold">
