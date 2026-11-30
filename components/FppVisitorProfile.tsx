@@ -31,7 +31,7 @@ export default async function FppVisitorProfile({ id, language }: { id: string; 
   return (
     <section className="min-h-[65vh] bg-[#f3f2ef] px-5 py-12 text-[#222]">
       <div className="mx-auto max-w-3xl">
-        <article className="rounded-2xl border border-[#ded8c5] bg-white p-6 sm:p-8">
+        <article className="rounded-2xl border border-[#ded8c5] border-t-4 border-t-[#b18d32] bg-white p-6 sm:p-8">
           <div className="flex flex-wrap items-center gap-4">
             {(profile.logoUrl || profile.hasPhoto) ? <img src={profile.logoUrl ?? ('/api/fpp/photo/' + id)} width={80} height={80} alt="" className="size-20 rounded-full object-cover" /> : profile.businessId ? <span aria-hidden="true" className="flex size-20 items-center justify-center rounded-full bg-[#e9ddbc] text-2xl font-bold text-[#5f4a18]">{Array.from(profile.displayName)[0]}</span> : null}
             <div className="min-w-0">
