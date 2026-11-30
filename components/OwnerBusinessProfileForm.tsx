@@ -25,11 +25,7 @@ export default function OwnerBusinessProfileForm({ id, language, profile }: {
       <form action={action} onChange={() => setDirty(true)} onSubmit={() => setDirty(false)} className="mt-4 space-y-4">
         <input type="hidden" name="id" value={id} />
         <fieldset disabled={pending} className="space-y-4">
-          <label className="block">
-            {pt ? 'Sobre o restaurante' : 'About the restaurant'}
-            <textarea name="description" rows={4} maxLength={2000} className={inputClass} value={draft.description}
-              onChange={event => setDraft({ ...draft, description: event.target.value })} />
-          </label>
+          <input type="hidden" name="description" value={draft.description} />
           <label className="block">
             {pt ? 'Serviços' : 'Services'}
             <textarea name="services" rows={3} maxLength={1000} className={inputClass} value={draft.services}
