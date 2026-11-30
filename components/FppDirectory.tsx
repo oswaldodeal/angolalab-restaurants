@@ -76,9 +76,9 @@ export default function FppDirectory({ language, profiles }: {
                     {profile.profession && <p className="mt-1 break-words text-sm text-[#555]">{profile.profession}</p>}
                   </div>
                 </div>
-                {profile.bio && <div className="mt-4 text-sm">
-                  <p className="font-semibold">{pt ? 'Sobre a empresa' : 'Bio'}</p>
-                  <p className="mt-1 line-clamp-3 whitespace-pre-line break-words">{profile.bio}</p>
+                {(pt ? profile.bio : profile.bioEn || profile.bio) && <div className="mt-4 text-sm">
+                  <p className="font-semibold">{pt ? 'Sobre o restaurante' : 'About the restaurant'}</p>
+                  <p className="mt-1 line-clamp-3 whitespace-pre-line break-words">{pt ? profile.bio : profile.bioEn || profile.bio}</p>
                 </div>}
                 {profile.skills && <div className="mt-4 text-sm">
                   <p className="font-semibold">{pt ? 'Competências' : 'Skills'}</p>
