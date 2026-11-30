@@ -196,7 +196,7 @@ export default function RestaurantResearchProfile({ restaurant, language }: {
                 <h2 id="menu" className="scroll-mt-28 text-xl font-semibold">{pt ? '02 · Ementa' : '02 · Menu'}</h2>
                 {orderingRestaurantId && <RestaurantBasketSummary restaurantId={orderingRestaurantId} language={language} items={restaurant.menuItems?.flatMap(item =>
                   item.referenceCode && item.availability === 'available'
-                    ? [{ reference: item.referenceCode, name: pt ? item.name : item.nameEn || item.name, price: item.price }]
+                    ? [{ reference: item.referenceCode, name: pt ? item.name : item.nameEn || item.name, price: item.offerPrice ?? item.price }]
                     : []) ?? []} />}
                 <p className="mt-4 text-[#555]">
                   {!restaurant.menuItems?.length && !restaurant.menuPdf && !isDemo

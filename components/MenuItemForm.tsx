@@ -34,6 +34,10 @@ export default function MenuItemForm({ id, currency, verified, photoCount, photo
           <input name="price" type="number" required min="0" max="9999999.99" step="0.01" defaultValue={item?.price} className="mt-1 w-full rounded border bg-white p-2" />
         </label>
       </div>
+      <label className="block">{pt ? 'Preço promocional (opcional)' : 'Offer price (optional)'} ({currency})
+        <input name="offerPrice" type="number" min="0" max="9999999.99" step="0.01" defaultValue={item?.offerPrice ?? ''} className="mt-1 w-full rounded border bg-white p-2" />
+        <span className="mt-1 block text-xs text-[#555]">{pt ? 'Inferior ao preço normal. Deixe vazio para terminar a promoção.' : 'Must be below the normal price. Clear to end the offer.'}</span>
+      </label>
       <label className="block">{pt ? 'Disponibilidade' : 'Availability'}
         <select key={item?.availability ?? 'available'} name="availability" defaultValue={item?.availability ?? 'available'} className="mt-1 w-full rounded border bg-white p-2">
           <option value="available">{pt ? 'Disponível' : 'Available'}</option>

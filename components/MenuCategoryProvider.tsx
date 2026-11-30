@@ -33,7 +33,7 @@ export function TextRestaurantMenu({ items, country, language }: { items: SavedM
                         {entries.map(item => <li key={item.id}>
                           <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-sm">
                             <span className="min-w-0 break-words font-medium">{!pt && item.nameEn ? item.nameEn : item.name}</span>
-                            <span className="shrink-0 text-emerald-800">{new Intl.NumberFormat(pt ? 'pt-PT' : 'en-GB', { style: 'currency', currency: menuCurrency }).format(Number(item.price))}</span>
+                            <span className="shrink-0 text-emerald-800">{item.offerPrice && item.availability === 'available' && <span className="mr-2 text-[#76570f]">{pt ? 'Promoção' : 'Offer'} · <s>{new Intl.NumberFormat(pt ? 'pt-PT' : 'en-GB', { style: 'currency', currency: menuCurrency }).format(Number(item.price))}</s></span>}{new Intl.NumberFormat(pt ? 'pt-PT' : 'en-GB', { style: 'currency', currency: menuCurrency }).format(Number(item.availability === 'available' ? item.offerPrice ?? item.price : item.price))}</span>
                           </div>
                           {item.referenceCode && <p className="mt-1 text-xs text-[#555]"><code>{item.referenceCode}</code></p>}
                           {basket && item.referenceCode && item.availability === 'available' &&

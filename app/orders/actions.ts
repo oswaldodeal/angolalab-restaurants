@@ -35,7 +35,7 @@ export async function submitRestaurantOrder(_previous: string, form: FormData): 
     const changed = await executePrivateSql(`WITH requested AS (
       SELECT json_extract(value,'$.reference') AS reference, json_extract(value,'$.quantity') AS quantity FROM json_each(?)
     ), available AS (
-      SELECT q.reference,q.quantity,m.name,COALESCE(m.name_en,'') AS name_en,m.price
+      SELECT q.reference,q.quantity,m.name,COALESCE(m.name_en,'') AS name_en,CASE WHEN m.offer_price IS NOT NULL AND CAST(m.offer_price AS REAL)>=0 AND CAST(m.offer_price AS REAL)<CAST(m.price AS REAL) THEN m.offer_price ELSE m.price END AS price
       FROM requested q JOIN restaurant_menu_references ref ON q.reference=printf('AL-%06d',ref.number)
       JOIN restaurant_menu_items m ON m.id=ref.item_id AND m.restaurant_id=? AND m.availability='available'
     )

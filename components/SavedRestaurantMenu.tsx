@@ -18,7 +18,8 @@ export default function SavedRestaurantMenu({ items, country, language }: { item
       const name = !pt && item.nameEn ? item.nameEn : item.name;
       const reference = item.referenceCode;
       const canAdd = basket && reference && item.availability === 'available';
-      const photo = item.photo && <img src={item.photo} alt={name} loading="lazy" className="aspect-[4/3] w-full object-cover" />;
+      const offer = item.availability === 'available' ? item.offerPrice : null;
+      const photo = item.photo && <div className="relative"><img src={item.photo} alt={name} loading="lazy" className="aspect-[4/3] w-full object-cover" />{offer && <span className="absolute bottom-3 right-3 rounded bg-[#76570f] px-3 py-1 font-bold text-white">{pt ? 'Promoção' : 'Offer'}</span>}</div>;
       return <article key={item.id} className="overflow-hidden rounded-xl border border-[#e9e5db] bg-white">
       {canAdd && photo ? <button type="button" onClick={() => basket.add(reference)}
         aria-label={pt ? `Adicionar ${name} ao cesto` : `Add ${name} to basket`}
@@ -29,7 +30,8 @@ export default function SavedRestaurantMenu({ items, country, language }: { item
           {item.availability === 'unavailable' ? (pt ? 'Indisponível' : 'Unavailable') : (pt ? 'Disponível' : 'Available')}
         </span>
         {item.photo?.startsWith('/demo/') && <p className="mt-1 text-xs text-[#555]">{pt ? 'Imagem ilustrativa' : 'Illustrative image'}</p>}
-        <p className="mt-2 text-lg font-semibold text-emerald-800">{new Intl.NumberFormat(pt ? 'pt-PT' : 'en-GB', { style: 'currency', currency }).format(Number(item.price))}</p>
+        {offer && <p className="mt-2 text-sm text-[#555] line-through">{new Intl.NumberFormat(pt ? 'pt-PT' : 'en-GB', { style: 'currency', currency }).format(Number(item.price))}</p>}
+        <p className="mt-2 text-lg font-semibold text-emerald-800">{offer && !item.photo && <span className="mr-2 text-sm text-[#76570f]">{pt ? 'Promoção' : 'Offer'}</span>}{new Intl.NumberFormat(pt ? 'pt-PT' : 'en-GB', { style: 'currency', currency }).format(Number(offer ?? item.price))}</p>
         {canAdd && <button type="button" onClick={() => basket.add(reference)} className="mt-2 text-sm font-semibold text-emerald-800 underline">
           {pt ? 'Adicionar ao cesto' : 'Add to basket'}{basket.basket[reference] ? ` (${basket.basket[reference]})` : ''}
         </button>}
