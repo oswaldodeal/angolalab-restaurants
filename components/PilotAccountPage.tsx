@@ -14,24 +14,26 @@ import { accountsConfigured } from '@/lib/account-auth';
 type Props = {
   language: 'en' | 'pt';
   restaurantId?: string;
+  travelRegistration?: boolean;
   mode: 'sign-in' | 'sign-up' | 'account';
 };
 
-export default async function PilotAccountPage({ language, mode, restaurantId }: Props) {
+export default async function PilotAccountPage({ language, mode, restaurantId, travelRegistration }: Props) {
   if (!accountsConfigured()) return <AccountUnavailable language={language} />;
 
   const pt = language === 'pt';
   const signInUrl = withRestaurantReferral(pt ? '/pt/entrar' : '/en/signin', restaurantId);
   const signUpUrl = withRestaurantReferral(pt ? '/pt/registar' : '/en/signup', restaurantId);
   const accountUrl = withRestaurantReferral(pt ? '/pt/conta' : '/en/account', restaurantId);
+  const destination = travelRegistration ? (pt ? '/pt/viagens/registar' : '/en/travelling/register') : accountUrl;
   const { userId } = await auth();
 
   if (mode === 'account' && !userId) redirect(signInUrl);
-  if (mode !== 'account' && userId) redirect(accountUrl);
+  if (mode !== 'account' && userId) redirect(destination);
 
   return (
     <ClerkProvider localization={pt ? ptPT : enGB} signInUrl={signInUrl} signUpUrl={signUpUrl}
-      signInForceRedirectUrl={accountUrl} signUpForceRedirectUrl={accountUrl}>
+      signInForceRedirectUrl={destination} signUpForceRedirectUrl={destination}>
       <section className="flex min-h-[65vh] justify-center bg-white px-5 py-12 text-[#242424]">
         {mode === 'sign-in' && <SignIn routing="hash" />}
         {mode === 'sign-up' && (
