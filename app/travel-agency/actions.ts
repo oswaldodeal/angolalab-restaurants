@@ -8,13 +8,14 @@ import { verifiedContactKeys, pilotContactBlocked } from '@/lib/pilot-access-blo
 export async function submitTravelAgency(_previous:string|null, form:FormData):Promise<string>{
  if(!accountsConfigured() || (process.env.STAFF_REVIEW_PASSWORD?.length ?? 0)<16) return 'unavailable';
  const {userId}=await auth(); if(!userId)return 'sign-in';
- const fields=['agencyName','ownerName','country','city','address','phone','openingHours','scope'];
+ const fields=['agencyName','ownerName','country','city','address','phone','openingHours','scope','email'];
  const values=fields.map(k=>form.get(k));
  if(values.some(v=>typeof v!=='string'||!v.trim()||v.length>250)||form.get('consent')!=='on')return 'invalid';
  const clean=values.map(v=>String(v).trim());
+ if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean[8]))return 'invalid';
  if(!['national','international','both'].includes(clean[7]))return 'invalid';
  try {const keys=await verifiedContactKeys(userId); if(!JSON.parse(keys).length)return 'sign-in'; await prepareTravelAgencies();
- const result=await executePrivateSql(`INSERT INTO travel_agency_submissions (id,owner_id,agency_name,owner_name,country,city,address,phone,opening_hours,scope) SELECT ?,?,?,?,?,?,?,?,?,? WHERE NOT (${pilotContactBlocked}) ON CONFLICT(owner_id) DO NOTHING`,[randomUUID(),userId,...clean,keys]);
+ const result=await executePrivateSql(`INSERT INTO travel_agency_submissions (id,owner_id,agency_name,owner_name,country,city,address,phone,opening_hours,scope,email) SELECT ?,?,?,?,?,?,?,?,?,?,? WHERE NOT (${pilotContactBlocked}) ON CONFLICT(owner_id) DO NOTHING`,[randomUUID(),userId,...clean,keys]);
  return result.affected_row_count===1?'saved':'not-eligible';
  }catch{return 'unavailable';}
 }

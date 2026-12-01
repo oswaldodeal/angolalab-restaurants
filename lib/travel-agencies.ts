@@ -1,6 +1,8 @@
 import 'server-only';
 import { executePrivateSql, sqlRows } from '@/lib/turso';
 export async function prepareTravelAgencies() {
- await executePrivateSql("CREATE TABLE IF NOT EXISTS travel_agency_submissions (id TEXT PRIMARY KEY, owner_id TEXT NOT NULL UNIQUE, agency_name TEXT NOT NULL, owner_name TEXT NOT NULL, country TEXT NOT NULL, city TEXT NOT NULL, address TEXT NOT NULL, phone TEXT NOT NULL, opening_hours TEXT NOT NULL, scope TEXT NOT NULL CHECK(scope IN ('national','international','both')), status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','basic')), created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)");
+ await executePrivateSql("CREATE TABLE IF NOT EXISTS travel_agency_submissions (id TEXT PRIMARY KEY, owner_id TEXT NOT NULL UNIQUE, agency_name TEXT NOT NULL, owner_name TEXT NOT NULL, country TEXT NOT NULL, city TEXT NOT NULL, address TEXT NOT NULL, phone TEXT NOT NULL, opening_hours TEXT NOT NULL, scope TEXT NOT NULL CHECK(scope IN ('national','international','both')), status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','basic')), email TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)");
+ const columns=sqlRows(await executePrivateSql("PRAGMA table_info(travel_agency_submissions)"));
+ if(!columns.some(c=>c.name==='email')) {try{await executePrivateSql("ALTER TABLE travel_agency_submissions ADD COLUMN email TEXT NOT NULL DEFAULT ''");}catch(error){const current=sqlRows(await executePrivateSql("PRAGMA table_info(travel_agency_submissions)"));if(!current.some(c=>c.name==='email'))throw error;}}
 }
-export async function travelSubmissions(){await prepareTravelAgencies();return sqlRows(await executePrivateSql("SELECT id, agency_name, owner_name, country, city, address, phone, opening_hours, scope, status, created_at FROM travel_agency_submissions ORDER BY created_at DESC LIMIT 100"));}
+export async function travelSubmissions(){await prepareTravelAgencies();return sqlRows(await executePrivateSql("SELECT id, agency_name, owner_name, country, city, address, phone, email, opening_hours, scope, status, created_at FROM travel_agency_submissions ORDER BY created_at DESC LIMIT 100"));}
