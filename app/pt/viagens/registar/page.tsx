@@ -1,3 +1,5 @@
+import { ClerkProvider } from '@clerk/nextjs';
+import { ptPT } from '@clerk/localizations';
 import TravelRegistration from '@/components/TravelRegistration';
 import PilotAccountPage from '@/components/PilotAccountPage';
 import AccountUnavailable from '@/components/AccountUnavailable';
@@ -9,5 +11,5 @@ export default async function Page(){
  if(!accountsConfigured())return <AccountUnavailable language="pt" />;
  const {userId}=await auth();
  if(!userId)return <PilotAccountPage language="pt" mode="sign-in" travelRegistration />;
- return <TravelRegistration language="pt" />;
+ return <ClerkProvider localization={ptPT}><TravelRegistration language="pt" /></ClerkProvider>;
 }
