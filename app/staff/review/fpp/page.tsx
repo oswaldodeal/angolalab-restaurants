@@ -35,6 +35,7 @@ export default async function FppAdmin({ searchParams }: { searchParams: Promise
           <Link className="font-semibold text-emerald-800 underline" href="/staff/review/fpp" aria-current={postsView ? 'page' : undefined}>Posts</Link>
           <Link className="font-semibold text-emerald-800 underline" href="?view=comments" aria-current={commentsView ? 'page' : undefined}>Comments</Link>
           <Link className="font-semibold text-emerald-800 underline" href="?view=profiles" aria-current={profilesView ? 'page' : undefined}>New profiles</Link>
+          <Link className="font-semibold text-emerald-800 underline" href="/staff/review/fpp/research">IT Intelligence Research</Link>
           <Link className="font-semibold text-emerald-800 underline" href="/en/professionals">View AngolaLab Community</Link>
         </nav>
         {query.result && <p role="status" className="mt-4">{query.result === 'saved' ? 'Decision saved.' : query.result === 'stale' ? 'This item has already changed. Review its current status.' : 'Unable to save the decision.'}</p>}
