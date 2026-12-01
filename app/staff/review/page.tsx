@@ -36,6 +36,7 @@ export default async function StaffReview({ searchParams }: { searchParams: Prom
       <div className="mx-auto max-w-4xl">
         <h1 className="text-3xl font-semibold">Staff review</h1>
         <Link href="/staff/review/fpp" className="mt-4 inline-block font-semibold text-emerald-800 underline">FPP admin</Link>
+        <Link href="/staff/review/travel" className="inline-block font-semibold text-emerald-800 underline">Travel agencies</Link>
         <Link href="/staff/review/fpp/research" className="mt-4 inline-block font-semibold text-emerald-800 underline">IT Intelligence Research</Link>
         <p role="alert" className="mt-6 rounded-lg border border-red-200 bg-red-50 p-5">
           Unable to load registrations. {diagnosis}
@@ -54,6 +55,7 @@ export default async function StaffReview({ searchParams }: { searchParams: Prom
       </p>
       <div className="mt-5 flex flex-wrap items-center gap-4">
         <Link href="/staff/review/fpp" className="font-semibold text-emerald-800 underline underline-offset-4">FPP admin</Link>
+        <Link href="/staff/review/travel" className="inline-block font-semibold text-emerald-800 underline">Travel agencies</Link>
         <Link href="/staff/review/fpp/research" className="font-semibold text-emerald-800 underline underline-offset-4">IT Intelligence Research</Link>
         <form action={signOutStaff}><button className="rounded-lg border border-[#ded8c5] px-4 py-2">Sign out / Sair</button></form>
       </div>
