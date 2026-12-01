@@ -55,6 +55,17 @@ export default async function FppCommunity({ language, restaurantId, postId, pos
             {pt ? 'Diretório de pessoas' : 'People directory'}
           </Link>
         </div>
+        {!postId && <section aria-label={pt ? 'Investigação e Inteligência Tecnológica' : 'IT Intelligence Research'} className="mt-6 rounded-xl border border-[#ded8c5] bg-[#fffdf8] p-5">
+          <p className="text-xs font-semibold uppercase tracking-wide text-[#76570f]">{pt ? 'Investigação oficial da AngolaLab' : 'Official AngolaLab research'}</p>
+          <h2 className="mt-2 text-xl font-semibold">{pt ? 'Investigação e Inteligência Tecnológica' : 'IT Intelligence Research'}</h2>
+          <p className="mt-2 text-sm">{pt ? 'Compreender a tecnologia. Verificar a informação. Tomar decisões informadas.' : 'Understand technology. Verify information. Make informed decisions.'}</p>
+          <div className="mt-4 border-t border-[#D2AC37] pt-4">
+            <p className="text-sm font-semibold">{pt ? 'Primeiro estudo de caso em preparação' : 'First case study in preparation'}</p>
+            <h3 className="mt-2 font-semibold">{pt ? 'Uma bateria interna significa que o portátil não pode ser reparado?' : 'Does an internal laptop battery mean the laptop cannot be repaired?'}</h3>
+            <p className="mt-2 text-sm">{pt ? 'Vamos investigar a substituição da bateria, a compatibilidade do carregador e a manutenção a longo prazo.' : 'Investigating battery replacement, charger compatibility and long-term maintenance.'}</p>
+          </div>
+          <p className="mt-4 text-xs text-[#555]">{pt ? 'As conclusões de investigação são independentes dos serviços comerciais.' : 'Research conclusions are independent of commercial services.'}</p>
+        </section>}
         {user?.userId && (profile ? participation ? <details className="mt-5 rounded-xl border border-[#ded8c5] border-t-4 border-t-[#b18d32] bg-[#fffdf8] p-5">
           <summary className="cursor-pointer font-semibold text-emerald-800">{pt ? 'Criar publicação' : 'Create post'}</summary>
           <FppParticipation language={language} posts={participation[0]} blocked={participation[1]} businesses={participation[2]} />
