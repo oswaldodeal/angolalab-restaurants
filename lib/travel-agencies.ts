@@ -20,4 +20,6 @@ export async function publicTravelAgencies(){
  return sqlRows(await executePrivateSql("SELECT id, agency_name, country, city, opening_hours, scope FROM travel_agency_submissions WHERE status='basic' ORDER BY agency_name LIMIT 100"));
 }
 
-export async function ownerTravelAgency(userId:string){await prepareTravelAgencies();return sqlRows(await executePrivateSql("SELECT agency_name, country, city, opening_hours, scope, status, verification_requested_at FROM travel_agency_submissions WHERE owner_id=? LIMIT 1",[userId]))[0]??null;}
+export async function ownerTravelAgency(userId:string){await prepareTravelAgencies();return sqlRows(await executePrivateSql("SELECT id, agency_name, country, city, opening_hours, scope, status, verification_requested_at FROM travel_agency_submissions WHERE owner_id=? LIMIT 1",[userId]))[0]??null;}
+
+export async function publicTravelAgency(id:string){if(!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(id))return null;await prepareTravelAgencies();return sqlRows(await executePrivateSql("SELECT id, agency_name, country, city, opening_hours, scope FROM travel_agency_submissions WHERE id=? AND status='basic' LIMIT 1",[id]))[0]??null;}

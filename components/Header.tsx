@@ -35,6 +35,8 @@ function HeaderNavigation({ path, lang, findMeQuery }: { path: string; lang: 'pt
     // Keep Travelling and its registration page in the selected language.
     if (path === '/pt/viagens' || path === '/en/travelling') return target === 'pt' ? '/pt/viagens' : '/en/travelling';
     if (path === '/pt/viagens/registar' || path === '/en/travelling/register') return target === 'pt' ? '/pt/viagens/registar' : '/en/travelling/register';
+    const travelProfile = path.match(/^\/(?:pt\/viagens|en\/travelling)\/([a-f0-9-]{36})$/i);
+    if (travelProfile) return `/${target}/${target==='pt'?'viagens':'travelling'}/${travelProfile[1]}`;
     // Keep the restaurant ID when changing language on a profile.
     const restaurantPath = path.match(/^\/(?:en\/restaurants|pt\/restaurantes)(\/.*)?$/);
     if (restaurantPath) {
