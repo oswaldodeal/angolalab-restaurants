@@ -1,2 +1,4 @@
 import TravellingV1 from '@/components/TravellingV1';
-export default function Page() { return <TravellingV1 language="en" />; }
+import { publicTravelAgencies } from '@/lib/travel-agencies';
+export const dynamic='force-dynamic';
+export default async function Page(){let agencies:Array<Record<string,string|null>>=[];let unavailable=false;try{agencies=await publicTravelAgencies();}catch{unavailable=true;}return <TravellingV1 language="en" agencies={agencies} unavailable={unavailable}/>;}
