@@ -21,3 +21,14 @@ export async function submitTravelAgency(_previous:string|null, form:FormData):P
  return result.affected_row_count===1?'saved':'not-eligible';
  }catch(error){const code=error instanceof Error?error.message:'';console.error('Travel registration write failed', /^TURSO_[A-Z_]+$/.test(code)?code:'UNKNOWN');return 'unavailable';}
 }
+
+export async function requestTravelVerification(_previous:string|null,_form:FormData):Promise<string>{
+ try{
+ if(!accountsConfigured())return 'unavailable';
+ const {userId}=await auth();if(!userId)return 'sign-in';
+ const keys=await verifiedContactKeys(userId);if(!JSON.parse(keys).length)return 'sign-in';
+ await prepareTravelAgencies();
+ const result=await executePrivateSql(`UPDATE travel_agency_submissions SET verification_requested_at=CURRENT_TIMESTAMP WHERE owner_id=? AND status='basic' AND verification_requested_at IS NULL AND NOT (${pilotContactBlocked})`,[userId,keys]);
+ return result.affected_row_count===1?'saved':'not-eligible';
+ }catch{return 'unavailable';}
+}
