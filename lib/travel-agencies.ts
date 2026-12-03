@@ -17,7 +17,7 @@ export async function publishBasicTravel(id:string,note:string){
 }
 export async function publicTravelAgencies(){
  await prepareTravelAgencies();
- return sqlRows(await executePrivateSql("SELECT id, agency_name, country, city, opening_hours, scope FROM travel_agency_submissions WHERE status='basic' ORDER BY agency_name LIMIT 100"));
+ return sqlRows(await executePrivateSql("SELECT id, agency_name, country, city, opening_hours, scope, cover_image FROM travel_agency_submissions WHERE status='basic' ORDER BY agency_name LIMIT 100"));
 }
 
 export async function ownerTravelAgency(userId:string){await prepareTravelAgencies();return sqlRows(await executePrivateSql("SELECT id, agency_name, country, city, opening_hours, scope, status, verification_requested_at, description, logo_image, cover_image FROM travel_agency_submissions WHERE owner_id=? LIMIT 1",[userId]))[0]??null;}
