@@ -22,6 +22,8 @@ function HeaderNavigation({ path, lang, findMeQuery }: { path: string; lang: 'pt
   const isFindMe = path === '/findme';
   const visitorProfile = /^\/(?:en\/professionals\/profile|pt\/profissionais\/perfil)\/([a-f0-9-]{36})$/.exec(path);
   const isPeopleDirectory = path === '/pt/profissionais/diretorio' || path === '/en/professionals/directory';
+  const logoReturnsToTravel = /^\/(?:pt\/viagens|en\/travelling)\/[a-f0-9-]{36}$/i.test(path);
+  const travelPath = lang === 'pt' ? '/pt/viagens' : '/en/travelling';
   const logoReturnsToCommunity = Boolean(visitorProfile) || isPeopleDirectory;
   const communityPath = lang === 'pt' ? '/pt/profissionais' : '/en/professionals';
   const languageRef = useRef<HTMLDetailsElement>(null);
@@ -101,7 +103,7 @@ function HeaderNavigation({ path, lang, findMeQuery }: { path: string; lang: 'pt
   const isHome = path === '/pt' || path === '/en';
   const isRestaurantDirectory = path === '/pt/restaurantes' || path === '/en/restaurants';
   const isRestaurantProfile = /^\/(?:en\/restaurants\/(?!submit$)|pt\/restaurantes\/(?!registar$))[^/]+$/.test(path);
-  const headerWidth = isHome || isRestaurantDirectory || isRestaurantProfile
+  const headerWidth = isHome || isRestaurantDirectory || isRestaurantProfile || logoReturnsToTravel
     ? 'page-rail' : 'w-full max-w-7xl px-4 sm:px-6 lg:pl-8 lg:pr-12';
 
   const languageOptionClass = (target: 'pt' | 'en') =>
@@ -134,9 +136,9 @@ function HeaderNavigation({ path, lang, findMeQuery }: { path: string; lang: 'pt
 <header className={`sticky top-0 z-50 w-full max-w-full bg-[#22262D] shadow-sm`}>   
       <div className={`mx-auto flex min-w-0 items-center justify-between gap-3 py-3 ${headerWidth}`}>
        <Link
-  href={logoReturnsToCommunity ? communityPath : `/${lang}`}
+  href={logoReturnsToTravel ? travelPath : logoReturnsToCommunity ? communityPath : `/${lang}`}
   className="inline-flex min-w-0 shrink-0 items-center gap-2 rounded-md text-lg font-bold sm:gap-3 sm:text-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F2C94C]"
-  aria-label={logoReturnsToCommunity
+  aria-label={logoReturnsToTravel ? (lang === 'pt' ? 'Viagens AngolaLab' : 'AngolaLab Travelling') : logoReturnsToCommunity
     ? (lang === 'pt' ? 'Comunidade da AngolaLab' : 'AngolaLab Community')
     : (lang === 'pt' ? 'Página inicial da AngolaLab' : 'AngolaLab home')}
 >
