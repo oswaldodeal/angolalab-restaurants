@@ -25,3 +25,16 @@ export async function submitTravelOffer(_previous:string|null,form:FormData):Pro
  if(write.affected_row_count!==1)return 'not-eligible';revalidatePath('/','layout');return 'saved';
  }catch{return 'unavailable';}
 }
+
+export async function withdrawTravelOffer(_previous:string|null,form:FormData):Promise<string>{
+ try{
+ if(!accountsConfigured())return 'unavailable';
+ const {userId}=await auth();if(!userId)return 'sign-in';
+ const keys=await verifiedContactKeys(userId);if(!JSON.parse(keys).length)return 'sign-in';
+ const id=form.get('id');if(typeof id!=='string'||!/^[a-f0-9-]{36}$/i.test(id)||form.get('confirm')!=='on')return 'invalid';
+ await prepareTravelOffers();
+ const write=await executePrivateSql(`UPDATE travel_offers SET withdrawn_at=CURRENT_TIMESTAMP WHERE id=? AND withdrawn_at IS NULL AND status IN ('pending','approved') AND agency_id IN (SELECT id FROM travel_agency_submissions WHERE owner_id=? AND NOT (${pilotContactBlocked}))`,[id,userId,keys]);
+ if(write.affected_row_count!==1)return 'not-eligible';
+ revalidatePath('/','layout');return 'saved';
+ }catch{return 'unavailable';}
+}
