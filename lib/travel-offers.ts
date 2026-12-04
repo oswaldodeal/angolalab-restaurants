@@ -17,3 +17,8 @@ export async function decideTravelOffer(id:string,decision:'approve'|'reject'|'r
  const result=decision==='revoke'?await executePrivateSql("UPDATE travel_offers SET status='revoked',revocation_note=?,revoked_at=CURRENT_TIMESTAMP WHERE id=? AND status='approved'",[note,id]):await executePrivateSql("UPDATE travel_offers SET status=?,review_note=?,reviewed_at=CURRENT_TIMESTAMP WHERE id=? AND status='pending' AND (?='rejected' OR (expiry_date>=date('now') AND departure_date>=date('now') AND EXISTS (SELECT 1 FROM travel_agency_submissions a WHERE a.id=travel_offers.agency_id AND a.status='basic' AND a.verified_at IS NOT NULL)))",[decision==='approve'?'approved':'rejected',note,id,decision==='approve'?'approved':'rejected']);
  return result.affected_row_count===1;
 }
+
+export async function publicTravelOffers(agencyId?:string){
+ await prepareTravelOffers();
+ return sqlRows(await executePrivateSql("SELECT o.id,o.agency_id,o.origin_id,o.destination_id,o.transport,o.fare_minor,o.currency,o.departure_date,o.expiry_date,o.conditions,a.agency_name FROM travel_offers o JOIN travel_agency_submissions a ON a.id=o.agency_id WHERE o.status='approved' AND a.status='basic' AND a.verified_at IS NOT NULL AND o.expiry_date>=date('now') AND o.departure_date>=date('now')"+(agencyId?" AND o.agency_id=?":"")+" ORDER BY o.departure_date,o.id LIMIT 200",agencyId?[agencyId]:[]));
+}
