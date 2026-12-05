@@ -18,7 +18,7 @@ export async function decideTravelOffer(id:string,decision:'approve'|'reject'|'r
  return result.affected_row_count===1;
 }
 
-export async function publicTravelOffers(agencyId?:string){
+export async function publicTravelOffers(agencyId?:string,proOnly=false){
  await prepareTravelOffers();
- return sqlRows(await executePrivateSql("SELECT o.id,o.agency_id,o.origin_id,o.destination_id,o.transport,o.fare_minor,o.currency,o.departure_date,o.expiry_date,o.conditions,a.agency_name FROM travel_offers o JOIN travel_agency_submissions a ON a.id=o.agency_id WHERE o.status='approved' AND o.withdrawn_at IS NULL AND a.status='basic' AND a.verified_at IS NOT NULL AND o.expiry_date>=date('now') AND o.departure_date>=date('now')"+(agencyId?" AND o.agency_id=?":"")+" ORDER BY o.departure_date,o.id LIMIT 200",agencyId?[agencyId]:[]));
+ return sqlRows(await executePrivateSql("SELECT o.id,o.agency_id,o.origin_id,o.destination_id,o.transport,o.fare_minor,o.currency,o.departure_date,o.expiry_date,o.conditions,a.agency_name FROM travel_offers o JOIN travel_agency_submissions a ON a.id=o.agency_id WHERE o.status='approved' AND o.withdrawn_at IS NULL AND a.status='basic' AND a.verified_at IS NOT NULL AND o.expiry_date>=date('now') AND o.departure_date>=date('now')"+(proOnly?" AND a.pro_at IS NOT NULL":"")+(agencyId?" AND o.agency_id=?":"")+" ORDER BY o.departure_date,o.id LIMIT 200",agencyId?[agencyId]:[]));
 }

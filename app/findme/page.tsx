@@ -1,3 +1,6 @@
+import {publicTravelOffers} from '@/lib/travel-offers';
+import {publicDestinations} from '@/lib/destination-images';
+import TravelOfferCard from '@/components/TravelOfferCard';
 import Link from 'next/link';
 import { matchPostIntent } from '@/lib/fpp-matching';
 import { getPublishedFppPosts } from '@/lib/fpp-community';
@@ -9,6 +12,7 @@ import { CITIES, COUNTRIES } from '@/lib/store';
 export const dynamic = 'force-dynamic';
 
 const categories = [
+  { id: 'travel-offers', en: 'Travel offers', pt: 'Ofertas de viagem' },
   { id: 'offers', en: 'Offers', pt: 'Promoções' },
   { id: 'hotels', en: 'Hotels', pt: 'Hotéis' },
   { id: 'parks', en: 'Parks', pt: 'Parques' },
@@ -59,6 +63,19 @@ export default async function FindMe({ searchParams }: PageProps<'/findme'>) {
       return groups.flatMap(({restaurant, items}) => items.map(item => ({restaurant, item})));
     } catch { offersUnavailable = true; return []; }
   })() : [];
+  let travelUnavailable=false;
+  const travel=selected?.id==='travel-offers'?await (async()=>{
+    try{
+      const records=await publicDestinations();
+      const normalize=(value:string)=>value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+      const text=normalize(post?post.title+' '+post.body:'');
+      const escape=(value:string)=>value.replace(/[.*+?^$\x7b\x7d()|[\]\\]/g,'\\  const restaurantPath');
+      const destinations=records.filter(d=>[d.pt,d.en].some(n=>new RegExp('\\b(?:para|ate|to|bound for)\\s+'+escape(normalize(n))+'\\b').test(text)));
+      const origins=records.filter(d=>[d.pt,d.en].some(n=>new RegExp('\\b(?:de|desde|from)\\s+'+escape(normalize(n))+'\\b').test(text)));
+      const offers=(await publicTravelOffers(undefined,true)).filter(o=>(!postId||(intent==='travel-offers'&&destinations.some(d=>d.id===o.destination_id)))&&(!origins.length||origins.some(d=>d.id===o.origin_id))&&(!city||records.some(d=>d.id===o.origin_id&&normalize(d[language])===normalize(city[language]))));
+      return {records,offers};
+    }catch{travelUnavailable=true;return {records:[],offers:[]};}
+  })():null;
   const restaurantPath = pt ? '/pt/restaurantes' : '/en/restaurants';
 
   return (
@@ -90,8 +107,10 @@ export default async function FindMe({ searchParams }: PageProps<'/findme'>) {
           <section id="findme-results" className="mt-8 scroll-mt-28 rounded-xl border border-[#ded8c5] bg-white p-5 sm:p-7">
             <h2 className="text-2xl font-semibold">{selected[language]}</h2>
             {wholesale && <p className="mt-3 text-sm text-[#555]">{pt ? 'Possíveis clientes: restaurantes Pro Verificados com interesse em alimentos por grosso. Confirme localização e necessidades diretamente. Não constitui uma encomenda.' : 'Potential customers: Pro Verified restaurants interested in wholesale food. Confirm location and needs directly. This is not an order.'}</p>}
-            {(directory?.unavailable || offersUnavailable) ? (
+            {(directory?.unavailable || offersUnavailable || travelUnavailable) ? (
               <p role="status" className="mt-3 text-[#555]">{pt ? 'Os registos estão temporariamente indisponíveis.' : 'Listings are temporarily unavailable.'}</p>
+            ) : selected.id === 'travel-offers' ? (
+              <>{postId&&<p className="mt-3 text-sm text-[#555]">{pt?'Possíveis correspondências com o destino solicitado. Confirme as condições com a agência.':'Potential matches for the requested destination. Confirm conditions with the agency.'}</p>}{travel?.offers.length?<div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{travel.offers.map(o=><TravelOfferCard key={o.id} offer={o} language={language} records={travel.records}/>)}</div>:<p className="mt-3 text-[#555]">{pt?'Não há ofertas de viagem Pro Verificadas correspondentes.':'No matching Pro Verified travel offers.'}</p>}</>
             ) : selected.id === 'offers' ? (
               offers.length ? <ul className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {offers.map(({restaurant, item}) => {
