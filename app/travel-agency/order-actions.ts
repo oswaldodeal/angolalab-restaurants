@@ -17,7 +17,7 @@ export async function submitTravelOrder(_previous:string,form:FormData):Promise<
  const write=await executePrivateSql(`INSERT INTO travel_orders(id,offer_id,agency_id,customer_id,origin_id,destination_id,transport,departure_date,fare_minor,currency,conditions,passengers)
  SELECT ?,o.id,o.agency_id,?,o.origin_id,o.destination_id,o.transport,o.departure_date,o.fare_minor,o.currency,o.conditions,?
  FROM travel_offers o JOIN travel_agency_submissions a ON a.id=o.agency_id
- WHERE o.id=? AND a.owner_id<>? AND a.status='basic' AND a.verified_at IS NOT NULL AND o.status='approved' AND o.withdrawn_at IS NULL AND o.expiry_date>=date('now') AND o.departure_date>=date('now') AND NOT (${pilotContactBlocked}) ON CONFLICT DO NOTHING`,[randomUUID(),userId,Number(quantity),id,userId,keys]);
+ WHERE o.id=? AND a.owner_id<>? AND a.status='basic' AND a.verified_at IS NOT NULL AND o.status='approved' AND o.withdrawn_at IS NULL AND o.expiry_date>=date('now') AND o.departure_date>=date('now') AND NOT (${pilotContactBlocked}) ON CONFLICT DO NOTHING`,[randomUUID(),userId,quantity,id,userId,keys]);
  if(!Number(write.affected_row_count))return 'not-eligible';
  revalidatePath('/pt/conta');revalidatePath('/en/account');return 'submitted';
  }catch{return 'unavailable';}
