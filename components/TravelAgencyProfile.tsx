@@ -12,7 +12,7 @@ export default async function TravelAgencyProfile({id,language}:{id:string;langu
  try{agency=await publicTravelAgency(id);}catch{return <main className="page-rail py-12"><p>{pt?'Perfil temporariamente indisponível.':'Profile temporarily unavailable.'}</p></main>;}
  if(!agency)notFound();
  const scope=agency.scope==='both'?(pt?'Viagens nacionais e internacionais':'National and international travel'):agency.scope==='national'?(pt?'Viagens nacionais':'National travel'):(pt?'Viagens internacionais':'International travel');
- const basic=agency.verified_at?(pt?'Perfil verificado':'Verified profile'):(pt?'Perfil Básico':'Basic profile');
+ const basic=agency.verified_at&&agency.pro_at?(pt?'Pro Verificado':'Pro Verified'):agency.verified_at?(pt?'Perfil verificado':'Verified profile'):(pt?'Perfil Básico':'Basic profile');
  let offers:Record<string,string|null>[]=[];let offersUnavailable=false;try{if(agency.verified_at)offers=await publicTravelOffers(id);}catch{offersUnavailable=true;}const records=await publicDestinations();
  const profilePath=pt?'/pt/viagens/'+id:'/en/travelling/'+id;
  const signup=pt?'/pt/registar':'/en/signup';
@@ -23,7 +23,7 @@ export default async function TravelAgencyProfile({id,language}:{id:string;langu
  <div className="flex min-w-0 flex-1 basis-full items-center gap-4 sm:basis-auto">
  {agency.logo_image&&<img src={agency.logo_image} alt="" width={160} height={100} className="h-20 w-28 shrink-0 object-contain sm:h-28 sm:w-40"/>}
  <div className={`min-w-0 ${agency.logo_image?'border-l border-[#d9d5c9] pl-4':''}`}><h1 className="break-words text-2xl font-semibold tracking-tight sm:text-4xl">{agency.agency_name}</h1><p className="mt-2 text-sm text-[#555]">{agency.city}, {agency.country}</p><p className="mt-1 text-xs uppercase tracking-[0.2em] text-[#555]">{pt?'Agência de viagens':'Travel agency'}</p></div>
- </div><span className="ml-auto shrink-0 rounded-full bg-gray-100 px-4 py-2 text-sm font-semibold text-gray-700">{basic}</span></div>
+ </div><span className={agency.pro_at&&agency.verified_at?'ml-auto shrink-0 rounded-full bg-[#fbf7ed] px-4 py-2 text-sm font-semibold text-[#92751d]':'ml-auto shrink-0 rounded-full bg-gray-100 px-4 py-2 text-sm font-semibold text-gray-700'}>{basic}</span></div>
  <nav aria-label={pt?'Serviços relacionados':'Related services'} className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3 text-sm font-medium sm:gap-x-7">
  <Link href={pt?'/pt/viagens':'/en/travelling'} className={navClass+' hover:text-emerald-800'}>{pt?'Viagens':'Travelling'}</Link>
  <span className={navClass} title={pt?'Em breve':'Planned'}>{pt?'Hotéis':'Hotels'} <span className="ml-1 text-xs">({pt?'Em breve':'Soon'})</span></span>

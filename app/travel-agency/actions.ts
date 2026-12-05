@@ -56,3 +56,14 @@ export async function saveTravelProfile(_previous:string|null,form:FormData):Pro
  return result.affected_row_count===1?'saved':'not-eligible';
  }catch{return 'unavailable';}
 }
+
+export async function requestTravelPro(_previous:string|null,_form:FormData):Promise<string>{
+ try{
+ if(!accountsConfigured())return 'unavailable';
+ const {userId}=await auth();if(!userId)return 'sign-in';
+ const keys=await verifiedContactKeys(userId);if(!JSON.parse(keys).length)return 'sign-in';
+ await prepareTravelAgencies();
+ const result=await executePrivateSql(`UPDATE travel_agency_submissions SET pro_requested_at=CURRENT_TIMESTAMP WHERE owner_id=? AND status='basic' AND verified_at IS NOT NULL AND pro_at IS NULL AND pro_requested_at IS NULL AND NOT (${pilotContactBlocked})`,[userId,keys]);
+ return result.affected_row_count===1?'saved':'not-eligible';
+ }catch{return 'unavailable';}
+}
