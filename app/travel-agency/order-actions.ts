@@ -2,8 +2,8 @@
 import {auth} from '@clerk/nextjs/server';
 import {randomUUID} from 'node:crypto';
 import {accountsConfigured} from '@/lib/account-auth';
-import {verifiedContactKeys,pilotContactBlocked} from '@/lib/pilot-access-blocks';
-import {executePrivateSql} from '@/lib/turso';
+import {verifiedContactKeys,pilotContactBlocked,isPilotContactBlocked} from '@/lib/pilot-access-blocks';
+import {executePrivateSql,sqlRows} from '@/lib/turso';
 import {prepareTravelOrders} from '@/lib/travel-orders';
 import {revalidatePath} from 'next/cache';
 export async function submitTravelOrder(_previous:string,form:FormData):Promise<string>{
@@ -18,7 +18,11 @@ export async function submitTravelOrder(_previous:string,form:FormData):Promise<
  SELECT ?,o.id,o.agency_id,?,o.origin_id,o.destination_id,o.transport,o.departure_date,o.fare_minor,o.currency,o.conditions,?
  FROM travel_offers o JOIN travel_agency_submissions a ON a.id=o.agency_id
  WHERE o.id=? AND a.owner_id<>? AND a.status='basic' AND a.verified_at IS NOT NULL AND o.status='approved' AND o.withdrawn_at IS NULL AND o.expiry_date>=date('now') AND o.departure_date>=date('now') AND NOT (${pilotContactBlocked}) ON CONFLICT DO NOTHING`,[randomUUID(),userId,quantity,id,userId,keys]);
- if(!Number(write.affected_row_count))return 'not-eligible';
+ if(!Number(write.affected_row_count)){
+ if(await isPilotContactBlocked(keys))return 'blocked';
+ const [row]=sqlRows(await executePrivateSql("SELECT CASE WHEN EXISTS(SELECT 1 FROM travel_offers o JOIN travel_agency_submissions a ON a.id=o.agency_id WHERE o.id=? AND a.owner_id=?) THEN 'own-agency' WHEN EXISTS(SELECT 1 FROM travel_orders WHERE offer_id=? AND customer_id=? AND status='pending') THEN 'pending-order' ELSE 'stale' END AS reason",[id,userId,id,userId]));
+ return row?.reason??'stale';
+ }
  revalidatePath('/pt/conta');revalidatePath('/en/account');return 'submitted';
- }catch{return 'unavailable';}
+ }catch(error){const code=error instanceof Error?error.message:'';console.error('Travel order submission failed',/^TURSO_[A-Z_]+$/.test(code)?code:'UNKNOWN');return 'unavailable';}
 }
