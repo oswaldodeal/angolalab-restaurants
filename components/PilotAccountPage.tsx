@@ -1,3 +1,4 @@
+import CustomerTravelOrders from '@/components/CustomerTravelOrders';
 import OwnerTravelAgencies from '@/components/OwnerTravelAgencies';
 import RestaurantOrders from '@/components/RestaurantOrders';
 import { withRestaurantReferral } from '@/lib/restaurant-referral';
@@ -59,6 +60,7 @@ export default async function PilotAccountPage({ language, mode, restaurantId, t
             {userId && <RestaurantOrders userId={userId} language={language} restaurantId={restaurantId} />}
             {userId && <AccountProfessionalProfile userId={userId} language={language} />}
             {userId && <OwnerRestaurants userId={userId} language={language} />}
+            {userId && <CustomerTravelOrders userId={userId} language={language} />}
             {userId && <OwnerTravelAgencies userId={userId} language={language} />}
             {userId && <AccountComments userId={userId} language={language} restaurantId={restaurantId} />}
             {userId && <details className="mt-6 text-sm">

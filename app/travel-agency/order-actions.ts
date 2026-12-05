@@ -1,0 +1,24 @@
+'use server';
+import {auth} from '@clerk/nextjs/server';
+import {randomUUID} from 'node:crypto';
+import {accountsConfigured} from '@/lib/account-auth';
+import {verifiedContactKeys,pilotContactBlocked} from '@/lib/pilot-access-blocks';
+import {executePrivateSql} from '@/lib/turso';
+import {prepareTravelOrders} from '@/lib/travel-orders';
+import {revalidatePath} from 'next/cache';
+export async function submitTravelOrder(_previous:string,form:FormData):Promise<string>{
+ try{
+ if(!accountsConfigured())return 'unavailable';
+ const {userId}=await auth();if(!userId)return 'signed-out';
+ const keys=await verifiedContactKeys(userId);if(!JSON.parse(keys).length)return 'verification-required';
+ const id=String(form.get('offerId')??''),quantity=String(form.get('passengers')??'');
+ if(!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(id)||!/^(?:[1-9]|10)$/.test(quantity)||form.get('confirm')!=='on')return 'invalid';
+ await prepareTravelOrders();
+ const write=await executePrivateSql(`INSERT INTO travel_orders(id,offer_id,agency_id,customer_id,origin_id,destination_id,transport,departure_date,fare_minor,currency,conditions,passengers)
+ SELECT ?,o.id,o.agency_id,?,o.origin_id,o.destination_id,o.transport,o.departure_date,o.fare_minor,o.currency,o.conditions,?
+ FROM travel_offers o JOIN travel_agency_submissions a ON a.id=o.agency_id
+ WHERE o.id=? AND a.owner_id<>? AND a.status='basic' AND a.verified_at IS NOT NULL AND o.status='approved' AND o.withdrawn_at IS NULL AND o.expiry_date>=date('now') AND o.departure_date>=date('now') AND NOT (${pilotContactBlocked}) ON CONFLICT DO NOTHING`,[randomUUID(),userId,Number(quantity),id,userId,keys]);
+ if(!Number(write.affected_row_count))return 'not-eligible';
+ revalidatePath('/pt/conta');revalidatePath('/en/account');return 'submitted';
+ }catch{return 'unavailable';}
+}
