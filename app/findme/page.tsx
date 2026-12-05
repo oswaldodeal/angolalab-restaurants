@@ -69,7 +69,7 @@ export default async function FindMe({ searchParams }: PageProps<'/findme'>) {
       const records=await publicDestinations();
       const normalize=(value:string)=>value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
       const text=normalize(post?post.title+' '+post.body:'');
-      const escape=(value:string)=>value.replace(/[.*+?^$\x7b\x7d()|[\]\\]/g,'\\  const restaurantPath');
+      const escape=(value:string)=>value.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
       const destinations=records.filter(d=>[d.pt,d.en].some(n=>new RegExp('\\b(?:para|ate|to|bound for)\\s+'+escape(normalize(n))+'\\b').test(text)));
       const origins=records.filter(d=>[d.pt,d.en].some(n=>new RegExp('\\b(?:de|desde|from)\\s+'+escape(normalize(n))+'\\b').test(text)));
       const offers=(await publicTravelOffers(undefined,true)).filter(o=>(!postId||(intent==='travel-offers'&&destinations.some(d=>d.id===o.destination_id)))&&(!origins.length||origins.some(d=>d.id===o.origin_id))&&(!city||records.some(d=>d.id===o.origin_id&&normalize(d[language])===normalize(city[language]))));
