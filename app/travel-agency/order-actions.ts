@@ -26,3 +26,17 @@ export async function submitTravelOrder(_previous:string,form:FormData):Promise<
  revalidatePath('/pt/conta');revalidatePath('/en/account');return 'submitted';
  }catch(error){const code=error instanceof Error?error.message:'';console.error('Travel order submission failed',/^TURSO_[A-Z_]+$/.test(code)?code:'UNKNOWN');return 'unavailable';}
 }
+
+export async function decideTravelOrder(_previous:string,form:FormData):Promise<string>{
+ try{
+ if(!accountsConfigured())return 'unavailable';
+ const {userId}=await auth();if(!userId)return 'signed-out';
+ const keys=await verifiedContactKeys(userId);if(!JSON.parse(keys).length)return 'verification-required';
+ const id=String(form.get('id')??''),decision=String(form.get('decision')??''),note=String(form.get('note')??'').trim();
+ if(!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(id)||!['accepted','declined'].includes(decision)||note.length>300||(decision==='declined'&&!note)||form.get('confirm')!=='on')return 'invalid';
+ await prepareTravelOrders();
+ const result=await executePrivateSql(`UPDATE travel_orders SET status=?,decision_note=?,decided_at=CURRENT_TIMESTAMP WHERE id=? AND status='pending' AND (?='declined' OR departure_date>=date('now')) AND agency_id IN (SELECT id FROM travel_agency_submissions WHERE owner_id=? AND status='basic' AND verified_at IS NOT NULL) AND NOT (${pilotContactBlocked})`,[decision,note,id,decision,userId,keys]);
+ if(!Number(result.affected_row_count))return 'stale';
+ revalidatePath('/pt/conta');revalidatePath('/en/account');return 'saved';
+ }catch{return 'unavailable';}
+}
