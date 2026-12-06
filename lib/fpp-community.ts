@@ -414,3 +414,12 @@ export async function reviewFppPost(id: string, decision: 'published' | 'decline
   [decision, now, decision, now, id, decision === 'removed' ? 'published' : 'pending']);
   return Number(result.affected_row_count) === 1;
 }
+
+export async function relationshipProfiles(){
+ await getFppDirectory();
+ const rows=sqlRows(await executePrivateSql(`SELECT p.id AS route,p.user_id AS owner,COALESCE(l.id,p.user_id) AS identity,CASE WHEN l.id IS NULL THEN 'person' ELSE 'restaurant' END AS kind FROM fpp_posts p ${fppBusinessJoin} WHERE p.status='published' AND (l.id IS NULL AND COALESCE(p.restaurant_id,'')='' OR EXISTS(SELECT 1 FROM fpp_business_profiles b WHERE b.restaurant_id=l.id AND b.published=1))
+ UNION ALL SELECT d.id,d.user_id,d.user_id,'person' FROM fpp_directory_links d JOIN fpp_visitor_settings s ON s.user_id=d.user_id WHERE ${directoryOptIn}
+ UNION ALL SELECT d.id,o.clerk_user_id,d.restaurant_id,'restaurant' FROM fpp_business_directory_links d JOIN restaurant_owners o ON o.restaurant_id=d.restaurant_id JOIN fpp_business_profiles b ON b.restaurant_id=d.restaurant_id AND b.published=1
+ UNION ALL SELECT 'travel-'||id,owner_id,id,'travel' FROM travel_agency_submissions WHERE status='basic' AND verified_at IS NOT NULL AND community_published_at IS NOT NULL`));
+ return rows;
+}

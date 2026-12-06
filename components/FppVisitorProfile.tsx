@@ -1,3 +1,4 @@
+import CommunityRelationships from './CommunityRelationships';
 import { auth } from '@clerk/nextjs/server';
 import { getPublishedFppComments } from '@/lib/fpp-comments';
 import { getProfessionalProfile } from '@/lib/professional-profile';
@@ -43,6 +44,7 @@ export default async function FppVisitorProfile({ id, language }: { id: string; 
             className="mt-5 inline-block font-semibold text-emerald-800 underline underline-offset-4">
             {pt ? 'O nosso restaurante' : 'Our Restaurant'}
           </Link>}
+          <CommunityRelationships route={id} language={language}/>
           {profile.details.length > 0 && <dl className="mt-6 grid gap-5 border-t border-[#ded8c5] pt-6 sm:grid-cols-2">
             {profile.details.map(detail => <div key={detail.key} className="min-w-0">
               <dt className="font-semibold">{detail.label}</dt>
