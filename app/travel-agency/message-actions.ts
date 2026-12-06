@@ -17,7 +17,7 @@ export async function sendTravelMessage(_previous:string,form:FormData):Promise<
  const result=await executePrivateSql(`INSERT INTO travel_order_messages(id,order_id,sender_role,body)
  SELECT ?,o.id,CASE WHEN o.customer_id=? THEN 'customer' ELSE 'agency' END,?
  FROM travel_orders o JOIN travel_agency_submissions a ON a.id=o.agency_id
- WHERE o.id=? AND o.status IN ('pending','accepted') AND a.status='basic' AND a.verified_at IS NOT NULL AND (o.customer_id=? OR a.owner_id=?) AND NOT (${pilotContactBlocked}) AND (SELECT COUNT(*) FROM travel_order_messages m WHERE m.order_id=o.id AND m.sender_role=CASE WHEN o.customer_id=? THEN 'customer' ELSE 'agency' END AND m.created_at>=datetime('now','-1 minute'))<5`,[randomUUID(),userId,body,id,userId,userId,keys,userId]);
+ WHERE o.id=? AND o.status IN ('pending','accepted') AND o.cancelled_at IS NULL AND a.status='basic' AND a.verified_at IS NOT NULL AND (o.customer_id=? OR a.owner_id=?) AND NOT (${pilotContactBlocked}) AND (SELECT COUNT(*) FROM travel_order_messages m WHERE m.order_id=o.id AND m.sender_role=CASE WHEN o.customer_id=? THEN 'customer' ELSE 'agency' END AND m.created_at>=datetime('now','-1 minute'))<5`,[randomUUID(),userId,body,id,userId,userId,keys,userId]);
  if(!Number(result.affected_row_count))return 'unavailable';
  revalidatePath('/pt/conta');revalidatePath('/en/account');return 'sent';
  }catch{return 'unavailable';}
