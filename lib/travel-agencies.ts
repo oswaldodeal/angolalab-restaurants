@@ -28,3 +28,9 @@ export async function communityTravelAgencies(){
  await prepareTravelAgencies();
  return sqlRows(await executePrivateSql("SELECT id,agency_name,city,country,description,logo_image,pro_at FROM travel_agency_submissions WHERE status='basic' AND verified_at IS NOT NULL AND community_published_at IS NOT NULL ORDER BY agency_name LIMIT 100"));
 }
+
+export async function communityTravelAgency(id:string){
+ if(!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(id))return null;
+ await prepareTravelAgencies();
+ return sqlRows(await executePrivateSql("SELECT id,agency_name,city,country,description,logo_image,scope,pro_at FROM travel_agency_submissions WHERE id=? AND status='basic' AND verified_at IS NOT NULL AND community_published_at IS NOT NULL",[id]))[0]??null;
+}

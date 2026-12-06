@@ -66,11 +66,11 @@ export default function FppDirectory({ language, profiles }: {
               {results.map((profile, index) => <article key={(profile.travelAgency?'travel-':'')+(profile.id ?? 'new-' + index)} className="flex min-w-0 flex-col rounded-2xl border border-[#dedbd3] border-t-4 border-t-[#b18d32] bg-white p-5 shadow-sm">
                 <div className="flex items-start gap-3">
                   {profile.logoUrl || (profile.id && profile.hasPhoto)
-                    ? <img src={profile.logoUrl ?? ('/api/fpp/photo/' + profile.id)} alt="" loading="lazy" width={56} height={56} className="size-14 shrink-0 rounded-full object-cover" />
+                    ? <img src={profile.logoUrl ?? ('/api/fpp/photo/' + profile.id)} alt="" loading="lazy" width={56} height={56} className={profile.travelAgency?"size-14 shrink-0 object-contain":"size-14 shrink-0 rounded-full object-cover"} />
                     : <span aria-hidden="true" className="flex size-14 shrink-0 items-center justify-center rounded-full bg-[#e9ddbc] text-xl font-bold text-[#5f4a18]">{Array.from(profile.name)[0]}</span>}
                   <div className="min-w-0">
                     <h2 className="break-words text-lg font-bold">
-                      {profile.id ? <Link href={profile.travelAgency?(pt?'/pt/viagens/':'/en/travelling/')+profile.id:visitorBase+profile.id} className="text-emerald-800 underline-offset-4 hover:underline focus-visible:underline">{profile.name}</Link> : profile.name}
+                      {profile.id ? <Link href={visitorBase+(profile.travelAgency?'travel-':'')+profile.id} className="text-emerald-800 underline-offset-4 hover:underline focus-visible:underline">{profile.name}</Link> : profile.name}
                     </h2>
                     {profile.business && <p className="mt-1 text-sm font-medium text-[#76570f]">{pt ? 'Perfil Empresarial' : 'Business Profile'}</p>}
                     {profile.travelAgency&&<p className="mt-1 text-sm text-[#76570f]">{pt?'Agência de viagens':'Travel agency'} · {profile.proVerified?(pt?'Pro Verificado':'Pro Verified'):(pt?'Verificado':'Verified')}</p>}

@@ -18,7 +18,7 @@ export async function setTravelFollow(_previous:string,form:FormData):Promise<st
  const result=await executePrivateSql(`INSERT INTO community_business_follows(user_id,business_type,business_id) SELECT ?,'travel',a.id FROM travel_agency_submissions a WHERE a.id=? AND a.owner_id<>? AND a.status='basic' AND a.verified_at IS NOT NULL AND NOT (${pilotContactBlocked}) ON CONFLICT DO NOTHING`,[userId,id,userId,keys]);
  if(!Number(result.affected_row_count))return 'unavailable';
  }
- for(const path of ['/pt/conta','/en/account','/pt/profissionais','/en/professionals','/pt/viagens/'+id,'/en/travelling/'+id])revalidatePath(path);
+ for(const path of ['/pt/profissionais/perfil/travel-'+id,'/en/professionals/profile/travel-'+id,'/pt/conta','/en/account','/pt/profissionais','/en/professionals','/pt/viagens/'+id,'/en/travelling/'+id])revalidatePath(path);
  return intent==='follow'?'followed':'unfollowed';
  }catch{return 'unavailable';}
 }
