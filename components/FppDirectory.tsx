@@ -63,21 +63,22 @@ export default function FppDirectory({ language, profiles }: {
             </p>
           ) : (
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {results.map((profile, index) => <article key={profile.id ?? 'new-' + index} className="flex min-w-0 flex-col rounded-2xl border border-[#dedbd3] border-t-4 border-t-[#b18d32] bg-white p-5 shadow-sm">
+              {results.map((profile, index) => <article key={(profile.travelAgency?'travel-':'')+(profile.id ?? 'new-' + index)} className="flex min-w-0 flex-col rounded-2xl border border-[#dedbd3] border-t-4 border-t-[#b18d32] bg-white p-5 shadow-sm">
                 <div className="flex items-start gap-3">
                   {profile.logoUrl || (profile.id && profile.hasPhoto)
                     ? <img src={profile.logoUrl ?? ('/api/fpp/photo/' + profile.id)} alt="" loading="lazy" width={56} height={56} className="size-14 shrink-0 rounded-full object-cover" />
                     : <span aria-hidden="true" className="flex size-14 shrink-0 items-center justify-center rounded-full bg-[#e9ddbc] text-xl font-bold text-[#5f4a18]">{Array.from(profile.name)[0]}</span>}
                   <div className="min-w-0">
                     <h2 className="break-words text-lg font-bold">
-                      {profile.id ? <Link href={visitorBase + profile.id} className="text-emerald-800 underline-offset-4 hover:underline focus-visible:underline">{profile.name}</Link> : profile.name}
+                      {profile.id ? <Link href={profile.travelAgency?(pt?'/pt/viagens/':'/en/travelling/')+profile.id:visitorBase+profile.id} className="text-emerald-800 underline-offset-4 hover:underline focus-visible:underline">{profile.name}</Link> : profile.name}
                     </h2>
                     {profile.business && <p className="mt-1 text-sm font-medium text-[#76570f]">{pt ? 'Perfil Empresarial' : 'Business Profile'}</p>}
+                    {profile.travelAgency&&<p className="mt-1 text-sm text-[#76570f]">{pt?'Agência de viagens':'Travel agency'} · {profile.proVerified?(pt?'Pro Verificado':'Pro Verified'):(pt?'Verificado':'Verified')}</p>}
                     {profile.profession && <p className="mt-1 break-words text-sm text-[#555]">{profile.profession}</p>}
                   </div>
                 </div>
                 {(pt ? profile.bio : profile.bioEn || profile.bio) && <div className="mt-4 text-sm">
-                  <p className="font-semibold">{pt ? 'Sobre o restaurante' : 'About the restaurant'}</p>
+                  <p className="font-semibold">{profile.travelAgency?(pt?'Sobre a agência':'About the agency'):(pt?'Sobre o restaurante':'About the restaurant')}</p>
                   <p className="mt-1 line-clamp-3 whitespace-pre-line break-words">{pt ? profile.bio : profile.bioEn || profile.bio}</p>
                 </div>}
                 {profile.skills && <div className="mt-4 text-sm">

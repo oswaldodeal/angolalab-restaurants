@@ -1,3 +1,4 @@
+import {communityTravelAgencies} from '@/lib/travel-agencies';
 import 'server-only';
 
 import { randomUUID } from 'node:crypto';
@@ -159,6 +160,8 @@ export type FppDirectoryProfile = {
   logoUrl?: string;
   introductions: boolean;
   business?: true;
+  travelAgency?: true;
+  proVerified?: boolean;
   bio?: string;
   bioEn?: string;
 };
@@ -243,7 +246,8 @@ export async function getFppDirectory(): Promise<FppDirectoryProfile[]> {
 
   const logos = new Map((await readRestaurantLogos()).map(logo => [logo.restaurant_id, logo.photo_url]));
   const descriptions = new Map((await readProfileDetails()).map(detail => [detail.restaurant_id, detail]));
-  return rows.map(row => {
+  const travel = await communityTravelAgencies().catch(() => []);
+  const people = rows.map(row => {
     const description = row.business_id ? descriptions.get(row.business_id) : undefined;
     const visible: string[] = row.directory_fields ? JSON.parse(row.directory_fields) : [];
     return {
@@ -258,6 +262,8 @@ export async function getFppDirectory(): Promise<FppDirectoryProfile[]> {
       ...(row.business_id ? { business: true as const, bio: description?.description?.trim() || row.bio || '', bioEn: description?.description_en?.trim() || description?.description?.trim() || row.bio || '' } : {}),
     };
   });
+  const agencies:FppDirectoryProfile[]=travel.map(a=>({id:a.id,name:a.agency_name??'',profession:'',skills:'',languages:'',hasPhoto:false,introductions:false,business:true,travelAgency:true,proVerified:Boolean(a.pro_at),logoUrl:a.logo_image??undefined,bio:a.description??''}));
+  return [...people,...agencies].sort((a,b)=>a.name.localeCompare(b.name));
 }
 
 export async function getFppVisitorProfile(postId: string, language: 'en' | 'pt'): Promise<{
