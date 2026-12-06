@@ -1,3 +1,4 @@
+import TravelFollow from './TravelFollow';
 import TravelOfferCard from '@/components/TravelOfferCard';
 import {publicTravelOffers} from '@/lib/travel-offers';
 import {publicDestinations} from '@/lib/destination-images';
@@ -24,6 +25,7 @@ export default async function TravelAgencyProfile({id,language}:{id:string;langu
  {agency.logo_image&&<img src={agency.logo_image} alt="" width={160} height={100} className="h-20 w-28 shrink-0 object-contain sm:h-28 sm:w-40"/>}
  <div className={`min-w-0 ${agency.logo_image?'border-l border-[#d9d5c9] pl-4':''}`}><h1 className="break-words text-2xl font-semibold tracking-tight sm:text-4xl">{agency.agency_name}</h1><p className="mt-2 text-sm text-[#555]">{agency.city}, {agency.country}</p><p className="mt-1 text-xs uppercase tracking-[0.2em] text-[#555]">{pt?'Agência de viagens':'Travel agency'}</p></div>
  </div><span className={agency.pro_at&&agency.verified_at?'ml-auto shrink-0 rounded-full bg-[#fbf7ed] px-4 py-2 text-sm font-semibold text-[#92751d]':'ml-auto shrink-0 rounded-full bg-gray-100 px-4 py-2 text-sm font-semibold text-gray-700'}>{basic}</span></div>
+ {agency.verified_at&&<div className="mt-4"><TravelFollow id={id} language={language}/></div>}
  <nav aria-label={pt?'Serviços relacionados':'Related services'} className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3 text-sm font-medium sm:gap-x-7">
  <Link href={pt?'/pt/viagens':'/en/travelling'} className={navClass+' hover:text-emerald-800'}>{pt?'Viagens':'Travelling'}</Link>
  <span className={navClass} title={pt?'Em breve':'Planned'}>{pt?'Hotéis':'Hotels'} <span className="ml-1 text-xs">({pt?'Em breve':'Soon'})</span></span>

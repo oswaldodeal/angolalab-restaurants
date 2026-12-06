@@ -1,3 +1,4 @@
+import FollowedTravelAgencies from './FollowedTravelAgencies';
 import ItResearch from './ItResearch';
 import { auth } from '@clerk/nextjs/server';
 import { getProfessionalProfile } from '@/lib/professional-profile';
@@ -56,6 +57,7 @@ export default async function FppCommunity({ language, restaurantId, postId, pos
             {pt ? 'Diretório de pessoas' : 'People directory'}
           </Link>
         </div>
+        {!postId&&user?.userId&&<FollowedTravelAgencies userId={user.userId} language={language}/>}
         {!postId && <ItResearch language={language} />}
         {user?.userId && (profile ? participation ? <details className="mt-5 rounded-xl border border-[#ded8c5] border-t-4 border-t-[#b18d32] bg-[#fffdf8] p-5">
           <summary className="cursor-pointer font-semibold text-emerald-800">{pt ? 'Criar publicação' : 'Create post'}</summary>
