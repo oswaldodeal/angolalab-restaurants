@@ -1,6 +1,8 @@
 'use client';
 
 import Link from 'next/link';
+import DirectoryFollowButton from './DirectoryFollowButton';
+import type {DirectoryRelationships} from '@/lib/directory-relationships';
 import { useState } from 'react';
 import type { FppDirectoryProfile } from '@/lib/fpp-community';
 
@@ -10,11 +12,14 @@ function searchable(text: string) {
   return text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 }
 
-export default function FppDirectory({ language, profiles }: {
+export default function FppDirectory({ language, profiles, relationships }: {
   language: 'en' | 'pt';
   profiles: FppDirectoryProfile[] | null;
+  relationships?: DirectoryRelationships;
 }) {
   const pt = language === 'pt';
+  const [identity,setIdentity]=useState('');
+  const actor=relationships?.actors.find(a=>a.route===identity)??relationships?.actors[0];
   const [search, setSearch] = useState('');
   const [introductions, setIntroductions] = useState(false);
   const community = pt ? '/pt/profissionais' : '/en/professionals';
@@ -54,6 +59,7 @@ export default function FppDirectory({ language, profiles }: {
           </p>
         </section>}
 
+        {relationships&&<div className="mt-6 rounded-xl border border-[#dedbd3] bg-white p-4 text-sm">{!relationships.available?(pt?'Relações temporariamente indisponíveis.':'Relationships temporarily unavailable.'):actor?<label className="flex flex-wrap items-center gap-3 font-semibold">{pt?'Interagir como':'Interact as'}<select className="rounded border p-2" value={actor.route} onChange={e=>setIdentity(e.target.value)}>{relationships.actors.map(a=><option key={a.route} value={a.route}>{a.name}</option>)}</select></label>:relationships.signedIn?(pt?'Publique primeiro o seu perfil na Comunidade.':'Publish your Community profile first.'):<Link className="font-semibold text-emerald-800 underline" href={pt?'/pt/entrar':'/en/signin'}>{pt?'Inicie sessão para seguir':'Sign in to follow'}</Link>}</div>}
         <section className="mt-6" aria-label={pt ? 'Resultados do diretório' : 'Directory results'}>
           {(!results || results.length === 0) ? (
             <p className="rounded-xl border border-[#dedbd3] bg-white p-6 text-sm text-[#555]">
@@ -90,6 +96,7 @@ export default function FppDirectory({ language, profiles }: {
                   <p className="mt-1 break-words">{profile.languages}</p>
                 </div>}
                 {profile.introductions && <p className="mt-3 text-sm text-emerald-800">{pt ? 'Aceita apresentações profissionais' : 'Welcomes professional introductions'}</p>}
+                {actor&&profile.id&&actor.route!==(profile.travelAgency?'travel-':'')+profile.id&&<DirectoryFollowButton key={actor.route+':'+profile.id+':'+actor.following.includes((profile.travelAgency?'travel-':'')+profile.id)} source={actor.route} target={(profile.travelAgency?'travel-':'')+profile.id} following={actor.following.includes((profile.travelAgency?'travel-':'')+profile.id)} back={actor.followers.includes((profile.travelAgency?'travel-':'')+profile.id)} language={language}/>}
               </article>)}
             </div>
           )}
