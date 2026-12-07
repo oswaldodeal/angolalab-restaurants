@@ -1,0 +1,48 @@
+import TravelOfferCard from '@/components/TravelOfferCard';
+import {publicTravelOffers} from '@/lib/travel-offers';
+import {publicDestinations} from '@/lib/destination-images';
+import 'server-only';
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import RestaurantQrImage from '@/components/RestaurantQrImage';
+import { publicTravelAgency } from '@/lib/travel-agencies';
+
+export default async function TravelAgencyProfile({id,language}:{id:string;language:'pt'|'en'}){
+ const pt=language==='pt';let agency;
+ try{agency=await publicTravelAgency(id);}catch{return <main className="page-rail py-12"><p>{pt?'Perfil temporariamente indisponível.':'Profile temporarily unavailable.'}</p></main>;}
+ if(!agency)notFound();
+ const scope=agency.scope==='both'?(pt?'Viagens nacionais e internacionais':'National and international travel'):agency.scope==='national'?(pt?'Viagens nacionais':'National travel'):(pt?'Viagens internacionais':'International travel');
+ const basic=agency.verified_at&&agency.pro_at?(pt?'Pro Verificado':'Pro Verified'):agency.verified_at?(pt?'Perfil verificado':'Verified profile'):(pt?'Perfil Básico':'Basic profile');
+ let offers:Record<string,string|null>[]=[];let offersUnavailable=false;try{if(agency.verified_at)offers=await publicTravelOffers(id);}catch{offersUnavailable=true;}const records=await publicDestinations();
+ const profilePath=pt?'/pt/viagens/'+id:'/en/travelling/'+id;
+ const communityPath=(pt?'/pt/profissionais/perfil/travel-':'/en/professionals/profile/travel-')+id;
+ const signup=pt?'/pt/registar':'/en/signup';
+ const navClass='inline-flex min-h-11 items-center whitespace-nowrap text-[#777777]';
+ const qrClass='flex min-w-0 flex-col items-center gap-2 rounded-lg border border-[#ded8c5] p-2 text-center text-sm font-semibold text-emerald-800 hover:bg-emerald-50 focus-visible:outline-2 focus-visible:outline-offset-2';
+ return <main className="bg-[#f3f2ef] text-[#242424]"><article className="page-rail overflow-hidden">
+ <div className="flex flex-wrap items-center justify-between gap-5 pt-8">
+ <div className="flex min-w-0 flex-1 basis-full items-center gap-4 sm:basis-auto">
+ {agency.logo_image&&(agency.verified_at&&agency.community_published_at?<Link href={communityPath} aria-label={pt?'Abrir perfil na Comunidade':'Open Community profile'} className="shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4"><img src={agency.logo_image} alt="" width={160} height={100} className="h-20 w-28 object-contain sm:h-28 sm:w-40"/></Link>:<img src={agency.logo_image} alt="" width={160} height={100} className="h-20 w-28 shrink-0 object-contain sm:h-28 sm:w-40"/> )}
+ <div className={`min-w-0 ${agency.logo_image?'border-l border-[#d9d5c9] pl-4':''}`}><h1 className="break-words text-2xl font-semibold tracking-tight sm:text-4xl">{agency.agency_name}</h1><p className="mt-2 text-sm text-[#555]">{agency.city}, {agency.country}</p><p className="mt-1 text-xs uppercase tracking-[0.2em] text-[#555]">{pt?'Agência de viagens':'Travel agency'}</p></div>
+ </div><span className={agency.pro_at&&agency.verified_at?'ml-auto shrink-0 rounded-full bg-[#fbf7ed] px-4 py-2 text-sm font-semibold text-[#92751d]':'ml-auto shrink-0 rounded-full bg-gray-100 px-4 py-2 text-sm font-semibold text-gray-700'}>{basic}</span></div>
+ 
+ <nav aria-label={pt?'Serviços relacionados':'Related services'} className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3 text-sm font-medium sm:gap-x-7">
+ <Link href={pt?'/pt/viagens':'/en/travelling'} className={navClass+' hover:text-emerald-800'}>{pt?'Viagens':'Travelling'}</Link>
+ <span className={navClass} title={pt?'Em breve':'Planned'}>{pt?'Hotéis':'Hotels'} <span className="ml-1 text-xs">({pt?'Em breve':'Soon'})</span></span>
+ <span className={navClass} title={pt?'Em breve':'Planned'}>{pt?'Aluguer de Viaturas':'Car Rental'} <span className="ml-1 text-xs">({pt?'Em breve':'Soon'})</span></span>
+ <Link href={pt?'/pt/restaurantes':'/en/restaurants'} className={navClass+' hover:text-emerald-800'}>{pt?'Restaurantes':'Restaurants'}</Link>
+ </nav>
+ <section className="mt-6 sm:mt-7" aria-label={pt?'Fotografia da agência':'Agency photograph'}>
+ {agency.cover_image?<div className="h-[290px] overflow-hidden rounded-xl border border-[#e9e5db] sm:h-[390px] lg:h-[510px]"><img src={agency.cover_image} alt={pt?'Fotografia de capa da agência':'Agency cover photograph'} className="h-full w-full object-cover"/></div>:<div className="flex min-h-28 items-center justify-center rounded-xl border border-[#e9e5db] bg-[#fffdf8] p-6 text-center text-sm text-[#555]">{pt?'Fotografia da agência ainda não adicionada.':'Agency photograph not yet added.'}</div>}
+ </section>
+ <div className="pb-12 pt-7 sm:pt-8">
+ <p className="mb-7 border-l-4 border-[#D2AC37] bg-[#fbf7ed] p-4 text-sm">{agency.verified_at?(pt?'Verificação aprovada pela equipa.':'Staff-approved verification.'):(pt?'Registo Básico analisado pela equipa. A verificação da agência ainda não foi concluída. Contactos, morada completa e mapa permanecem privados.':'Staff-reviewed Basic listing. Agency verification is not complete. Contacts, full address and map remain private.')}</p>
+ <div className="grid gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(270px,1fr)]"><div className="space-y-6">
+ <section className="rounded-xl border border-[#e9e5db] p-6 sm:p-8"><h2 className="text-xl font-semibold">{pt?'01 · Sobre a agência':'01 · About the agency'}</h2><p className="mt-4 whitespace-pre-line break-words leading-relaxed text-[#555]">{agency.description||(pt?'A descrição da agência ainda não foi adicionada.':'The agency description has not been added yet.')}</p></section>
+ <section className="rounded-xl border border-[#e9e5db] p-6 sm:p-8"><h2 className="text-xl font-semibold">{pt?'02 · Ofertas de viagens':'02 · Travel offers'}</h2>{offersUnavailable?<p className="mt-4 text-sm">{pt?'Ofertas temporariamente indisponíveis.':'Offers temporarily unavailable.'}</p>:offers.length?<div className="mt-4 grid gap-4 sm:grid-cols-2">{offers.map(o=><TravelOfferCard key={o.id} offer={o} language={language} records={records} showAgency={false}/>)}</div>:<p className="mt-4 text-sm">{agency.verified_at?(pt?'Sem ofertas activas.':'No active offers.'):(pt?'As ofertas estão disponíveis apenas para agências verificadas.':'Offer publishing is available only to verified agencies.')}</p>}</section>
+ <section className="rounded-xl border border-[#e9e5db] p-6"><h2 className="text-xl font-semibold">{pt?'03 · Comentários':'03 · Comments'}</h2><p className="mt-3 text-sm text-[#555]">{pt?'Funcionalidade em preparação.':'Feature in development.'}</p></section>
+ </div><aside className="space-y-6"><section className="rounded-xl border border-[#e9e5db] bg-[#fffdf8] p-6"><h2 className="text-lg font-semibold">{pt?'Informação do perfil':'Profile information'}</h2><p className="mt-4 whitespace-pre-line break-words text-sm text-[#555]">{pt?'Horário':'Hours'}: {agency.opening_hours}</p><p className="mt-4 text-sm text-[#555]">{pt?'Cidade':'City'}: {agency.city}</p><p className="mt-2 text-sm text-[#555]">{pt?'País':'Country'}: {agency.country}</p><p className="mt-4 border-t border-[#e9e5db] pt-4 text-sm font-medium text-[#866415]">{basic}</p></section>
+ <section className="rounded-xl border border-[#e9e5db] bg-[#fffdf8] p-6"><h2 className="text-lg font-semibold">{pt?'Serviços de viagens':'Travel services'}</h2><p className="mt-4 text-sm text-[#555]">{scope}</p></section></aside></div>
+ <section className="mt-6 rounded-xl border border-[#e9e5db] bg-[#fffdf8] p-4 sm:p-6"><div className="grid gap-6 lg:grid-cols-[minmax(0,28rem)_minmax(0,1fr)] lg:items-center"><div><h2 className="text-lg font-semibold">{pt?'Códigos QR':'QR codes'}</h2><div className="mt-4 grid max-w-md grid-cols-2 gap-3"><Link href={profilePath} className={qrClass}><RestaurantQrImage path={'/pt/viagens/'+id}/>{pt?'Ver agência':'View agency'}</Link><Link href={signup} className={qrClass}><RestaurantQrImage path="/pt/registar"/>{pt?'Criar conta AngolaLab':'Create an AngolaLab account'}</Link></div>{!pt&&<p className="mt-3 text-xs text-[#555]">Scanning either code opens its Portuguese page.</p>}</div><figure className="relative isolate flex min-h-44 items-end overflow-hidden rounded-lg bg-[#252a32] lg:min-h-0 lg:self-stretch"><img src="/angolalab-education.svg" alt="" width={800} height={680} loading="lazy" className="absolute inset-0 -z-10 h-full w-full object-cover object-[center_40%]"/><figcaption className="w-full bg-[#252a32] px-4 py-3 font-semibold text-[#F2C94C]">{pt?'Apoia a Educação Segura-Jovem':'Support Hold-Youth Education'}</figcaption></figure></div></section>
+ </div></article></main>;
+}
