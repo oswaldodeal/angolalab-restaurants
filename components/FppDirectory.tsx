@@ -97,6 +97,7 @@ export default function FppDirectory({ language, profiles, relationships }: {
                 </div>}
                 {profile.introductions && <p className="mt-3 text-sm text-emerald-800">{pt ? 'Aceita apresentações profissionais' : 'Welcomes professional introductions'}</p>}
                 {actor&&profile.id&&actor.route!==(profile.travelAgency?'travel-':'')+profile.id&&<DirectoryFollowButton key={actor.route+':'+profile.id+':'+actor.following.includes((profile.travelAgency?'travel-':'')+profile.id)} source={actor.route} target={(profile.travelAgency?'travel-':'')+profile.id} following={actor.following.includes((profile.travelAgency?'travel-':'')+profile.id)} back={actor.followers.includes((profile.travelAgency?'travel-':'')+profile.id)} language={language}/>}
+                {actor&&profile.id&&actor.route===(profile.travelAgency?'travel-':'')+profile.id&&<div className="mt-auto pt-4"><p className="rounded-lg bg-[#f4f4f2] px-3 py-2 text-center text-sm font-medium text-[#555]">{pt?'O seu perfil activo':'Your active profile'}</p></div>}
               </article>)}
             </div>
           )}
