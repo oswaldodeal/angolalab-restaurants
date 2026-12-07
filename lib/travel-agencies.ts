@@ -22,7 +22,7 @@ export async function publicTravelAgencies(){
 
 export async function ownerTravelAgency(userId:string){await prepareTravelAgencies();return sqlRows(await executePrivateSql("SELECT id, agency_name, country, city, opening_hours, scope, status, verification_requested_at, verified_at, pro_requested_at, pro_at, community_published_at, description, logo_image, cover_image FROM travel_agency_submissions WHERE owner_id=? LIMIT 1",[userId]))[0]??null;}
 
-export async function publicTravelAgency(id:string){if(!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(id))return null;await prepareTravelAgencies();return sqlRows(await executePrivateSql("SELECT id, agency_name, country, city, opening_hours, scope, description, logo_image, cover_image, verified_at, pro_at FROM travel_agency_submissions WHERE id=? AND status='basic' LIMIT 1",[id]))[0]??null;}
+export async function publicTravelAgency(id:string){if(!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(id))return null;await prepareTravelAgencies();return sqlRows(await executePrivateSql("SELECT id, agency_name, country, city, opening_hours, scope, description, logo_image, cover_image, verified_at, pro_at, community_published_at FROM travel_agency_submissions WHERE id=? AND status='basic' LIMIT 1",[id]))[0]??null;}
 
 export async function communityTravelAgencies(){
  await prepareTravelAgencies();

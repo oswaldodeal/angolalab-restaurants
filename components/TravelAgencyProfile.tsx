@@ -1,4 +1,3 @@
-import TravelFollow from './TravelFollow';
 import TravelOfferCard from '@/components/TravelOfferCard';
 import {publicTravelOffers} from '@/lib/travel-offers';
 import {publicDestinations} from '@/lib/destination-images';
@@ -16,16 +15,17 @@ export default async function TravelAgencyProfile({id,language}:{id:string;langu
  const basic=agency.verified_at&&agency.pro_at?(pt?'Pro Verificado':'Pro Verified'):agency.verified_at?(pt?'Perfil verificado':'Verified profile'):(pt?'Perfil Básico':'Basic profile');
  let offers:Record<string,string|null>[]=[];let offersUnavailable=false;try{if(agency.verified_at)offers=await publicTravelOffers(id);}catch{offersUnavailable=true;}const records=await publicDestinations();
  const profilePath=pt?'/pt/viagens/'+id:'/en/travelling/'+id;
+ const communityPath=(pt?'/pt/profissionais/perfil/travel-':'/en/professionals/profile/travel-')+id;
  const signup=pt?'/pt/registar':'/en/signup';
  const navClass='inline-flex min-h-11 items-center whitespace-nowrap text-[#777777]';
  const qrClass='flex min-w-0 flex-col items-center gap-2 rounded-lg border border-[#ded8c5] p-2 text-center text-sm font-semibold text-emerald-800 hover:bg-emerald-50 focus-visible:outline-2 focus-visible:outline-offset-2';
  return <main className="bg-[#f3f2ef] text-[#242424]"><article className="page-rail overflow-hidden">
  <div className="flex flex-wrap items-center justify-between gap-5 pt-8">
  <div className="flex min-w-0 flex-1 basis-full items-center gap-4 sm:basis-auto">
- {agency.logo_image&&<img src={agency.logo_image} alt="" width={160} height={100} className="h-20 w-28 shrink-0 object-contain sm:h-28 sm:w-40"/>}
+ {agency.logo_image&&(agency.verified_at&&agency.community_published_at?<Link href={communityPath} aria-label={pt?'Abrir perfil na Comunidade':'Open Community profile'} className="shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4"><img src={agency.logo_image} alt="" width={160} height={100} className="h-20 w-28 object-contain sm:h-28 sm:w-40"/></Link>:<img src={agency.logo_image} alt="" width={160} height={100} className="h-20 w-28 shrink-0 object-contain sm:h-28 sm:w-40"/> )}
  <div className={`min-w-0 ${agency.logo_image?'border-l border-[#d9d5c9] pl-4':''}`}><h1 className="break-words text-2xl font-semibold tracking-tight sm:text-4xl">{agency.agency_name}</h1><p className="mt-2 text-sm text-[#555]">{agency.city}, {agency.country}</p><p className="mt-1 text-xs uppercase tracking-[0.2em] text-[#555]">{pt?'Agência de viagens':'Travel agency'}</p></div>
  </div><span className={agency.pro_at&&agency.verified_at?'ml-auto shrink-0 rounded-full bg-[#fbf7ed] px-4 py-2 text-sm font-semibold text-[#92751d]':'ml-auto shrink-0 rounded-full bg-gray-100 px-4 py-2 text-sm font-semibold text-gray-700'}>{basic}</span></div>
- {agency.verified_at&&<div className="mt-4"><TravelFollow id={id} language={language}/></div>}
+ 
  <nav aria-label={pt?'Serviços relacionados':'Related services'} className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3 text-sm font-medium sm:gap-x-7">
  <Link href={pt?'/pt/viagens':'/en/travelling'} className={navClass+' hover:text-emerald-800'}>{pt?'Viagens':'Travelling'}</Link>
  <span className={navClass} title={pt?'Em breve':'Planned'}>{pt?'Hotéis':'Hotels'} <span className="ml-1 text-xs">({pt?'Em breve':'Soon'})</span></span>
