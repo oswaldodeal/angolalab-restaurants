@@ -21,6 +21,7 @@ export type Restaurant = {
   id: string;
   ownerId: string;
   logoUrl?: string;
+  employmentStatus?: 'hidden' | 'hiring' | 'not_hiring';
 
   // Basic info — visible immediately
   name: string;

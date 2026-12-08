@@ -28,6 +28,7 @@ export async function executePrivateSql(sql: string, values: Array<string | null
       const code = first?.error?.code;
       console.error('FPP SQL failed:', code && /^[A-Z0-9_]+$/.test(code) ? code : 'unknown', identifier ?? '');
     }
+    if (/no such table:\s*(?:main\.)?restaurant_employment_status\b/i.test(detail)) throw new Error('TURSO_EMPLOYMENT_NOT_MIGRATED');
     if (/no such table:\s*(?:main\.)?restaurant_profile_media\b/i.test(detail)) throw new Error('TURSO_MEDIA_NOT_MIGRATED');
     if (/no such table:\s*(?:main\.)?restaurant_profile_details\b/i.test(detail)) throw new Error('TURSO_DETAILS_NOT_MIGRATED');
     if (/no such table:\s*(?:main\.)?restaurant_logos\b/i.test(detail)) throw new Error('TURSO_LOGOS_NOT_MIGRATED');

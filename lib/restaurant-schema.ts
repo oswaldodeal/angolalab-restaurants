@@ -73,6 +73,8 @@ export const restaurantSchema = [
     AFTER DELETE ON restaurant_owners
     BEGIN INSERT INTO restaurant_review_history (submission_id,from_status,to_status,note,reviewer,reviewed_at)
       VALUES (OLD.restaurant_id,'owner-linked','owner-unlinked','Owner access revoked','shared-pilot-staff',strftime('%Y-%m-%dT%H:%M:%fZ','now')); END`,
+  `CREATE TABLE IF NOT EXISTS restaurant_employment_status (restaurant_id TEXT PRIMARY KEY REFERENCES restaurant_listings(id), status TEXT NOT NULL CHECK(status IN ('hidden','hiring','not_hiring')))`,
+  `CREATE TRIGGER IF NOT EXISTS restaurant_remove_employment BEFORE DELETE ON restaurant_listings BEGIN DELETE FROM restaurant_employment_status WHERE restaurant_id=OLD.id; END`,
   `CREATE TABLE IF NOT EXISTS restaurant_menu_items (
     id TEXT PRIMARY KEY, restaurant_id TEXT NOT NULL REFERENCES restaurant_listings(id),
     name TEXT NOT NULL, name_en TEXT, category TEXT NOT NULL CHECK(category IN ('mains','drinks','desserts')),

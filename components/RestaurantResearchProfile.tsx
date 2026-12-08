@@ -80,6 +80,9 @@ export default function RestaurantResearchProfile({ restaurant, language }: {
             </span>
           </div>
         )}
+        {isPro && restaurant.employmentStatus && restaurant.employmentStatus !== 'hidden' && (
+          <p className="my-3 text-sm font-bold uppercase text-emerald-800">{restaurant.employmentStatus === 'hiring' ? (pt ? 'VAGAS DE EMPREGO DISPONÍVEIS' : 'JOB OPPORTUNITIES AVAILABLE') : (pt ? 'SEM VAGAS DE MOMENTO' : 'NO VACANCIES AT THE MOMENT')}</p>
+        )}
         {orderingRestaurantId && (
           <a href="#menu" className="mt-5 inline-flex min-h-11 items-center rounded-lg bg-emerald-800 px-5 py-2 text-sm font-semibold text-white hover:bg-emerald-900 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-emerald-800">
             {pt ? 'Ver menu' : 'View menu'}

@@ -129,6 +129,12 @@ export async function getPublishedRestaurant(id: string, language: 'pt' | 'en' =
   const restaurant = withRestaurantMedia(withProfileDetails(publicRestaurant(row),details[0],language),media[0]);
   restaurant.logoUrl = logos[0]?.photo_url ?? undefined;
   restaurant.menuItems = (await getSavedMenu(id, restaurant.status === 'verified')).map(item => ({ ...item, photo: item.photo && restaurant.menuPhotos.includes(item.photo) ? item.photo : null }));
+  if (restaurant.profilePlan === 'pro') {
+    try {
+      const status = sqlRows(await executePrivateSql('SELECT status FROM restaurant_employment_status WHERE restaurant_id=?',[id]))[0]?.status;
+      if (status === 'hiring' || status === 'not_hiring') restaurant.employmentStatus = status;
+    } catch (error) { if (!(error instanceof Error) || error.message !== 'TURSO_EMPLOYMENT_NOT_MIGRATED') throw error; }
+  }
   return restaurant;
 }
 
