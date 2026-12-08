@@ -1,3 +1,4 @@
+import RecruitmentInbox from '@/components/RecruitmentInbox';
 import FollowedTravelAgencies from './FollowedTravelAgencies';
 import CustomerTravelOrders from '@/components/CustomerTravelOrders';
 import OwnerTravelAgencies from '@/components/OwnerTravelAgencies';
@@ -62,6 +63,7 @@ export default async function PilotAccountPage({ language, mode, restaurantId, t
             {userId && <AccountProfessionalProfile userId={userId} language={language} />}
             {userId && <OwnerRestaurants userId={userId} language={language} />}
             {userId && <FollowedTravelAgencies userId={userId} language={language}/>}
+            {userId && <RecruitmentInbox language={language} restaurantId={restaurantId}/>}
             {userId && <CustomerTravelOrders userId={userId} language={language} />}
             {userId && <OwnerTravelAgencies userId={userId} language={language} />}
             {userId && <AccountComments userId={userId} language={language} restaurantId={restaurantId} />}
