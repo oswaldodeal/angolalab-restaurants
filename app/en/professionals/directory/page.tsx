@@ -1,3 +1,4 @@
+import {connectionSuggestions} from '@/lib/connection-suggestions';
 import {directoryRelationships} from '@/lib/directory-relationships';
 import FppDirectory from '@/components/FppDirectory';
 import { accountsConfigured } from '@/lib/account-auth';
@@ -9,5 +10,5 @@ export const dynamic = 'force-dynamic';
 export default async function Page() {
   const profiles = accountsConfigured() ? await getFppDirectory().catch(() => null) : null;
   const relationships=accountsConfigured()?await directoryRelationships().catch(()=>({signedIn:false,actors:[],available:false})):undefined;
-  return <FppDirectory language="en" profiles={profiles} relationships={relationships} />;
+  return <FppDirectory language="en" profiles={profiles} relationships={relationships} suggestions={relationships?.signedIn?await connectionSuggestions().catch(()=>undefined):undefined} />;
 }

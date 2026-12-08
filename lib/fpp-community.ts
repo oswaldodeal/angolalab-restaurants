@@ -164,6 +164,8 @@ export type FppDirectoryProfile = {
   proVerified?: boolean;
   bio?: string;
   bioEn?: string;
+  services?: string;
+  interestIds?: string[];
 };
 
 let directoryLinksReady: Promise<unknown> | undefined;
@@ -240,7 +242,7 @@ export async function getFppDirectory(): Promise<FppDirectoryProfile[]> {
     JOIN restaurant_listings l ON l.id = d.restaurant_id
     WHERE EXISTS (SELECT 1 FROM restaurant_owners o WHERE o.restaurant_id = l.id)
       AND NOT EXISTS (SELECT 1 FROM latest WHERE latest.business_id = l.id)
-  ) SELECT entries.*, b.description AS bio FROM entries
+  ) SELECT entries.*, b.description AS bio, b.services AS services, b.interests AS interests FROM entries
     LEFT JOIN fpp_business_profiles b ON b.restaurant_id = entries.business_id AND b.published = 1
     ORDER BY entries.author_name COLLATE NOCASE, entries.id`));
 
@@ -259,7 +261,7 @@ export async function getFppDirectory(): Promise<FppDirectoryProfile[]> {
       hasPhoto: !row.business_id && row.has_photo === '1',
       logoUrl: row.business_id ? logos.get(row.business_id) ?? undefined : undefined,
       introductions: row.introductions === '1',
-      ...(row.business_id ? { business: true as const, bio: description?.description?.trim() || row.bio || '', bioEn: description?.description_en?.trim() || description?.description?.trim() || row.bio || '' } : {}),
+      ...(row.business_id ? { business: true as const, services: row.services ?? '', interestIds: businessInterests.filter(i=>(JSON.parse(row.interests ?? '[]') as string[]).includes(i.id)).map(i=>i.id), bio: description?.description?.trim() || row.bio || '', bioEn: description?.description_en?.trim() || description?.description?.trim() || row.bio || '' } : {}),
     };
   });
   const agencies:FppDirectoryProfile[]=travel.map(a=>({id:a.id,name:a.agency_name??'',profession:'',skills:'',languages:'',hasPhoto:false,introductions:false,business:true,travelAgency:true,proVerified:Boolean(a.pro_at),logoUrl:a.logo_image??undefined,bio:a.description??''}));
