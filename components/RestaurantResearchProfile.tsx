@@ -81,10 +81,10 @@ export default function RestaurantResearchProfile({ restaurant, language }: {
           </div>
         )}
         {isPro && restaurant.employmentStatus && restaurant.employmentStatus !== 'hidden' && (
-          <div className="my-3 flex flex-col items-start gap-x-2 gap-y-1 text-sm md:flex-row md:flex-wrap md:items-center">
+          <div className="my-3 flex flex-wrap items-center gap-x-1 gap-y-1 text-[10px] sm:text-xs md:gap-x-2 md:text-sm">
             <span className="font-bold uppercase text-emerald-800">{restaurant.employmentStatus === 'hiring' ? (pt ? 'VAGAS DE EMPREGO DISPONÍVEIS' : 'JOB OPPORTUNITIES AVAILABLE') : (pt ? 'SEM VAGAS DE MOMENTO' : 'NO VACANCIES AT THE MOMENT')}</span>
             {restaurant.employmentStatus === 'hiring' && <>
-              <span aria-hidden="true" className="hidden text-[#92751d] md:inline">|</span>
+              <span aria-hidden="true" className="text-[#92751d]">|</span>
               <Link className="font-semibold text-[#76570f] underline underline-offset-4" href={(pt?'/pt/conta':'/en/account')+'?restaurant='+encodeURIComponent(restaurant.id)+'#recruitment'}>{pt?'Pergunta sobre vagas':'Ask about job opportunities'}</Link>
             </>}
           </div>
