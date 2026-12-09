@@ -1,3 +1,4 @@
+import TravelRecruitmentInbox from '@/components/TravelRecruitmentInbox';
 import RecruitmentInbox from '@/components/RecruitmentInbox';
 import FollowedTravelAgencies from './FollowedTravelAgencies';
 import CustomerTravelOrders from '@/components/CustomerTravelOrders';
@@ -18,17 +19,19 @@ import { accountsConfigured } from '@/lib/account-auth';
 type Props = {
   language: 'en' | 'pt';
   restaurantId?: string;
+  agencyId?: string;
   travelRegistration?: boolean;
   mode: 'sign-in' | 'sign-up' | 'account';
 };
 
-export default async function PilotAccountPage({ language, mode, restaurantId, travelRegistration }: Props) {
+export default async function PilotAccountPage({ language, mode, restaurantId, agencyId, travelRegistration }: Props) {
   if (!accountsConfigured()) return <AccountUnavailable language={language} />;
 
   const pt = language === 'pt';
-  const signInUrl = withRestaurantReferral(pt ? '/pt/entrar' : '/en/signin', restaurantId);
-  const signUpUrl = withRestaurantReferral(pt ? '/pt/registar' : '/en/signup', restaurantId);
-  const accountUrl = withRestaurantReferral(pt ? '/pt/conta' : '/en/account', restaurantId);
+  const addAgency=(url:string)=>agencyId?url+(url.includes('?')?'&':'?')+'agency='+encodeURIComponent(agencyId):url;
+  const signInUrl = addAgency( withRestaurantReferral(pt ? '/pt/entrar' : '/en/signin', restaurantId));
+  const signUpUrl = addAgency(withRestaurantReferral(pt ? '/pt/registar' : '/en/signup', restaurantId));
+  const accountUrl = addAgency(withRestaurantReferral(pt ? '/pt/conta' : '/en/account', restaurantId));
   const destination = travelRegistration ? (pt ? '/pt/viagens/registar' : '/en/travelling/register') : accountUrl;
   const { userId } = await auth();
 
@@ -64,6 +67,7 @@ export default async function PilotAccountPage({ language, mode, restaurantId, t
             {userId && <OwnerRestaurants userId={userId} language={language} />}
             {userId && <FollowedTravelAgencies userId={userId} language={language}/>}
             {userId && <RecruitmentInbox language={language} restaurantId={restaurantId}/>}
+            {userId && <TravelRecruitmentInbox language={language} agencyId={agencyId}/>}
             {userId && <CustomerTravelOrders userId={userId} language={language} />}
             {userId && <OwnerTravelAgencies userId={userId} language={language} />}
             {userId && <AccountComments userId={userId} language={language} restaurantId={restaurantId} />}
