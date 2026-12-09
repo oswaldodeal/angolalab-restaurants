@@ -9,5 +9,5 @@ export default function proxy(request: NextRequest, event: NextFetchEvent) {
 }
 
 export const config = {
-  matcher: ['/pt/profissionais/diretorio','/en/professionals/directory','/pt/viagens/:id', '/en/travelling/:id','/pt/viagens/registar', '/en/travelling/register', '/en/signin', '/en/signup', '/en/account', '/pt/entrar', '/pt/registar', '/pt/conta', '/en/professionals', '/pt/profissionais', '/en/professionals/profile/:id', '/pt/profissionais/perfil/:id'],
+  matcher: ['/staff/review/travel/experiences','/pt/profissionais/diretorio','/en/professionals/directory','/pt/viagens/:id', '/en/travelling/:id','/pt/viagens/registar', '/en/travelling/register', '/en/signin', '/en/signup', '/en/account', '/pt/entrar', '/pt/registar', '/pt/conta', '/en/professionals', '/pt/profissionais', '/en/professionals/profile/:id', '/pt/profissionais/perfil/:id'],
 };
