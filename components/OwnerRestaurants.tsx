@@ -1,3 +1,4 @@
+import RecruitmentInbox from '@/components/RecruitmentInbox';
 import OwnerEmploymentForm from '@/components/OwnerEmploymentForm';
 import RestaurantOrders from '@/components/RestaurantOrders';
 import OwnerPublishedComments from '@/components/OwnerPublishedComments';
@@ -31,6 +32,7 @@ export default async function OwnerRestaurants({ userId, language }: { userId: s
         ? <OwnerBusinessProfileForm id={restaurant.id!} language={language} profile={businessProfiles.get(restaurant.id!)} />
         : <p role="alert" className="mt-4 text-sm text-red-700">{pt ? 'Não foi possível carregar os detalhes do Perfil Empresarial.' : 'Unable to load Business Profile details.'}</p>}
       {restaurant.verified_at && restaurant.pro_id && restaurant.profile_tier === 'pro' && <OwnerEmploymentForm id={restaurant.id!} language={language} status={restaurant.employment_status ?? 'hidden'} />}
+      {restaurant.verified_at && restaurant.pro_id && restaurant.profile_tier === 'pro' && <RecruitmentInbox language={language} restaurantId={restaurant.id!} employer />}
       <RestaurantOrders userId={userId} language={language} restaurantId={restaurant.id!} counter />
       <OwnerPublishedComments restaurantId={restaurant.id!} userId={userId} language={language}/>
       <OwnerLogoForm id={restaurant.id!} language={language} src={restaurant.logo_url} token={restaurant.logo_url ? createHash('sha256').update(restaurant.logo_url).digest('hex') : ''} />
