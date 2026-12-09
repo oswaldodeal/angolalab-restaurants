@@ -81,9 +81,14 @@ export default function RestaurantResearchProfile({ restaurant, language }: {
           </div>
         )}
         {isPro && restaurant.employmentStatus && restaurant.employmentStatus !== 'hidden' && (
-          <p className="my-3 text-sm font-bold uppercase text-emerald-800">{restaurant.employmentStatus === 'hiring' ? (pt ? 'VAGAS DE EMPREGO DISPONÍVEIS' : 'JOB OPPORTUNITIES AVAILABLE') : (pt ? 'SEM VAGAS DE MOMENTO' : 'NO VACANCIES AT THE MOMENT')}</p>
+          <div className="my-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+            <span className="font-bold uppercase text-emerald-800">{restaurant.employmentStatus === 'hiring' ? (pt ? 'VAGAS DE EMPREGO DISPONÍVEIS' : 'JOB OPPORTUNITIES AVAILABLE') : (pt ? 'SEM VAGAS DE MOMENTO' : 'NO VACANCIES AT THE MOMENT')}</span>
+            {restaurant.employmentStatus === 'hiring' && <>
+              <span aria-hidden="true" className="text-[#92751d]">|</span>
+              <Link className="font-semibold text-[#76570f] underline underline-offset-4" href={(pt?'/pt/conta':'/en/account')+'?restaurant='+encodeURIComponent(restaurant.id)+'#recruitment'}>{pt?'Pergunta sobre vagas':'Ask about job opportunities'}</Link>
+            </>}
+          </div>
         )}
-        {isPro && restaurant.employmentStatus === 'hiring' && <Link className="mb-3 inline-block rounded border border-[#92751d] px-4 py-2 font-semibold text-[#76570f]" href={(pt?'/pt/conta':'/en/account')+'?restaurant='+encodeURIComponent(restaurant.id)+'#recruitment'}>{pt?'Perguntar sobre vagas':'Ask about job opportunities'}</Link>}
         {orderingRestaurantId && (
           <a href="#menu" className="mt-5 inline-flex min-h-11 items-center rounded-lg bg-emerald-800 px-5 py-2 text-sm font-semibold text-white hover:bg-emerald-900 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-emerald-800">
             {pt ? 'Ver menu' : 'View menu'}
