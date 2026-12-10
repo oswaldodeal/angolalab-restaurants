@@ -21,18 +21,25 @@ type Props = {
   restaurantId?: string;
   agencyId?: string;
   travelRegistration?: boolean;
+  findmeReturn?: string | string[];
   mode: 'sign-in' | 'sign-up' | 'account';
 };
 
-export default async function PilotAccountPage({ language, mode, restaurantId, agencyId, travelRegistration }: Props) {
+export default async function PilotAccountPage({ language, mode, restaurantId, agencyId, travelRegistration, findmeReturn }: Props) {
   if (!accountsConfigured()) return <AccountUnavailable language={language} />;
 
   const pt = language === 'pt';
   const addAgency=(url:string)=>agencyId?url+(url.includes('?')?'&':'?')+'agency='+encodeURIComponent(agencyId):url;
-  const signInUrl = addAgency( withRestaurantReferral(pt ? '/pt/entrar' : '/en/signin', restaurantId));
-  const signUpUrl = addAgency(withRestaurantReferral(pt ? '/pt/registar' : '/en/signup', restaurantId));
+  const raw = typeof findmeReturn === 'string' ? findmeReturn : '';
+  const safeQuery = new URLSearchParams(raw);
+  const clean = new URLSearchParams({lang:language});
+  for (const key of ['city','category','interest']) for (const value of safeQuery.getAll(key)) if (/^[a-zA-Z0-9_-]{1,80}$/.test(value)) clean.append(key,value);
+  const returnPath = raw ? '/findme?'+clean.toString() : undefined;
+  const withReturn = (url:string) => returnPath ? url+(url.includes('?')?'&':'?')+'findmeReturn='+encodeURIComponent(clean.toString()) : url;
+  const signInUrl = withReturn(addAgency(withRestaurantReferral(pt ? '/pt/entrar' : '/en/signin', restaurantId)));
+  const signUpUrl = withReturn(addAgency(withRestaurantReferral(pt ? '/pt/registar' : '/en/signup', restaurantId)));
   const accountUrl = addAgency(withRestaurantReferral(pt ? '/pt/conta' : '/en/account', restaurantId));
-  const destination = travelRegistration ? (pt ? '/pt/viagens/registar' : '/en/travelling/register') : accountUrl;
+  const destination = travelRegistration ? (pt ? '/pt/viagens/registar' : '/en/travelling/register') : (returnPath ?? accountUrl);
   const { userId } = await auth();
 
   if (mode === 'account' && !userId) redirect(signInUrl);
