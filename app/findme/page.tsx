@@ -121,12 +121,21 @@ export default async function FindMe({ searchParams }: PageProps<'/findme'>) {
     cards.unshift({id:'travel-'+o.id,href:agencyPath+'/'+encodeURIComponent(o.agency_id)+'#offer-'+o.id,title:name(o.origin_id)+' → '+name(o.destination_id),label:pt?'Oferta de viagem':'Travel offer',detail:o.agency_name??'',destination:o.destination_id??'',price:new Intl.NumberFormat(pt?'pt-PT':'en-GB',{style:'currency',currency:o.currency??'AOA'}).format(Number(o.fare_minor)/100),extra:pt?'Por pessoa':'Per person'});
   }
   if (selected?.id==='offers') for (const {restaurant,item} of offers) cards.push({id:'offer-'+restaurant.id+'-'+item.id,href:restaurantPath+'/'+encodeURIComponent(restaurant.id),title:pt?item.name:item.nameEn||item.name,label:pt?'Promoção':'Offer',detail:restaurant.name,image:item.photo||restaurant.photos[0],restaurantImage:!item.photo&&Boolean(restaurant.photos[0]),price:money(item.offerPrice!,restaurant.country)});
+  const interestOptions = [
+    {id:'travel',pt:'Viagens',en:'Travel',kinds:['travel','agency']},
+    {id:'food',pt:'Restauração',en:'Food and restaurants',kinds:['restaurant','menu']},
+    {id:'jobs',pt:'Emprego',en:'Jobs',kinds:['job']},
+    {id:'offers',pt:'Promoções',en:'Offers',kinds:['travel']},
+  ];
+  const requestedInterests = Array.isArray(params.interest) ? params.interest : typeof params.interest==='string' ? [params.interest] : [];
+  const interests = interestOptions.filter(option=>requestedInterests.includes(option.id));
   // V1: deterministic diversity, not behavioural tracking. Only rank already eligible cards.
   const rankedCards = (() => {
     if (!all) return cards;
     const groups = new Map<string, typeof cards>();
     const business = (card: typeof cards[number]) => card.href.split('#')[0];
     const kind = (card: typeof cards[number]) => card.id.startsWith('agency-job-') || card.id.startsWith('job-') ? 'job' : card.id.split('-')[0];
+    const preferred = (card: typeof cards[number]) => interests.some(option=>option.kinds.includes(kind(card)) || (option.id==='offers' && (card.label==='Promoção'||card.label==='Offer')));
     for (const card of cards) {
       const key = business(card);
       const group = groups.get(key) ?? [];
@@ -140,11 +149,14 @@ export default async function FindMe({ searchParams }: PageProps<'/findme'>) {
       const keys = [...groups.keys()];
       const alternatives = keys.filter(key => key !== previousBusiness);
       const eligible = alternatives.length ? alternatives : keys;
-      eligible.sort((a,b) => (served.get(a)??0)-(served.get(b)??0) ||
+      const boost = interests.length>0 && result.length%3!==2;
+      eligible.sort((a,b) => (boost ? Number(!groups.get(a)!.some(preferred))-Number(!groups.get(b)!.some(preferred)) : 0) || (served.get(a)??0)-(served.get(b)??0) ||
         Number(!groups.get(a)!.some(card=>kind(card)!==previousKind))-Number(!groups.get(b)!.some(card=>kind(card)!==previousKind)));
       const key = eligible[0];
       const group = groups.get(key)!;
-      const index = group.findIndex(card=>kind(card)!==previousKind);
+      const preferredIndex = boost ? group.findIndex(card=>preferred(card)&&kind(card)!==previousKind) : -1;
+      const anyPreferred = boost ? group.findIndex(preferred) : -1;
+      const index = preferredIndex>=0 ? preferredIndex : anyPreferred>=0 ? anyPreferred : group.findIndex(card=>kind(card)!==previousKind);
       const card = group.splice(index < 0 ? 0 : index,1)[0];
       result.push(card);
       served.set(key,(served.get(key)??0)+1);
@@ -166,10 +178,11 @@ export default async function FindMe({ searchParams }: PageProps<'/findme'>) {
         </p>
         <p className="mt-2 text-sm text-[#555]">{pt ? 'O MeAcha apresenta perfis Pro Verificados do AngolaLab.' : 'FindMe features AngolaLab Pro Verified profiles.'}</p>
         <ul aria-label={pt ? "Categorias" : "Categories"} className="mt-7 flex gap-2 overflow-x-auto pb-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          <li className="shrink-0"><Link href={`/findme?${new URLSearchParams({lang:language,...(city?{city:city.id}:{})})}`} aria-current={all ? "true" : undefined} className={`block whitespace-nowrap rounded-lg border px-4 py-2 text-sm font-semibold ${all ? "border-[#242424] bg-[#242424] text-white" : "border-[#ded8c5] bg-white"}`}>{pt ? "Todos" : "All"}</Link></li>
+          <li className="shrink-0"><Link href={`/findme?${new URLSearchParams([["lang",language],...(city?[["city",city.id]]:[]),...interests.map(i=>["interest",i.id])])}`} aria-current={all ? "true" : undefined} className={`block whitespace-nowrap rounded-lg border px-4 py-2 text-sm font-semibold ${all ? "border-[#242424] bg-[#242424] text-white" : "border-[#ded8c5] bg-white"}`}>{pt ? "Todos" : "All"}</Link></li>
           {categories.map(category => {
             const query = new URLSearchParams({ lang: language, category: category.id });
             if (city) query.set('city', city.id);
+            for (const interest of interests) query.append('interest',interest.id);
             const active = selected?.id === category.id;
             return (
               <li key={category.id} className="shrink-0">
@@ -181,6 +194,15 @@ export default async function FindMe({ searchParams }: PageProps<'/findme'>) {
             );
           })}
         </ul>
+        {all && <details className="mt-4 rounded-xl border border-[#ded8c5] bg-white p-4" open={interests.length>0 || undefined}>
+          <summary className="cursor-pointer font-semibold">{pt?'Os meus interesses':'My interests'}{interests.length>0?' · '+interests.length:''}</summary>
+          <p className="mt-2 text-sm text-[#555]">{pt?'Escolha o que prefere descobrir. Os restantes conteúdos continuam disponíveis. As escolhas ficam neste endereço, sem histórico de atividade.':'Choose what to discover first. Other content remains available. Choices stay in this URL, without activity history.'}</p>
+          <form action="/findme" method="get" className="mt-3">
+            <input type="hidden" name="lang" value={language}/>{city&&<input type="hidden" name="city" value={city.id}/>}
+            <div className="flex flex-wrap gap-3">{interestOptions.map(option=><label key={option.id} className="flex cursor-pointer items-center gap-2 rounded-lg border border-[#ded8c5] px-3 py-2 text-sm"><input type="checkbox" name="interest" value={option.id} defaultChecked={interests.some(i=>i.id===option.id)} className="accent-emerald-800"/>{option[language]}</label>)}</div>
+            <div className="mt-3 flex flex-wrap items-center gap-4"><button type="submit" className="rounded-lg bg-[#242424] px-4 py-2 text-sm font-semibold text-white">{pt?'Aplicar interesses':'Apply interests'}</button><Link href={`/findme?lang=${language}${city?'&city='+encodeURIComponent(city.id):''}`} className="text-sm underline">{pt?'Limpar interesses':'Clear interests'}</Link></div>
+          </form>
+        </details>}
         {discovery && (
           <section id="findme-results" className="mt-6 space-y-6 scroll-mt-28">
             <h2 className="text-2xl font-semibold">{all?(pt?'Descubra no MeAcha':'Discover on FindMe'):selected?.[language]}</h2>
