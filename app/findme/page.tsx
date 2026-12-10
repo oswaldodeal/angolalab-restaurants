@@ -1,3 +1,6 @@
+import {auth} from '@clerk/nextjs/server';
+import {accountsConfigured} from '@/lib/account-auth';
+import {relationshipContext} from '@/lib/community-relationships';
 import {publicTravelOffers} from '@/lib/travel-offers';
 import {publicDestinations} from '@/lib/destination-images';
 import DestinationImage from '@/components/DestinationImage';
@@ -129,6 +132,30 @@ export default async function FindMe({ searchParams }: PageProps<'/findme'>) {
   ];
   const requestedInterests = Array.isArray(params.interest) ? params.interest : typeof params.interest==='string' ? [params.interest] : [];
   const interests = interestOptions.filter(option=>requestedInterests.includes(option.id));
+  const followed = new Set<string>();
+  let followingUnavailable = false;
+  let signedIn = false;
+  if (all && accountsConfigured()) {
+    try {
+      const {userId} = await auth();
+      signedIn = Boolean(userId);
+      if (userId) {
+        const profiles = await relationshipContext();
+        const source = 'person:'+userId;
+        const rows = sqlRows(await executePrivateSql("SELECT target FROM community_relationships WHERE source=? UNION SELECT 'travel:'||business_id AS target FROM community_business_follows WHERE user_id=? AND business_type='travel'",[source,userId]));
+        const targets = new Set(rows.map(row=>row.target));
+        for (const p of profiles) if (targets.has(p.key) && !p.owners.includes(userId)) followed.add(p.key);
+        // Legacy direct agency follows are also valid without a community directory profile.
+        const legacy = sqlRows(await executePrivateSql("SELECT a.id FROM community_business_follows f JOIN travel_agency_submissions a ON a.id=f.business_id WHERE f.user_id=? AND f.business_type='travel' AND a.owner_id<>? AND a.status='basic' AND a.verified_at IS NOT NULL",[userId,userId]));
+        for (const row of legacy) if (row.id) followed.add('travel:'+row.id);
+      }
+    } catch { followingUnavailable = true; followed.clear(); }
+  }
+  const followsBusiness = (card: typeof cards[number]) => {
+    const href = card.href.split('#')[0];
+    const prefix = href.startsWith(agencyPath+'/') ? 'travel:' : 'restaurant:';
+    return followed.has(prefix+decodeURIComponent(href.split('/').pop()??''));
+  };
   // V1: deterministic diversity, not behavioural tracking. Only rank already eligible cards.
   const rankedCards = (() => {
     if (!all) return cards;
@@ -151,6 +178,7 @@ export default async function FindMe({ searchParams }: PageProps<'/findme'>) {
       const alternatives = keys.filter(key => key !== previousBusiness);
       const eligible = alternatives.length ? alternatives : keys;
       eligible.sort((a,b) => (served.get(a)??0)-(served.get(b)??0) ||
+        Number(!followsBusiness(groups.get(a)![0]))-Number(!followsBusiness(groups.get(b)![0])) ||
         Number(!groups.get(a)!.some(card=>kind(card)!==previousKind))-Number(!groups.get(b)!.some(card=>kind(card)!==previousKind)));
       const key = eligible[0];
       const group = groups.get(key)!;
@@ -201,6 +229,8 @@ export default async function FindMe({ searchParams }: PageProps<'/findme'>) {
             <div className="mt-3 flex flex-wrap items-center gap-4"><button type="submit" className="rounded-lg bg-[#242424] px-4 py-2 text-sm font-semibold text-white">{pt?'Aplicar interesses':'Apply interests'}</button><Link href={`/findme?lang=${language}${city?'&city='+encodeURIComponent(city.id):''}`} className="text-sm underline">{pt?'Limpar interesses':'Clear interests'}</Link></div>
           </form>
         </details>}
+        {all && signedIn && !followingUnavailable && followed.size>0 && <p className="mt-3 text-sm text-[#555]">{pt?'Os negócios que segue têm prioridade, respeitando os seus interesses.':'Businesses you follow receive priority, respecting your interests.'}</p>}
+        {all && followingUnavailable && <p role="status" className="mt-3 text-sm text-[#555]">{pt?'A prioridade dos negócios que segue está temporariamente indisponível.':'Followed business priority is temporarily unavailable.'}</p>}
         {discovery && (
           <section id="findme-results" className="mt-6 space-y-6 scroll-mt-28">
             <h2 className="text-2xl font-semibold">{all?(pt?'Descubra no MeAcha':'Discover on FindMe'):selected?.[language]}</h2>
@@ -208,7 +238,7 @@ export default async function FindMe({ searchParams }: PageProps<'/findme'>) {
             <div className="grid items-stretch gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {rankedCards.map(c=><Link key={c.id} href={c.href} className="flex h-full min-w-0 flex-col overflow-hidden rounded-xl border border-[#ded8c5] bg-white hover:border-[#b18d32]">
                 {c.destination && travel?<div className="aspect-video overflow-hidden [&>div]:!aspect-video"><DestinationImage destination={c.destination} language={language} records={travel.records}/></div>:c.image?<div className="relative aspect-video overflow-hidden"><img src={c.image} alt={c.restaurantImage?c.detail:c.title} loading="lazy" className="h-full w-full object-cover"/>{c.restaurantImage&&<span className="absolute bottom-2 left-2 rounded bg-black/75 px-2 py-1 text-xs text-white">{pt?"Imagem do restaurante":"Restaurant image"}</span>}</div>:<div className="flex aspect-video items-center justify-center bg-[#e9e5db] text-[#76570f]">{c.label}</div>}
-                <div className="flex h-40 flex-col p-4"><p className="text-xs font-semibold text-[#76570f]">{c.label}</p><h3 title={c.title} className="mt-1 line-clamp-2 min-h-12 font-semibold leading-6">{c.title}</h3><p className="truncate text-sm text-[#555]">{c.detail}</p><p className="mt-1 min-h-6 truncate font-semibold text-emerald-800">{c.price}{c.extra&&<span className="ml-1 text-xs font-normal text-[#555]">{c.extra}</span>}</p><p className="mt-auto text-xs text-emerald-800">{pt?'Pro Verificado':'Pro Verified'}</p></div>
+                <div className="flex h-40 flex-col p-4"><p className="text-xs font-semibold text-[#76570f]">{c.label}</p><h3 title={c.title} className="mt-1 line-clamp-2 min-h-12 font-semibold leading-6">{c.title}</h3><p className="truncate text-sm text-[#555]">{c.detail}</p><p className="mt-1 min-h-6 truncate font-semibold text-emerald-800">{c.price}{c.extra&&<span className="ml-1 text-xs font-normal text-[#555]">{c.extra}</span>}</p><p className="mt-auto text-xs text-emerald-800">{pt?'Pro Verificado':'Pro Verified'}{all&&followsBusiness(c)&&<span className="ml-2 text-[#76570f]">· {pt?'Segue':'Following'}</span>}</p></div>
               </Link>)}
             </div>
             {!rankedCards.length && <p className="text-[#555]">{pt?'Não há registos disponíveis nesta seleção.':'No listings available for this selection.'}</p>}
