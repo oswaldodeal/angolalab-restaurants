@@ -137,6 +137,7 @@ export default async function FindMe({ searchParams }: PageProps<'/findme'>) {
     const kind = (card: typeof cards[number]) => card.id.startsWith('agency-job-') || card.id.startsWith('job-') ? 'job' : card.id.split('-')[0];
     const preferred = (card: typeof cards[number]) => interests.some(option=>option.kinds.includes(kind(card)) || (option.id==='offers' && (card.label==='Promoção'||card.label==='Offer')));
     for (const card of cards) {
+      if (interests.length && !preferred(card)) continue;
       const key = business(card);
       const group = groups.get(key) ?? [];
       group.push(card);
@@ -149,14 +150,11 @@ export default async function FindMe({ searchParams }: PageProps<'/findme'>) {
       const keys = [...groups.keys()];
       const alternatives = keys.filter(key => key !== previousBusiness);
       const eligible = alternatives.length ? alternatives : keys;
-      const boost = interests.length>0 && result.length%3!==2;
-      eligible.sort((a,b) => (boost ? Number(!groups.get(a)!.some(preferred))-Number(!groups.get(b)!.some(preferred)) : 0) || (served.get(a)??0)-(served.get(b)??0) ||
+      eligible.sort((a,b) => (served.get(a)??0)-(served.get(b)??0) ||
         Number(!groups.get(a)!.some(card=>kind(card)!==previousKind))-Number(!groups.get(b)!.some(card=>kind(card)!==previousKind)));
       const key = eligible[0];
       const group = groups.get(key)!;
-      const preferredIndex = boost ? group.findIndex(card=>preferred(card)&&kind(card)!==previousKind) : -1;
-      const anyPreferred = boost ? group.findIndex(preferred) : -1;
-      const index = preferredIndex>=0 ? preferredIndex : anyPreferred>=0 ? anyPreferred : group.findIndex(card=>kind(card)!==previousKind);
+      const index = group.findIndex(card=>kind(card)!==previousKind);
       const card = group.splice(index < 0 ? 0 : index,1)[0];
       result.push(card);
       served.set(key,(served.get(key)??0)+1);
@@ -196,7 +194,7 @@ export default async function FindMe({ searchParams }: PageProps<'/findme'>) {
         </ul>
         {all && <details className="mt-4 rounded-xl border border-[#ded8c5] bg-white p-4" open={interests.length>0 || undefined}>
           <summary className="cursor-pointer font-semibold">{pt?'Os meus interesses':'My interests'}{interests.length>0?' · '+interests.length:''}</summary>
-          <p className="mt-2 text-sm text-[#555]">{pt?'Escolha o que prefere descobrir. Os restantes conteúdos continuam disponíveis. As escolhas ficam neste endereço, sem histórico de atividade.':'Choose what to discover first. Other content remains available. Choices stay in this URL, without activity history.'}</p>
+          <p className="mt-2 text-sm text-[#555]">{pt?'Escolha os conteúdos que pretende ver. Limpe os interesses para voltar a ver todos os conteúdos. As escolhas ficam neste endereço, sem histórico de atividade.':'Choose the content you want to see. Clear interests to show all content again. Choices stay in this URL, without activity history.'}</p>
           <form action="/findme" method="get" className="mt-3">
             <input type="hidden" name="lang" value={language}/>{city&&<input type="hidden" name="city" value={city.id}/>}
             <div className="flex flex-wrap gap-3">{interestOptions.map(option=><label key={option.id} className="flex cursor-pointer items-center gap-2 rounded-lg border border-[#ded8c5] px-3 py-2 text-sm"><input type="checkbox" name="interest" value={option.id} defaultChecked={interests.some(i=>i.id===option.id)} className="accent-emerald-800"/>{option[language]}</label>)}</div>
@@ -213,7 +211,7 @@ export default async function FindMe({ searchParams }: PageProps<'/findme'>) {
                 <div className="flex h-40 flex-col p-4"><p className="text-xs font-semibold text-[#76570f]">{c.label}</p><h3 title={c.title} className="mt-1 line-clamp-2 min-h-12 font-semibold leading-6">{c.title}</h3><p className="truncate text-sm text-[#555]">{c.detail}</p><p className="mt-1 min-h-6 truncate font-semibold text-emerald-800">{c.price}{c.extra&&<span className="ml-1 text-xs font-normal text-[#555]">{c.extra}</span>}</p><p className="mt-auto text-xs text-emerald-800">{pt?'Pro Verificado':'Pro Verified'}</p></div>
               </Link>)}
             </div>
-            {!cards.length && <p className="text-[#555]">{pt?'Não há registos disponíveis nesta seleção.':'No listings available for this selection.'}</p>}
+            {!rankedCards.length && <p className="text-[#555]">{pt?'Não há registos disponíveis nesta seleção.':'No listings available for this selection.'}</p>}
             {city && <Link href={`/findme?lang=${language}${selected?'&category='+selected.id:''}`} className="font-semibold text-emerald-700 underline">{pt?'Ver em todas as cidades':'Show in all cities'}</Link>}
           </section>
         )}
