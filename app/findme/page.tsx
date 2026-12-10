@@ -121,6 +121,39 @@ export default async function FindMe({ searchParams }: PageProps<'/findme'>) {
     cards.unshift({id:'travel-'+o.id,href:agencyPath+'/'+encodeURIComponent(o.agency_id)+'#offer-'+o.id,title:name(o.origin_id)+' → '+name(o.destination_id),label:pt?'Oferta de viagem':'Travel offer',detail:o.agency_name??'',destination:o.destination_id??'',price:new Intl.NumberFormat(pt?'pt-PT':'en-GB',{style:'currency',currency:o.currency??'AOA'}).format(Number(o.fare_minor)/100),extra:pt?'Por pessoa':'Per person'});
   }
   if (selected?.id==='offers') for (const {restaurant,item} of offers) cards.push({id:'offer-'+restaurant.id+'-'+item.id,href:restaurantPath+'/'+encodeURIComponent(restaurant.id),title:pt?item.name:item.nameEn||item.name,label:pt?'Promoção':'Offer',detail:restaurant.name,image:item.photo||restaurant.photos[0],restaurantImage:!item.photo&&Boolean(restaurant.photos[0]),price:money(item.offerPrice!,restaurant.country)});
+  // V1: deterministic diversity, not behavioural tracking. Only rank already eligible cards.
+  const rankedCards = (() => {
+    if (!all) return cards;
+    const groups = new Map<string, typeof cards>();
+    const business = (card: typeof cards[number]) => card.href.split('#')[0];
+    const kind = (card: typeof cards[number]) => card.id.startsWith('agency-job-') || card.id.startsWith('job-') ? 'job' : card.id.split('-')[0];
+    for (const card of cards) {
+      const key = business(card);
+      const group = groups.get(key) ?? [];
+      group.push(card);
+      groups.set(key, group);
+    }
+    const result: typeof cards = [];
+    const served = new Map<string, number>();
+    let previousBusiness = '', previousKind = '';
+    while (groups.size) {
+      const keys = [...groups.keys()];
+      const alternatives = keys.filter(key => key !== previousBusiness);
+      const eligible = alternatives.length ? alternatives : keys;
+      eligible.sort((a,b) => (served.get(a)??0)-(served.get(b)??0) ||
+        Number(!groups.get(a)!.some(card=>kind(card)!==previousKind))-Number(!groups.get(b)!.some(card=>kind(card)!==previousKind)));
+      const key = eligible[0];
+      const group = groups.get(key)!;
+      const index = group.findIndex(card=>kind(card)!==previousKind);
+      const card = group.splice(index < 0 ? 0 : index,1)[0];
+      result.push(card);
+      served.set(key,(served.get(key)??0)+1);
+      previousBusiness=key;
+      previousKind=kind(card);
+      if (!group.length) groups.delete(key);
+    }
+    return result;
+  })();
   const discovery = all || ['menus','agencies','jobs','restaurants','travel-offers','offers'].includes(selected?.id??'');
   return (
     <main className="min-h-screen bg-[#f3f2ef] text-[#242424]">
@@ -153,7 +186,7 @@ export default async function FindMe({ searchParams }: PageProps<'/findme'>) {
             <h2 className="text-2xl font-semibold">{all?(pt?'Descubra no MeAcha':'Discover on FindMe'):selected?.[language]}</h2>
             {(directory?.unavailable || travelUnavailable || discoveryUnavailable || offersUnavailable) && <p role="status" className="text-sm text-[#555]">{pt?'Alguns registos estão temporariamente indisponíveis.':'Some listings are temporarily unavailable.'}</p>}
             <div className="grid items-stretch gap-5 sm:grid-cols-2 lg:grid-cols-3">
-              {cards.map(c=><Link key={c.id} href={c.href} className="flex h-full min-w-0 flex-col overflow-hidden rounded-xl border border-[#ded8c5] bg-white hover:border-[#b18d32]">
+              {rankedCards.map(c=><Link key={c.id} href={c.href} className="flex h-full min-w-0 flex-col overflow-hidden rounded-xl border border-[#ded8c5] bg-white hover:border-[#b18d32]">
                 {c.destination && travel?<div className="aspect-video overflow-hidden [&>div]:!aspect-video"><DestinationImage destination={c.destination} language={language} records={travel.records}/></div>:c.image?<div className="relative aspect-video overflow-hidden"><img src={c.image} alt={c.restaurantImage?c.detail:c.title} loading="lazy" className="h-full w-full object-cover"/>{c.restaurantImage&&<span className="absolute bottom-2 left-2 rounded bg-black/75 px-2 py-1 text-xs text-white">{pt?"Imagem do restaurante":"Restaurant image"}</span>}</div>:<div className="flex aspect-video items-center justify-center bg-[#e9e5db] text-[#76570f]">{c.label}</div>}
                 <div className="flex h-40 flex-col p-4"><p className="text-xs font-semibold text-[#76570f]">{c.label}</p><h3 title={c.title} className="mt-1 line-clamp-2 min-h-12 font-semibold leading-6">{c.title}</h3><p className="truncate text-sm text-[#555]">{c.detail}</p><p className="mt-1 min-h-6 truncate font-semibold text-emerald-800">{c.price}{c.extra&&<span className="ml-1 text-xs font-normal text-[#555]">{c.extra}</span>}</p><p className="mt-auto text-xs text-emerald-800">{pt?'Pro Verificado':'Pro Verified'}</p></div>
               </Link>)}
