@@ -1,5 +1,6 @@
 import {publicTravelOffers} from '@/lib/travel-offers';
 import {publicDestinations} from '@/lib/destination-images';
+import DestinationImage from '@/components/DestinationImage';
 import TravelOfferCard from '@/components/TravelOfferCard';
 import Link from 'next/link';
 import { matchPostIntent } from '@/lib/fpp-matching';
@@ -95,7 +96,7 @@ export default async function FindMe({ searchParams }: PageProps<'/findme'>) {
   const restaurantPath = pt ? '/pt/restaurantes' : '/en/restaurants';
 
   const agencyPath = pt ? '/pt/viagens' : '/en/travelling';
-  const cards: {id:string;href:string;title:string;label:string;detail:string;image?:string|null;price?:string}[] = [];
+  const cards: {id:string;href:string;title:string;label:string;detail:string;image?:string|null;price?:string;destination?:string;extra?:string}[] = [];
   const money = (value: string | number, country: string) => new Intl.NumberFormat(pt?'pt-PT':'en-GB',{style:'currency',currency:country==='GB'?'GBP':country==='PT'?'EUR':'AOA'}).format(Number(value));
   for (const p of publicProfiles) {
     if (!p) continue;
@@ -114,7 +115,13 @@ export default async function FindMe({ searchParams }: PageProps<'/findme'>) {
     if (all || selected?.id==='agencies') cards.push({id:'agency-'+a.id,href,title:a.agency_name,label:pt?'Agência de viagens':'Travel agency',detail:CITIES.find(c=>c.id===a.city)?.[language]??a.city??'',image:a.cover_image});
     if ((all || selected?.id==='jobs') && a.employment_status==='hiring') cards.push({id:'agency-job-'+a.id,href,title:pt?'Vagas de emprego disponíveis':'Job vacancies available',label:pt?'Emprego':'Jobs',detail:a.agency_name,image:a.cover_image});
   }
-  const discovery = all || ['menus','agencies','jobs','restaurants'].includes(selected?.id??'');
+  if (travel) for (const o of travel.offers) {
+    if (!o.id || !o.agency_id) continue;
+    const name = (id:string|null) => travel.records.find(d=>d.id===id)?.[language]??id??'';
+    cards.unshift({id:'travel-'+o.id,href:agencyPath+'/'+encodeURIComponent(o.agency_id)+'#offer-'+o.id,title:name(o.origin_id)+' → '+name(o.destination_id),label:pt?'Oferta de viagem':'Travel offer',detail:o.agency_name??'',destination:o.destination_id??'',price:new Intl.NumberFormat(pt?'pt-PT':'en-GB',{style:'currency',currency:o.currency??'AOA'}).format(Number(o.fare_minor)/100),extra:pt?'Por pessoa':'Per person'});
+  }
+  if (selected?.id==='offers') for (const {restaurant,item} of offers) cards.push({id:'offer-'+restaurant.id+'-'+item.id,href:restaurantPath+'/'+encodeURIComponent(restaurant.id),title:pt?item.name:item.nameEn||item.name,label:pt?'Promoção':'Offer',detail:restaurant.name,image:item.photo,price:money(item.offerPrice!,restaurant.country)});
+  const discovery = all || ['menus','agencies','jobs','restaurants','travel-offers','offers'].includes(selected?.id??'');
   return (
     <main className="min-h-screen bg-[#f3f2ef] text-[#242424]">
       <section className="page-rail py-12">
@@ -144,15 +151,14 @@ export default async function FindMe({ searchParams }: PageProps<'/findme'>) {
         {discovery && (
           <section id="findme-results" className="mt-6 space-y-6 scroll-mt-28">
             <h2 className="text-2xl font-semibold">{all?(pt?'Descubra no MeAcha':'Discover on FindMe'):selected?.[language]}</h2>
-            {(directory?.unavailable || travelUnavailable || discoveryUnavailable) && <p role="status" className="text-sm text-[#555]">{pt?'Alguns registos estão temporariamente indisponíveis.':'Some listings are temporarily unavailable.'}</p>}
-            <div className="grid items-start gap-5 sm:grid-cols-2 lg:grid-cols-3">
-              {all && travel?.offers.map(o=><TravelOfferCard key={'travel-'+o.id} offer={o} language={language} records={travel.records}/>)}
-              {cards.map(c=><Link key={c.id} href={c.href} className="block min-w-0 overflow-hidden rounded-xl border border-[#ded8c5] bg-white hover:border-[#b18d32]">
-                {c.image?<img src={c.image} alt={c.title} loading="lazy" className="aspect-video w-full object-cover"/>:<div className="flex aspect-video items-center justify-center bg-[#e9e5db] text-[#76570f]">{c.label}</div>}
-                <div className="p-4"><p className="text-xs font-semibold text-[#76570f]">{c.label}</p><h3 className="mt-1 font-semibold">{c.title}</h3><p className="text-sm text-[#555]">{c.detail}</p>{c.price&&<p className="mt-2 font-semibold text-emerald-800">{c.price}</p>}<p className="mt-2 text-xs text-emerald-800">{pt?'Pro Verificado':'Pro Verified'}</p></div>
+            {(directory?.unavailable || travelUnavailable || discoveryUnavailable || offersUnavailable) && <p role="status" className="text-sm text-[#555]">{pt?'Alguns registos estão temporariamente indisponíveis.':'Some listings are temporarily unavailable.'}</p>}
+            <div className="grid items-stretch gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {cards.map(c=><Link key={c.id} href={c.href} className="flex h-full min-w-0 flex-col overflow-hidden rounded-xl border border-[#ded8c5] bg-white hover:border-[#b18d32]">
+                {c.destination && travel?<div className="aspect-video overflow-hidden [&>div]:!aspect-video"><DestinationImage destination={c.destination} language={language} records={travel.records}/></div>:c.image?<img src={c.image} alt={c.title} loading="lazy" className="aspect-video w-full object-cover"/>:<div className="flex aspect-video items-center justify-center bg-[#e9e5db] text-[#76570f]">{c.label}</div>}
+                <div className="flex h-40 flex-col p-4"><p className="text-xs font-semibold text-[#76570f]">{c.label}</p><h3 title={c.title} className="mt-1 line-clamp-2 min-h-12 font-semibold leading-6">{c.title}</h3><p className="truncate text-sm text-[#555]">{c.detail}</p><p className="mt-1 min-h-6 truncate font-semibold text-emerald-800">{c.price}{c.extra&&<span className="ml-1 text-xs font-normal text-[#555]">{c.extra}</span>}</p><p className="mt-auto text-xs text-emerald-800">{pt?'Pro Verificado':'Pro Verified'}</p></div>
               </Link>)}
             </div>
-            {!cards.length && !(all && travel?.offers.length) && <p className="text-[#555]">{pt?'Não há registos disponíveis nesta seleção.':'No listings available for this selection.'}</p>}
+            {!cards.length && <p className="text-[#555]">{pt?'Não há registos disponíveis nesta seleção.':'No listings available for this selection.'}</p>}
             {city && <Link href={`/findme?lang=${language}${selected?'&category='+selected.id:''}`} className="font-semibold text-emerald-700 underline">{pt?'Ver em todas as cidades':'Show in all cities'}</Link>}
           </section>
         )}
