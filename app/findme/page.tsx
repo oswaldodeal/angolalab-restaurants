@@ -96,7 +96,7 @@ export default async function FindMe({ searchParams }: PageProps<'/findme'>) {
   const restaurantPath = pt ? '/pt/restaurantes' : '/en/restaurants';
 
   const agencyPath = pt ? '/pt/viagens' : '/en/travelling';
-  const cards: {id:string;href:string;title:string;label:string;detail:string;image?:string|null;price?:string;destination?:string;extra?:string}[] = [];
+  const cards: {id:string;href:string;title:string;label:string;detail:string;image?:string|null;price?:string;destination?:string;extra?:string;restaurantImage?:boolean}[] = [];
   const money = (value: string | number, country: string) => new Intl.NumberFormat(pt?'pt-PT':'en-GB',{style:'currency',currency:country==='GB'?'GBP':country==='PT'?'EUR':'AOA'}).format(Number(value));
   for (const p of publicProfiles) {
     if (!p) continue;
@@ -105,7 +105,7 @@ export default async function FindMe({ searchParams }: PageProps<'/findme'>) {
     if (all || selected?.id==='menus') for (const item of p.menuItems??[]) {
       if (item.availability!=='available') continue;
       const promo=item.offerPrice!=null && Number(item.offerPrice)<Number(item.price);
-      cards.push({id:'menu-'+p.id+'-'+item.id,href,title:pt?item.name:item.nameEn||item.name,label:promo?(pt?'Promoção':'Offer'):(pt?'Item do menu':'Menu item'),detail:p.name,image:item.photo,price:money(promo?item.offerPrice!:item.price,p.country)});
+      cards.push({id:'menu-'+p.id+'-'+item.id,href,title:pt?item.name:item.nameEn||item.name,label:promo?(pt?'Promoção':'Offer'):(pt?'Item do menu':'Menu item'),detail:p.name,image:item.photo||p.photos[0],restaurantImage:!item.photo&&Boolean(p.photos[0]),price:money(promo?item.offerPrice!:item.price,p.country)});
     }
     if ((all || selected?.id==='jobs') && p.employmentStatus==='hiring') cards.push({id:'job-'+p.id,href,title:pt?'Vagas de emprego disponíveis':'Job vacancies available',label:pt?'Emprego':'Jobs',detail:p.name,image:p.photos[0]});
   }
@@ -120,7 +120,7 @@ export default async function FindMe({ searchParams }: PageProps<'/findme'>) {
     const name = (id:string|null) => travel.records.find(d=>d.id===id)?.[language]??id??'';
     cards.unshift({id:'travel-'+o.id,href:agencyPath+'/'+encodeURIComponent(o.agency_id)+'#offer-'+o.id,title:name(o.origin_id)+' → '+name(o.destination_id),label:pt?'Oferta de viagem':'Travel offer',detail:o.agency_name??'',destination:o.destination_id??'',price:new Intl.NumberFormat(pt?'pt-PT':'en-GB',{style:'currency',currency:o.currency??'AOA'}).format(Number(o.fare_minor)/100),extra:pt?'Por pessoa':'Per person'});
   }
-  if (selected?.id==='offers') for (const {restaurant,item} of offers) cards.push({id:'offer-'+restaurant.id+'-'+item.id,href:restaurantPath+'/'+encodeURIComponent(restaurant.id),title:pt?item.name:item.nameEn||item.name,label:pt?'Promoção':'Offer',detail:restaurant.name,image:item.photo,price:money(item.offerPrice!,restaurant.country)});
+  if (selected?.id==='offers') for (const {restaurant,item} of offers) cards.push({id:'offer-'+restaurant.id+'-'+item.id,href:restaurantPath+'/'+encodeURIComponent(restaurant.id),title:pt?item.name:item.nameEn||item.name,label:pt?'Promoção':'Offer',detail:restaurant.name,image:item.photo||restaurant.photos[0],restaurantImage:!item.photo&&Boolean(restaurant.photos[0]),price:money(item.offerPrice!,restaurant.country)});
   const discovery = all || ['menus','agencies','jobs','restaurants','travel-offers','offers'].includes(selected?.id??'');
   return (
     <main className="min-h-screen bg-[#f3f2ef] text-[#242424]">
@@ -154,7 +154,7 @@ export default async function FindMe({ searchParams }: PageProps<'/findme'>) {
             {(directory?.unavailable || travelUnavailable || discoveryUnavailable || offersUnavailable) && <p role="status" className="text-sm text-[#555]">{pt?'Alguns registos estão temporariamente indisponíveis.':'Some listings are temporarily unavailable.'}</p>}
             <div className="grid items-stretch gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {cards.map(c=><Link key={c.id} href={c.href} className="flex h-full min-w-0 flex-col overflow-hidden rounded-xl border border-[#ded8c5] bg-white hover:border-[#b18d32]">
-                {c.destination && travel?<div className="aspect-video overflow-hidden [&>div]:!aspect-video"><DestinationImage destination={c.destination} language={language} records={travel.records}/></div>:c.image?<img src={c.image} alt={c.title} loading="lazy" className="aspect-video w-full object-cover"/>:<div className="flex aspect-video items-center justify-center bg-[#e9e5db] text-[#76570f]">{c.label}</div>}
+                {c.destination && travel?<div className="aspect-video overflow-hidden [&>div]:!aspect-video"><DestinationImage destination={c.destination} language={language} records={travel.records}/></div>:c.image?<div className="relative aspect-video overflow-hidden"><img src={c.image} alt={c.restaurantImage?c.detail:c.title} loading="lazy" className="h-full w-full object-cover"/>{c.restaurantImage&&<span className="absolute bottom-2 left-2 rounded bg-black/75 px-2 py-1 text-xs text-white">{pt?"Imagem do restaurante":"Restaurant image"}</span>}</div>:<div className="flex aspect-video items-center justify-center bg-[#e9e5db] text-[#76570f]">{c.label}</div>}
                 <div className="flex h-40 flex-col p-4"><p className="text-xs font-semibold text-[#76570f]">{c.label}</p><h3 title={c.title} className="mt-1 line-clamp-2 min-h-12 font-semibold leading-6">{c.title}</h3><p className="truncate text-sm text-[#555]">{c.detail}</p><p className="mt-1 min-h-6 truncate font-semibold text-emerald-800">{c.price}{c.extra&&<span className="ml-1 text-xs font-normal text-[#555]">{c.extra}</span>}</p><p className="mt-auto text-xs text-emerald-800">{pt?'Pro Verificado':'Pro Verified'}</p></div>
               </Link>)}
             </div>
