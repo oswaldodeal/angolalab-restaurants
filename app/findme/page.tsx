@@ -1,3 +1,4 @@
+import DirectoryFollowButton from '@/components/DirectoryFollowButton';
 import {auth} from '@clerk/nextjs/server';
 import {accountsConfigured} from '@/lib/account-auth';
 import {relationshipContext} from '@/lib/community-relationships';
@@ -135,6 +136,8 @@ export default async function FindMe({ searchParams }: PageProps<'/findme'>) {
   const followed = new Set<string>();
   let followingUnavailable = false;
   let signedIn = false;
+  let personalRoute: string | undefined;
+  const targetRoutes = new Map<string,string>();
   if (accountsConfigured()) {
     try {
       const {userId} = await auth();
@@ -142,6 +145,8 @@ export default async function FindMe({ searchParams }: PageProps<'/findme'>) {
       if (userId) {
         const profiles = await relationshipContext();
         const source = 'person:'+userId;
+        personalRoute = profiles.find(p=>p.key===source && p.owners.includes(userId))?.route;
+        for (const p of profiles) if (p.key.startsWith('restaurant:') || p.key.startsWith('travel:')) targetRoutes.set(p.key,p.route);
         const rows = sqlRows(await executePrivateSql("SELECT target FROM community_relationships WHERE source=? UNION SELECT 'travel:'||business_id AS target FROM community_business_follows WHERE user_id=? AND business_type='travel'",[source,userId]));
         const targets = new Set(rows.map(row=>row.target));
         for (const p of profiles) if (targets.has(p.key)) followed.add(p.key);
@@ -151,11 +156,12 @@ export default async function FindMe({ searchParams }: PageProps<'/findme'>) {
       }
     } catch { followingUnavailable = true; followed.clear(); }
   }
-  const followsBusiness = (card: typeof cards[number]) => {
+  const businessKey = (card: typeof cards[number]) => {
     const href = card.href.split('#')[0];
     const prefix = href.startsWith(agencyPath+'/') ? 'travel:' : 'restaurant:';
-    return followed.has(prefix+decodeURIComponent(href.split('/').pop()??''));
+    return prefix+decodeURIComponent(href.split('/').pop()??'');
   };
+  const followsBusiness = (card: typeof cards[number]) => followed.has(businessKey(card));
   // V1: deterministic diversity, not behavioural tracking. Only rank already eligible cards.
   const rankedCards = (() => {
     if (!all) return cards;
@@ -237,10 +243,10 @@ export default async function FindMe({ searchParams }: PageProps<'/findme'>) {
             <h2 className="text-2xl font-semibold">{all?(pt?'Descubra no MeAcha':'Discover on FindMe'):selected?.[language]}</h2>
             {(directory?.unavailable || travelUnavailable || discoveryUnavailable || offersUnavailable) && <p role="status" className="text-sm text-[#555]">{pt?'Alguns registos estão temporariamente indisponíveis.':'Some listings are temporarily unavailable.'}</p>}
             <div className="grid items-stretch gap-5 sm:grid-cols-2 lg:grid-cols-3">
-              {rankedCards.map(c=><Link key={c.id} href={c.href} className="flex h-full min-w-0 flex-col overflow-hidden rounded-xl border border-[#ded8c5] bg-white hover:border-[#b18d32]">
+              {rankedCards.map(c=><article key={c.id} className="flex h-full min-w-0 flex-col overflow-hidden rounded-xl border border-[#ded8c5] bg-white hover:border-[#b18d32]"><Link href={c.href} className="block">
                 {c.destination && travel?<div className="aspect-video overflow-hidden [&>div]:!aspect-video"><DestinationImage destination={c.destination} language={language} records={travel.records}/></div>:c.image?<div className="relative aspect-video overflow-hidden"><img src={c.image} alt={c.restaurantImage?c.detail:c.title} loading="lazy" className="h-full w-full object-cover"/>{c.restaurantImage&&<span className="absolute bottom-2 left-2 rounded bg-black/75 px-2 py-1 text-xs text-white">{pt?"Imagem do restaurante":"Restaurant image"}</span>}</div>:<div className="flex aspect-video items-center justify-center bg-[#e9e5db] text-[#76570f]">{c.label}</div>}
                 <div className="flex h-40 flex-col p-4"><p className="text-xs font-semibold text-[#76570f]">{c.label}</p><h3 title={c.title} className="mt-1 line-clamp-2 min-h-12 font-semibold leading-6">{c.title}</h3><p className="truncate text-sm text-[#555]">{c.detail}</p><p className="mt-1 min-h-6 truncate font-semibold text-emerald-800">{c.price}{c.extra&&<span className="ml-1 text-xs font-normal text-[#555]">{c.extra}</span>}</p><p className="mt-auto text-xs text-emerald-800">{pt?'Pro Verificado':'Pro Verified'}{followsBusiness(c)&&<span className="ml-2 text-[#76570f]">· {pt?'Segue':'Following'}</span>}</p></div>
-              </Link>)}
+              </Link><div className="mt-auto px-4 pb-4">{!signedIn?<Link href={pt?"/pt/entrar":"/en/signin"} className="inline-block rounded-lg border border-[#b18d32] px-3 py-2 text-sm font-semibold text-[#76570f]">{pt?"Seguir":"Follow"}</Link>:personalRoute&&targetRoutes.has(businessKey(c))?<DirectoryFollowButton source={personalRoute} target={targetRoutes.get(businessKey(c))!} following={followsBusiness(c)} back={false} language={language}/>:<Link href={pt?"/pt/profissionais/diretorio":"/en/professionals/directory"} className="inline-block rounded-lg border border-[#b18d32] px-3 py-2 text-sm font-semibold text-[#76570f]">{pt?"Seguir na Comunidade":"Follow in Community"}</Link>}</div></article>)}
             </div>
             {!rankedCards.length && <p className="text-[#555]">{pt?'Não há registos disponíveis nesta seleção.':'No listings available for this selection.'}</p>}
             {city && <Link href={`/findme?lang=${language}${selected?'&category='+selected.id:''}`} className="font-semibold text-emerald-700 underline">{pt?'Ver em todas as cidades':'Show in all cities'}</Link>}
