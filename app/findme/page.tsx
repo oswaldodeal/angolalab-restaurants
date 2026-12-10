@@ -6,13 +6,17 @@ import { matchPostIntent } from '@/lib/fpp-matching';
 import { getPublishedFppPosts } from '@/lib/fpp-community';
 import { prepareFppBusinessProfiles } from '@/lib/fpp-business-profile';
 import { executePrivateSql, sqlRows } from '@/lib/turso';
-import { getRestaurantDirectory, getSavedMenu, prepareRestaurantDatabase } from '@/lib/restaurant-data';
+import { getRestaurantDirectory, getSavedMenu, prepareRestaurantDatabase, getPublishedRestaurant } from '@/lib/restaurant-data';
+import { prepareTravelAgencies } from '@/lib/travel-agencies';
 import { CITIES, COUNTRIES } from '@/lib/store';
 
 export const dynamic = 'force-dynamic';
 
 const categories = [
   { id: 'travel-offers', en: 'Travel offers', pt: 'Ofertas de viagem' },
+  { id: 'menus', en: 'Menus', pt: 'Menus' },
+  { id: 'agencies', en: 'Travel agencies', pt: 'Agências de viagens' },
+  { id: 'jobs', en: 'Jobs', pt: 'Emprego' },
   { id: 'offers', en: 'Offers', pt: 'Promoções' },
   { id: 'hotels', en: 'Hotels', pt: 'Hotéis' },
   { id: 'parks', en: 'Parks', pt: 'Parques' },
@@ -38,7 +42,7 @@ export default async function FindMe({ searchParams }: PageProps<'/findme'>) {
   const post = postId ? (await getPublishedFppPosts(postId).catch(() => []))[0] : undefined;
   const intent = post ? matchPostIntent(post.title, post.body) : null;
   const wholesale = selected?.id === 'businesses' && intent === 'wholesale-food';
-  const directory = (all || selected?.id === 'restaurants' || selected?.id === 'offers' || wholesale) ? await getRestaurantDirectory() : null;
+  const directory = (all || selected?.id === 'restaurants' || selected?.id === 'offers' || selected?.id === 'menus' || selected?.id === 'jobs' || wholesale) ? await getRestaurantDirectory() : null;
   const restaurants = directory?.restaurants.filter(restaurant =>
     restaurant.status === 'verified' && restaurant.profilePlan === 'pro' && restaurant.ownerId !== 'demo' &&
     (!city || (restaurant.city === city.id && restaurant.country === city.country))
@@ -54,7 +58,7 @@ export default async function FindMe({ searchParams }: PageProps<'/findme'>) {
     } catch { offersUnavailable = true; matches = []; }
   }
 
-  const offers = (all || selected?.id === 'offers') && !directory?.unavailable ? await (async () => {
+  const offers = selected?.id === 'offers' && !directory?.unavailable ? await (async () => {
     try {
       await prepareRestaurantDatabase();
       const groups = await Promise.all(restaurants.map(async restaurant => ({
@@ -77,8 +81,40 @@ export default async function FindMe({ searchParams }: PageProps<'/findme'>) {
       return {records,offers};
     }catch{travelUnavailable=true;return {records:[],offers:[]};}
   })():null;
+  let discoveryUnavailable = false;
+  const profiles = (all || selected?.id === 'menus' || selected?.id === 'jobs' || selected?.id === 'restaurants') ? await Promise.all(restaurants.map(async restaurant => {
+    try { return await getPublishedRestaurant(restaurant.id, language); } catch { discoveryUnavailable = true; return null; }
+  })) : [];
+  const publicProfiles = profiles.filter(p => p && p.status === 'verified' && p.profilePlan === 'pro');
+  const agencies = (all || selected?.id === 'agencies' || selected?.id === 'jobs') ? await (async () => {
+    try {
+      await prepareTravelAgencies();
+      return sqlRows(await executePrivateSql("SELECT id,agency_name,city,country,cover_image,employment_status FROM travel_agency_submissions WHERE status='basic' AND verified_at IS NOT NULL AND pro_at IS NOT NULL ORDER BY agency_name LIMIT 100")).filter(a => !city || (a.city === city.id && a.country === city.country));
+    } catch { discoveryUnavailable = true; return []; }
+  })() : [];
   const restaurantPath = pt ? '/pt/restaurantes' : '/en/restaurants';
 
+  const agencyPath = pt ? '/pt/viagens' : '/en/travelling';
+  const cards: {id:string;href:string;title:string;label:string;detail:string;image?:string|null;price?:string}[] = [];
+  const money = (value: string | number, country: string) => new Intl.NumberFormat(pt?'pt-PT':'en-GB',{style:'currency',currency:country==='GB'?'GBP':country==='PT'?'EUR':'AOA'}).format(Number(value));
+  for (const p of publicProfiles) {
+    if (!p) continue;
+    const href = restaurantPath+'/'+encodeURIComponent(p.id);
+    if (all || selected?.id==='restaurants') cards.push({id:'restaurant-'+p.id,href,title:p.name,label:pt?'Restaurante':'Restaurant',detail:CITIES.find(c=>c.id===p.city)?.[language]??p.city,image:p.photos[0]});
+    if (all || selected?.id==='menus') for (const item of p.menuItems??[]) {
+      if (item.availability!=='available') continue;
+      const promo=item.offerPrice!=null && Number(item.offerPrice)<Number(item.price);
+      cards.push({id:'menu-'+p.id+'-'+item.id,href,title:pt?item.name:item.nameEn||item.name,label:promo?(pt?'Promoção':'Offer'):(pt?'Item do menu':'Menu item'),detail:p.name,image:item.photo,price:money(promo?item.offerPrice!:item.price,p.country)});
+    }
+    if ((all || selected?.id==='jobs') && p.employmentStatus==='hiring') cards.push({id:'job-'+p.id,href,title:pt?'Vagas de emprego disponíveis':'Job vacancies available',label:pt?'Emprego':'Jobs',detail:p.name,image:p.photos[0]});
+  }
+  for (const a of agencies) {
+    if (!a.id || !a.agency_name) continue;
+    const href=agencyPath+'/'+encodeURIComponent(a.id);
+    if (all || selected?.id==='agencies') cards.push({id:'agency-'+a.id,href,title:a.agency_name,label:pt?'Agência de viagens':'Travel agency',detail:CITIES.find(c=>c.id===a.city)?.[language]??a.city??'',image:a.cover_image});
+    if ((all || selected?.id==='jobs') && a.employment_status==='hiring') cards.push({id:'agency-job-'+a.id,href,title:pt?'Vagas de emprego disponíveis':'Job vacancies available',label:pt?'Emprego':'Jobs',detail:a.agency_name,image:a.cover_image});
+  }
+  const discovery = all || ['menus','agencies','jobs','restaurants'].includes(selected?.id??'');
   return (
     <main className="min-h-screen bg-[#f3f2ef] text-[#242424]">
       <section className="page-rail py-12">
@@ -89,7 +125,7 @@ export default async function FindMe({ searchParams }: PageProps<'/findme'>) {
             : (pt ? 'Escolha o que procura.' : 'Choose what you want to explore.')}
         </p>
         <p className="mt-2 text-sm text-[#555]">{pt ? 'O MeAcha apresenta perfis Pro Verificados do AngolaLab.' : 'FindMe features AngolaLab Pro Verified profiles.'}</p>
-        <ul aria-label={pt ? "Categorias" : "Categories"} className="mt-7 flex gap-2 overflow-x-auto pb-3">
+        <ul aria-label={pt ? "Categorias" : "Categories"} className="mt-7 flex gap-2 overflow-x-auto pb-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           <li className="shrink-0"><Link href={`/findme?${new URLSearchParams({lang:language,...(city?{city:city.id}:{})})}`} aria-current={all ? "true" : undefined} className={`block whitespace-nowrap rounded-lg border px-4 py-2 text-sm font-semibold ${all ? "border-[#242424] bg-[#242424] text-white" : "border-[#ded8c5] bg-white"}`}>{pt ? "Todos" : "All"}</Link></li>
           {categories.map(category => {
             const query = new URLSearchParams({ lang: language, category: category.id });
@@ -105,19 +141,22 @@ export default async function FindMe({ searchParams }: PageProps<'/findme'>) {
             );
           })}
         </ul>
-        {all && (
-          <section id="findme-results" className="mt-6 space-y-6">
-            <h2 className="text-2xl font-semibold">{pt ? "Descubra no MeAcha" : "Discover on FindMe"}</h2>
-            {(directory?.unavailable || offersUnavailable || travelUnavailable) && <p role="status" className="text-sm text-[#555]">{pt ? "Alguns registos estão temporariamente indisponíveis." : "Some listings are temporarily unavailable."}</p>}
-            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-              {travel?.offers.map(o => <TravelOfferCard key={`travel-${o.id}`} offer={o} language={language} records={travel.records}/>)}
-              {offers.map(({restaurant,item}) => <Link key={`offer-${restaurant.id}-${item.id}`} href={`${restaurantPath}/${encodeURIComponent(restaurant.id)}`} className="overflow-hidden rounded-xl border border-[#ded8c5] bg-white hover:border-[#b18d32]">{item.photo ? <img src={item.photo} alt={pt?item.name:item.nameEn||item.name} loading="lazy" className="aspect-video w-full object-cover"/> : <div className="flex aspect-video items-center justify-center bg-[#e9e5db] text-[#76570f]">{pt?"Promoção":"Offer"}</div>}<div className="p-4"><p className="text-xs font-semibold text-[#76570f]">{pt?"Promoção":"Offer"}</p><h3 className="mt-1 font-semibold">{pt?item.name:item.nameEn||item.name}</h3><p className="text-sm text-[#555]">{restaurant.name}</p><p className="mt-2 font-semibold text-emerald-800">{new Intl.NumberFormat(pt?"pt-PT":"en-GB",{style:"currency",currency:restaurant.country==="GB"?"GBP":restaurant.country==="PT"?"EUR":"AOA"}).format(Number(item.offerPrice))}</p></div></Link>)}
-              {restaurants.map(restaurant => <Link key={`restaurant-${restaurant.id}`} href={`${restaurantPath}/${encodeURIComponent(restaurant.id)}`} className="overflow-hidden rounded-xl border border-[#ded8c5] bg-white hover:border-[#b18d32]"><div className="flex aspect-video items-center justify-center bg-[#e9e5db] text-[#76570f]">{pt?"Restaurante":"Restaurant"}</div><div className="p-4"><h3 className="font-semibold">{restaurant.name}</h3><p className="text-sm text-[#555]">{CITIES.find(item=>item.id===restaurant.city)?.[language]??restaurant.city}</p><p className="mt-2 text-xs font-semibold text-emerald-800">{pt?"Pro Verificado":"Pro Verified"}</p></div></Link>)}
+        {discovery && (
+          <section id="findme-results" className="mt-6 space-y-6 scroll-mt-28">
+            <h2 className="text-2xl font-semibold">{all?(pt?'Descubra no MeAcha':'Discover on FindMe'):selected?.[language]}</h2>
+            {(directory?.unavailable || travelUnavailable || discoveryUnavailable) && <p role="status" className="text-sm text-[#555]">{pt?'Alguns registos estão temporariamente indisponíveis.':'Some listings are temporarily unavailable.'}</p>}
+            <div className="grid items-start gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {all && travel?.offers.map(o=><TravelOfferCard key={'travel-'+o.id} offer={o} language={language} records={travel.records}/>)}
+              {cards.map(c=><Link key={c.id} href={c.href} className="block min-w-0 overflow-hidden rounded-xl border border-[#ded8c5] bg-white hover:border-[#b18d32]">
+                {c.image?<img src={c.image} alt={c.title} loading="lazy" className="aspect-video w-full object-cover"/>:<div className="flex aspect-video items-center justify-center bg-[#e9e5db] text-[#76570f]">{c.label}</div>}
+                <div className="p-4"><p className="text-xs font-semibold text-[#76570f]">{c.label}</p><h3 className="mt-1 font-semibold">{c.title}</h3><p className="text-sm text-[#555]">{c.detail}</p>{c.price&&<p className="mt-2 font-semibold text-emerald-800">{c.price}</p>}<p className="mt-2 text-xs text-emerald-800">{pt?'Pro Verificado':'Pro Verified'}</p></div>
+              </Link>)}
             </div>
-            {!restaurants.length && !offers.length && !travel?.offers.length && <p className="text-[#555]">{pt?"Não há registos disponíveis nesta seleção.":"No listings available for this selection."}</p>}
+            {!cards.length && !(all && travel?.offers.length) && <p className="text-[#555]">{pt?'Não há registos disponíveis nesta seleção.':'No listings available for this selection.'}</p>}
+            {city && <Link href={`/findme?lang=${language}${selected?'&category='+selected.id:''}`} className="font-semibold text-emerald-700 underline">{pt?'Ver em todas as cidades':'Show in all cities'}</Link>}
           </section>
         )}
-        {selected && (
+        {selected && !discovery && (
           <section id="findme-results" className="mt-8 scroll-mt-28 rounded-xl border border-[#ded8c5] bg-white p-5 sm:p-7">
             <h2 className="text-2xl font-semibold">{selected[language]}</h2>
             {wholesale && <p className="mt-3 text-sm text-[#555]">{pt ? 'Possíveis clientes: restaurantes Pro Verificados com interesse em alimentos por grosso. Confirme localização e necessidades diretamente. Não constitui uma encomenda.' : 'Potential customers: Pro Verified restaurants interested in wholesale food. Confirm location and needs directly. This is not an order.'}</p>}
