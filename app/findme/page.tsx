@@ -1,5 +1,7 @@
 import DirectoryFollowButton from '@/components/DirectoryFollowButton';
-import {auth} from '@clerk/nextjs/server';
+import {getProfessionalProfile} from '@/lib/professional-profile';
+import {getFppVisitorSettings} from '@/lib/fpp-visitor-storage';
+import {auth, currentUser} from '@clerk/nextjs/server';
 import {accountsConfigured} from '@/lib/account-auth';
 import {relationshipContext} from '@/lib/community-relationships';
 import {publicTravelOffers} from '@/lib/travel-offers';
@@ -136,6 +138,8 @@ export default async function FindMe({ searchParams }: PageProps<'/findme'>) {
   const followed = new Set<string>();
   let followingUnavailable = false;
   let signedIn = false;
+  let identityName = '';
+  let identityPhoto = '';
   let personalRoute: string | undefined;
   const targetRoutes = new Map<string,string>();
   if (accountsConfigured()) {
@@ -143,6 +147,9 @@ export default async function FindMe({ searchParams }: PageProps<'/findme'>) {
       const {userId} = await auth();
       signedIn = Boolean(userId);
       if (userId) {
+        const [profile, settings, account] = await Promise.all([getProfessionalProfile(userId).catch(()=>null),getFppVisitorSettings(userId).catch(()=>null),currentUser().catch(()=>null)]);
+        identityName = profile?.displayName?.trim() || account?.fullName || account?.username || '';
+        identityPhoto = settings?.photo || account?.imageUrl || '';
         const profiles = await relationshipContext();
         const source = 'person:'+userId;
         personalRoute = profiles.find(p=>p.key===source && p.owners.includes(userId))?.route;
@@ -162,6 +169,10 @@ export default async function FindMe({ searchParams }: PageProps<'/findme'>) {
     return prefix+decodeURIComponent(href.split('/').pop()??'');
   };
   const followsBusiness = (card: typeof cards[number]) => followed.has(businessKey(card));
+  const followingOnly = signedIn && all && params.following === '1';
+  const discoveryQuery = new URLSearchParams([['lang',language],...(city?[['city',city.id]]:[]),...interests.map(i=>['interest',i.id])]);
+  const followingQuery = new URLSearchParams(discoveryQuery);
+  followingQuery.set('following','1');
   // V1: deterministic diversity, not behavioural tracking. Only rank already eligible cards.
   const rankedCards = (() => {
     if (!all) return cards;
@@ -170,6 +181,7 @@ export default async function FindMe({ searchParams }: PageProps<'/findme'>) {
     const kind = (card: typeof cards[number]) => card.id.startsWith('agency-job-') || card.id.startsWith('job-') ? 'job' : card.id.split('-')[0];
     const preferred = (card: typeof cards[number]) => interests.some(option=>option.kinds.includes(kind(card)) || (option.id==='offers' && (card.label==='Promoção'||card.label==='Offer')));
     for (const card of cards) {
+      if (followingOnly && !followsBusiness(card)) continue;
       if (interests.length && !preferred(card)) continue;
       const key = business(card);
       const group = groups.get(key) ?? [];
@@ -209,8 +221,21 @@ export default async function FindMe({ searchParams }: PageProps<'/findme'>) {
             : (pt ? 'Escolha o que procura.' : 'Choose what you want to explore.')}
         </p>
         <p className="mt-2 text-sm text-[#555]">{pt ? 'O MeAcha apresenta perfis Pro Verificados do AngolaLab.' : 'FindMe features AngolaLab Pro Verified profiles.'}</p>
+        {signedIn && <section aria-label={pt?'O seu espaço MeAcha':'Your FindMe space'} className="mt-6 rounded-xl border border-[#ded8c5] bg-white p-4 sm:p-5">
+          <div className="flex items-center gap-3">
+            {identityPhoto?<img src={identityPhoto} alt="" className="size-12 shrink-0 rounded-full object-cover"/>:<span aria-hidden="true" className="flex size-12 shrink-0 items-center justify-center rounded-full bg-[#252a32] text-lg font-semibold text-[#D2AC37]">{identityName?identityName.slice(0,1).toUpperCase():<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="size-6"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg>}</span>}
+            <div className="min-w-0 flex-1"><h2 className="break-words text-lg font-semibold">{identityName?(pt?'Olá, ':'Hello, ')+identityName:(pt?'A sua conta AngolaLab':'Your AngolaLab account')}</h2><p className="text-sm text-[#555]">{pt?'O seu espaço MeAcha':'Your FindMe space'}</p></div>
+          </div>
+          <nav className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4" aria-label={pt?'O meu espaço':'My space'}>
+            <Link className="rounded-lg border border-[#ded8c5] p-3 text-sm font-semibold hover:border-[#b18d32]" href={pt?'/pt/conta':'/en/account'}>{pt?'O meu perfil':'My profile'}</Link>
+            <Link className="rounded-lg border border-[#ded8c5] p-3 text-sm font-semibold hover:border-[#b18d32]" href={'/findme?'+followingQuery.toString()}>{pt?'Negócios que sigo':'Businesses I follow'}</Link>
+            <Link className="rounded-lg border border-[#ded8c5] p-3 text-sm font-semibold hover:border-[#b18d32]" href={'/findme?'+discoveryQuery.toString()+'#findme-interests'}>{pt?'Os meus interesses':'My interests'}</Link>
+            <Link className="rounded-lg border border-[#ded8c5] p-3 text-sm font-semibold hover:border-[#b18d32]" href={pt?'/pt/profissionais':'/en/professionals'}>{pt?'A minha comunidade':'My community'}</Link>
+          </nav>
+        </section>}
         <ul aria-label={pt ? "Categorias" : "Categories"} className="mt-7 flex gap-2 overflow-x-auto pb-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          <li className="shrink-0"><Link href={`/findme?${new URLSearchParams([["lang",language],...(city?[["city",city.id]]:[]),...interests.map(i=>["interest",i.id])])}`} aria-current={all ? "true" : undefined} className={`block whitespace-nowrap rounded-lg border px-4 py-2 text-sm font-semibold ${all ? "border-[#242424] bg-[#242424] text-white" : "border-[#ded8c5] bg-white"}`}>{pt ? "Todos" : "All"}</Link></li>
+          <li className="shrink-0"><Link href={`/findme?${new URLSearchParams([["lang",language],...(city?[["city",city.id]]:[]),...interests.map(i=>["interest",i.id])])}`} aria-current={all && !followingOnly ? "true" : undefined} className={`block whitespace-nowrap rounded-lg border px-4 py-2 text-sm font-semibold ${all && !followingOnly ? "border-[#242424] bg-[#242424] text-white" : "border-[#ded8c5] bg-white"}`}>{pt ? "Todos" : "All"}</Link></li>
+          {signedIn&&<li className="shrink-0"><Link href={'/findme?'+followingQuery.toString()} aria-current={followingOnly?'true':undefined} className={`block whitespace-nowrap rounded-lg border px-4 py-2 text-sm font-semibold ${followingOnly?'border-[#242424] bg-[#242424] text-white':'border-[#ded8c5] bg-white'}`}>{pt?'A seguir':'Following'}</Link></li>}
           {categories.map(category => {
             const query = new URLSearchParams({ lang: language, category: category.id });
             if (city) query.set('city', city.id);
@@ -226,11 +251,11 @@ export default async function FindMe({ searchParams }: PageProps<'/findme'>) {
             );
           })}
         </ul>
-        {all && <details className="mt-4 rounded-xl border border-[#ded8c5] bg-white p-4" open={interests.length>0 || undefined}>
+        {all && <details id="findme-interests" className="mt-4 rounded-xl border border-[#ded8c5] bg-white p-4" open={interests.length>0 || undefined}>
           <summary className="cursor-pointer font-semibold">{pt?'Os meus interesses':'My interests'}{interests.length>0?' · '+interests.length:''}</summary>
           <p className="mt-2 text-sm text-[#555]">{pt?'Escolha os conteúdos que pretende ver. Limpe os interesses para voltar a ver todos os conteúdos. As escolhas ficam neste endereço, sem histórico de atividade.':'Choose the content you want to see. Clear interests to show all content again. Choices stay in this URL, without activity history.'}</p>
           <form action="/findme" method="get" className="mt-3">
-            <input type="hidden" name="lang" value={language}/>{city&&<input type="hidden" name="city" value={city.id}/>}
+            <input type="hidden" name="lang" value={language}/>{followingOnly&&<input type="hidden" name="following" value="1"/>}{city&&<input type="hidden" name="city" value={city.id}/>}
             <div className="flex flex-wrap gap-3">{interestOptions.map(option=><label key={option.id} className="flex cursor-pointer items-center gap-2 rounded-lg border border-[#ded8c5] px-3 py-2 text-sm"><input type="checkbox" name="interest" value={option.id} defaultChecked={interests.some(i=>i.id===option.id)} className="accent-emerald-800"/>{option[language]}</label>)}</div>
             <div className="mt-3 flex flex-wrap items-center gap-4"><button type="submit" className="rounded-lg bg-[#242424] px-4 py-2 text-sm font-semibold text-white">{pt?'Aplicar interesses':'Apply interests'}</button><Link href={`/findme?lang=${language}${city?'&city='+encodeURIComponent(city.id):''}`} className="text-sm underline">{pt?'Limpar interesses':'Clear interests'}</Link></div>
           </form>
@@ -240,7 +265,7 @@ export default async function FindMe({ searchParams }: PageProps<'/findme'>) {
         {followingUnavailable && <p role="status" className="mt-3 text-sm text-[#555]">{pt?'A prioridade dos negócios que segue está temporariamente indisponível.':'Followed business priority is temporarily unavailable.'}</p>}
         {discovery && (
           <section id="findme-results" className="mt-6 space-y-6 scroll-mt-28">
-            <h2 className="text-2xl font-semibold">{all?(pt?'Descubra no MeAcha':'Discover on FindMe'):selected?.[language]}</h2>
+            <h2 className="text-2xl font-semibold">{followingOnly?(pt?'Negócios que sigo':'Businesses I follow'):all?(pt?'Descubra no MeAcha':'Discover on FindMe'):selected?.[language]}</h2>
             {(directory?.unavailable || travelUnavailable || discoveryUnavailable || offersUnavailable) && <p role="status" className="text-sm text-[#555]">{pt?'Alguns registos estão temporariamente indisponíveis.':'Some listings are temporarily unavailable.'}</p>}
             <div className="grid items-stretch gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {rankedCards.map(c=><article key={c.id} className="flex h-full min-w-0 flex-col overflow-hidden rounded-xl border border-[#ded8c5] bg-white hover:border-[#b18d32]"><Link href={c.href} className="block">
