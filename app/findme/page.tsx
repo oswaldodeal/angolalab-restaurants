@@ -1,6 +1,7 @@
 import DirectoryFollowButton from '@/components/DirectoryFollowButton';
 import {getProfessionalProfile} from '@/lib/professional-profile';
 import {getFppVisitorSettings} from '@/lib/fpp-visitor-storage';
+import {SignOutButton} from '@clerk/nextjs';
 import {auth, currentUser} from '@clerk/nextjs/server';
 import {accountsConfigured} from '@/lib/account-auth';
 import {relationshipContext} from '@/lib/community-relationships';
@@ -222,10 +223,18 @@ export default async function FindMe({ searchParams }: PageProps<'/findme'>) {
         </p>
         <p className="mt-2 text-sm text-[#555]">{pt ? 'O MeAcha apresenta perfis Pro Verificados do AngolaLab.' : 'FindMe features AngolaLab Pro Verified profiles.'}</p>
         {signedIn && <section aria-label={pt?'O seu espaço MeAcha':'Your FindMe space'} className="mt-6 rounded-xl border border-[#ded8c5] bg-white p-4 sm:p-5">
-          <div className="flex items-center gap-3">
+          <details className="group/account">
+          <summary className="flex cursor-pointer list-none items-center gap-3 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 [&::-webkit-details-marker]:hidden">
             {identityPhoto?<img src={identityPhoto} alt="" className="size-12 shrink-0 rounded-full object-cover"/>:<span aria-hidden="true" className="flex size-12 shrink-0 items-center justify-center rounded-full bg-[#252a32] text-lg font-semibold text-[#D2AC37]">{identityName?identityName.slice(0,1).toUpperCase():<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="size-6"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg>}</span>}
             <div className="min-w-0 flex-1"><h2 className="break-words text-lg font-semibold">{identityName?(pt?'Olá, ':'Hello, ')+identityName:(pt?'A sua conta AngolaLab':'Your AngolaLab account')}</h2><p className="text-sm text-[#555]">{pt?'O seu espaço MeAcha':'Your FindMe space'}</p></div>
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="size-5 shrink-0 text-[#76570f] transition-transform group-open/account:rotate-180"><path d="m6 9 6 6 6-6"/></svg>
+          </summary>
+          <div className="mt-3 grid max-w-sm gap-1 rounded-lg border border-[#ded8c5] bg-[#fffdf8] p-2">
+            <Link href={pt?'/pt/conta':'/en/account'} className="rounded-md px-3 py-2 text-sm font-semibold hover:bg-[#f2eee3]">{pt?'O meu perfil':'My profile'}</Link>
+            <Link href={pt?'/pt/conta':'/en/account'} className="rounded-md px-3 py-2 text-sm font-semibold hover:bg-[#f2eee3]">{pt?'Gerir a minha conta':'Manage my account'}</Link>
+            <SignOutButton redirectUrl={'/findme?lang='+language}><button type="button" className="flex items-center gap-2 rounded-md border-t border-[#ded8c5] px-3 py-2 text-left text-sm font-semibold text-[#9b3030] hover:bg-[#fff0ed]"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="size-5"><path d="M10 17l5-5-5-5M15 12H3M14 3h6a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1h-6"/></svg>{pt?'Terminar sessão':'Sign out'}</button></SignOutButton>
           </div>
+          </details>
           <nav className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4" aria-label={pt?'O meu espaço':'My space'}>
             <Link className="rounded-lg border border-[#ded8c5] p-3 text-sm font-semibold hover:border-[#b18d32]" href={pt?'/pt/conta':'/en/account'}>{pt?'O meu perfil':'My profile'}</Link>
             <Link className="rounded-lg border border-[#ded8c5] p-3 text-sm font-semibold hover:border-[#b18d32]" href={'/findme?'+followingQuery.toString()}>{pt?'Negócios que sigo':'Businesses I follow'}</Link>
