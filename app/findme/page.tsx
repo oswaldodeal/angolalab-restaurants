@@ -1,7 +1,8 @@
 import DirectoryFollowButton from '@/components/DirectoryFollowButton';
 import {getProfessionalProfile} from '@/lib/professional-profile';
 import {getFppVisitorSettings} from '@/lib/fpp-visitor-storage';
-import {SignOutButton} from '@clerk/nextjs';
+import {ClerkProvider, SignOutButton} from '@clerk/nextjs';
+import {enGB, ptPT} from '@clerk/localizations';
 import {auth, currentUser} from '@clerk/nextjs/server';
 import {accountsConfigured} from '@/lib/account-auth';
 import {relationshipContext} from '@/lib/community-relationships';
@@ -232,7 +233,7 @@ export default async function FindMe({ searchParams }: PageProps<'/findme'>) {
           <div className="mt-3 grid max-w-sm gap-1 rounded-lg border border-[#ded8c5] bg-[#fffdf8] p-2">
             <Link href={pt?'/pt/conta':'/en/account'} className="rounded-md px-3 py-2 text-sm font-semibold hover:bg-[#f2eee3]">{pt?'O meu perfil':'My profile'}</Link>
             <Link href={pt?'/pt/conta':'/en/account'} className="rounded-md px-3 py-2 text-sm font-semibold hover:bg-[#f2eee3]">{pt?'Gerir a minha conta':'Manage my account'}</Link>
-            <SignOutButton redirectUrl={'/findme?lang='+language}><button type="button" className="flex items-center gap-2 rounded-md border-t border-[#ded8c5] px-3 py-2 text-left text-sm font-semibold text-[#9b3030] hover:bg-[#fff0ed]"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="size-5"><path d="M10 17l5-5-5-5M15 12H3M14 3h6a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1h-6"/></svg>{pt?'Terminar sessão':'Sign out'}</button></SignOutButton>
+            <ClerkProvider localization={pt ? ptPT : enGB}><SignOutButton redirectUrl={'/findme?lang='+language}><button type="button" className="flex items-center gap-2 rounded-md border-t border-[#ded8c5] px-3 py-2 text-left text-sm font-semibold text-[#9b3030] hover:bg-[#fff0ed]"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="size-5"><path d="M10 17l5-5-5-5M15 12H3M14 3h6a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1h-6"/></svg>{pt?'Terminar sessão':'Sign out'}</button></SignOutButton></ClerkProvider>
           </div>
           </details>
           <nav className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4" aria-label={pt?'O meu espaço':'My space'}>
