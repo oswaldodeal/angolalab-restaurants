@@ -30,7 +30,6 @@ export default function AeisStream({language,slug}:{language:'en'|'pt';slug:stri
  <p className="mt-5 text-xs font-bold uppercase tracking-widest text-[#f2c94c]">AngolaLab · AEIS</p>
  <h1 className="mt-3 text-3xl font-bold text-white sm:text-5xl">{title}</h1>
  <p className="mt-4 max-w-3xl leading-7 text-slate-300">{description}</p>
- <Link href={'/'+(pt?'en':'pt')+'/aeis/'+slug} className="mt-5 inline-block rounded-lg border border-[#d4af37] px-4 py-2 text-[#f2c94c]">{pt?'English':'Português'}</Link>
  </div></section>
  <section className="bg-[#f3f2ef] py-10 text-[#252525]"><div className="page-rail">
  <h2 className="text-xl font-bold">{pt?'Temas de investigação':'Research topics'}</h2>
