@@ -24,7 +24,6 @@ export default function AeisFoundation({ language }: { language: 'en' | 'pt' }) 
  <h1 className="mt-4 text-3xl font-bold text-white sm:text-5xl">{pt ? 'AngolaLab Inteligência Económica' : 'AngolaLab Economic Intelligence'}</h1>
  <h2 className="mt-5 text-xl font-semibold text-[#f2c94c]">{pt ? 'Compreender antes de decidir.' : 'Understand before you decide.'}</h2>
  <p className="mt-4 max-w-3xl leading-7 text-slate-300">{pt ? 'Investigamos sistemas económicos, empresariais e tecnológicos para tornar o conhecimento acessível. Partilhamos conhecimento, explicamos os sistemas e cada pessoa toma as suas próprias decisões.' : 'We research economic, business and technology systems to make knowledge accessible. We share knowledge, explain systems and leave decisions to each individual.'}</p>
- <Link href={pt ? '/en/aeis' : '/pt/aeis'} className="mt-6 inline-block rounded-lg border border-[#d4af37] px-4 py-2 text-[#f2c94c]">{pt ? 'English' : 'Português'}</Link>
  </div></section>
  <section className="bg-[#f3f2ef] py-12 text-[#252525]"><div className="page-rail">
  <h2 id="research-streams" className="scroll-mt-24 text-2xl font-bold sm:text-3xl">{pt ? 'Áreas de investigação' : 'Research streams'}</h2>
