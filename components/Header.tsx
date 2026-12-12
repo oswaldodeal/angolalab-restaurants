@@ -34,6 +34,8 @@ function HeaderNavigation({ path, lang, findMeQuery }: { path: string; lang: 'pt
       params.set('lang', target);
       return `/findme?${params}`;
     }
+    // Keep the current AEIS research stream when switching language.
+    if (/^\/(en|pt)\/aeis(?:\/[^/]+)?\/?$/.test(path)) return path.replace(/^\/(en|pt)(?=\/)/, `/${target}`);
     // Keep Travelling and its registration page in the selected language.
     if (path === '/pt/viagens' || path === '/en/travelling') return target === 'pt' ? '/pt/viagens' : '/en/travelling';
     if (path === '/pt/viagens/registar' || path === '/en/travelling/register') return target === 'pt' ? '/pt/viagens/registar' : '/en/travelling/register';
