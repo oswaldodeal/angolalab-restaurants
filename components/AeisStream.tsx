@@ -26,7 +26,6 @@ export default function AeisStream({language,slug}:{language:'en'|'pt';slug:stri
  const topics=pt ? [['Moedas','Taxas de juro','Economia'],['Contas bancárias','Crédito','Cartões','Investimento'],['Fornecedores','Comércio grossista','Transporte'],['Alojamento','Viagens','Serviços locais'],['Empresas','Oportunidades','Parcerias'],['Inteligência artificial','Sistemas digitais','Educação tecnológica']] : [['Currencies','Interest rates','Economy'],['Bank accounts','Credit','Cards','Investment'],['Suppliers','Wholesale','Transport'],['Accommodation','Travel','Local services'],['Businesses','Opportunities','Partnerships'],['Artificial intelligence','Digital systems','Technology education']];
  return <>
  <section className="lab-dark-section py-10 sm:py-14"><div className="page-rail">
- <Link href={'/'+language+'/aeis'} className="text-sm font-semibold text-[#f2c94c]">← {pt?'Áreas de investigação':'Research streams'}</Link>
  <p className="mt-5 text-xs font-bold uppercase tracking-widest text-[#f2c94c]">AngolaLab · AEIS</p>
  <h1 className="mt-3 text-3xl font-bold text-white sm:text-5xl">{title}</h1>
  <p className="mt-4 max-w-3xl leading-7 text-slate-300">{description}</p>
