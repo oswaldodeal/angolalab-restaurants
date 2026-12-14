@@ -1,6 +1,6 @@
 'use server';
 import { staffAuthorized } from '@/lib/staff-auth';
-import { streams,saveDraft,decide,recordContact } from '@/lib/aeis-research';
+import { streams,saveDraft,decide,recordContact,detailFields,saveDetail } from '@/lib/aeis-research';
 import { researchTopics } from '@/lib/aeis-topics';
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
@@ -9,3 +9,5 @@ export async function save(form:FormData){if(!await staffAuthorized())redirect('
 export async function review(form:FormData){if(!await staffAuthorized())redirect('/staff/review/login');const id=String(form.get('id')??''),d=form.get('decision');let ok=false;if(/^[a-f0-9-]{36}$/.test(id)&&(d==='withdraw'||(d==='publish'&&form.get('checked')==='yes'))){try{ok=await decide(id,d==='publish');}catch{}}if(ok){for(const l of ['en','pt'])for(const s of streams)revalidatePath('/'+l+'/aeis/'+s);}redirect(path+'?result='+(ok?'saved':'failed'));}
 
 export async function contact(form:FormData){if(!await staffAuthorized())redirect('/staff/review/login');const id=String(form.get('id')??''),institution=String(form.get('institution')??''),status=String(form.get('status')??''),note=String(form.get('note')??'').trim();let ok=false;if(/^[a-f0-9-]{36}$/.test(id)&&institution.length<=2000&&note.length<=10000){try{ok=await recordContact(id,institution,status,note);}catch{}}if(ok)for(const l of ['en','pt'])for(const s of streams)revalidatePath('/'+l+'/aeis/'+s);redirect(path+'?result='+(ok?'saved':'failed'));}
+
+export async function detail(form:FormData){if(!await staffAuthorized())redirect('/staff/review/login');const id=String(form.get('id')??'');const values=Object.fromEntries(detailFields.flatMap(([key])=>['en','pt'].map(l=>[key+'_'+l,String(form.get(key+'_'+l)??'').trim()])));let ok=false;if(/^[a-f0-9-]{36}$/.test(id)&&form.get('checked')==='yes'&&Object.values(values).every(v=>v.length>0&&v.length<=20000)){try{ok=await saveDetail(id,values);}catch{}}if(ok)for(const l of ['en','pt'])revalidatePath('/'+l+'/aeis/investors');redirect(path+'?result='+(ok?'saved':'failed'));}
