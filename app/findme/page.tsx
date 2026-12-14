@@ -1,3 +1,4 @@
+import { publications, streams } from '@/lib/aeis-research';
 import DirectoryFollowButton from '@/components/DirectoryFollowButton';
 import {getProfessionalProfile} from '@/lib/professional-profile';
 import {getFppVisitorSettings} from '@/lib/fpp-visitor-storage';
@@ -22,6 +23,7 @@ import { CITIES, COUNTRIES } from '@/lib/store';
 export const dynamic = 'force-dynamic';
 
 const categories = [
+  { id: 'research', en: 'Research', pt: 'Investigação' },
   { id: 'travel-offers', en: 'Travel offers', pt: 'Ofertas de viagem' },
   { id: 'menus', en: 'Menus', pt: 'Menus' },
   { id: 'agencies', en: 'Travel agencies', pt: 'Agências de viagens' },
@@ -212,6 +214,8 @@ export default async function FindMe({ searchParams }: PageProps<'/findme'>) {
     }
     return result;
   })();
+  const showResearch = selected?.id==='research' || (all && !followingOnly && !city && !interests.length && !postId);
+  const research = showResearch ? await Promise.all(streams.map(s=>publications(s))).then(groups=>groups.flat().filter(p=>p.reference==='AEIS-BI-141226-006')).catch(()=>[]) : [];
   const discovery = all || ['menus','agencies','jobs','restaurants','travel-offers','offers'].includes(selected?.id??'');
   return (
     <main className="min-h-screen bg-[#f3f2ef] text-[#242424]">
@@ -273,6 +277,7 @@ export default async function FindMe({ searchParams }: PageProps<'/findme'>) {
         {signedIn && !followingUnavailable && followed.size>0 && <p className="mt-3 text-sm text-[#555]">{pt?'Os negócios que segue têm prioridade, respeitando os seus interesses.':'Businesses you follow receive priority, respecting your interests.'}</p>}
         {signedIn && !followingUnavailable && followed.size===0 && <p className="mt-3 text-sm text-[#555]">{pt?'Não foram encontrados negócios seguidos pelo seu perfil pessoal.':'No followed businesses were found for your personal profile.'}</p>}
         {followingUnavailable && <p role="status" className="mt-3 text-sm text-[#555]">{pt?'A prioridade dos negócios que segue está temporariamente indisponível.':'Followed business priority is temporarily unavailable.'}</p>}
+        {showResearch && <section id={selected?.id==='research'?'findme-results':undefined} className="mt-6 scroll-mt-28"><h2 className="text-2xl font-semibold">{pt?'Investigação AngolaLab':'AngolaLab research'}</h2><div className="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{research.map(p=><article key={p.id} className="overflow-hidden rounded-xl border border-[#ded8c5] bg-white"><Link href={'/'+language+'/aeis/'+p.stream} className="block"><div className="group/image flex aspect-video flex-col justify-between overflow-hidden bg-[#252a32] p-5 text-white"><p className="text-xs font-bold tracking-widest text-[#e4be58]">ANGOLALAB · AEIS</p><svg viewBox="0 0 120 65" aria-hidden="true" className="mx-auto h-16 w-28 text-[#e4be58] transition-transform group-hover/image:scale-105" fill="none" stroke="currentColor" strokeWidth="2"><path d="M10 22L60 3 110 22ZM15 26H105M22 30V54M47 30V54M73 30V54M98 30V54M15 57H105M10 62H110"/></svg><p className="font-semibold">{pt?'Compreender antes de decidir.':'Understand before you decide.'}</p></div><div className="p-4"><p className="text-xs font-semibold text-[#76570f]">{pt?'Inteligência Bancária · Teste interno':'Banking Intelligence · Internal test'}</p><h3 className="mt-2 font-semibold">{pt?'Como abrir uma conta bancária em Angola?':'How do you open a bank account in Angola?'}</h3><p className="mt-2 text-sm text-[#555]">{pt?'Banco BIC Angola · Verificação pendente':'Banco BIC Angola · Verification pending'}</p><p className="mt-2 text-xs">{p.reference}</p><p className="mt-3 font-semibold text-emerald-800">{pt?'Explorar investigação':'Explore research'} →</p></div></Link></article>)}</div>{!research.length&&<p className="mt-3 text-sm">{pt?'Não há investigação disponível.':'No research available.'}</p>}</section>}
         {discovery && (
           <section id="findme-results" className="mt-6 space-y-6 scroll-mt-28">
             <h2 className="text-2xl font-semibold">{followingOnly?(pt?'Negócios que sigo':'Businesses I follow'):all?(pt?'Descubra no MeAcha':'Discover on FindMe'):selected?.[language]}</h2>
@@ -287,7 +292,7 @@ export default async function FindMe({ searchParams }: PageProps<'/findme'>) {
             {city && <Link href={`/findme?lang=${language}${selected?'&category='+selected.id:''}`} className="font-semibold text-emerald-700 underline">{pt?'Ver em todas as cidades':'Show in all cities'}</Link>}
           </section>
         )}
-        {selected && !discovery && (
+        {selected && !discovery && selected.id!=='research' && (
           <section id="findme-results" className="mt-8 scroll-mt-28 rounded-xl border border-[#ded8c5] bg-white p-5 sm:p-7">
             <h2 className="text-2xl font-semibold">{selected[language]}</h2>
             {wholesale && <p className="mt-3 text-sm text-[#555]">{pt ? 'Possíveis clientes: restaurantes Pro Verificados com interesse em alimentos por grosso. Confirme localização e necessidades diretamente. Não constitui uma encomenda.' : 'Potential customers: Pro Verified restaurants interested in wholesale food. Confirm location and needs directly. This is not an order.'}</p>}
