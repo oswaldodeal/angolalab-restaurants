@@ -69,6 +69,7 @@ export default async function PilotAccountPage({ language, mode, restaurantId, a
           <div className="w-full max-w-4xl self-start rounded-xl border border-[#ded8c5] p-8">
             <h1 className="text-3xl font-semibold">{pt ? 'A sua conta AngolaLab' : 'Your AngolaLab account'}</h1>
             <p className="mt-4">{pt ? 'Sessão iniciada no piloto privado.' : 'You are signed in to the private pilot.'}</p>
+            <Link href={'/'+language+'/aeis/investors'} className="mt-5 block rounded-xl border border-[#ded8c5] p-4 font-semibold text-emerald-800">{pt?'Conta de Investidor':'Investors Account'} →</Link>
             {userId && <RestaurantOrders userId={userId} language={language} restaurantId={restaurantId} />}
             {userId && <AccountProfessionalProfile userId={userId} language={language} />}
             {userId && <OwnerRestaurants userId={userId} language={language} />}
