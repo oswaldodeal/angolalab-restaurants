@@ -51,7 +51,7 @@ export default async function Pio({searchParams}:{searchParams:Promise<{lang?:st
   try {
     await prepare();
     records=sqlRows(await executePrivateSql(`SELECT a.* FROM pio_answers a JOIN fpp_posts p ON p.id=a.post_id WHERE p.status='published' AND (? IS NULL OR a.category=?) ORDER BY a.updated_at DESC LIMIT 100`,[category??null,category??null]));
-    if(staff) candidates=sqlRows(await executePrivateSql(`SELECT p.id,p.title,p.body FROM fpp_posts p WHERE p.status='published' AND NOT EXISTS (SELECT 1 FROM pio_answers a WHERE a.post_id=p.id) ORDER BY p.published_at DESC LIMIT 200`)).filter(p=>{const intent=matchPostIntent(p.title??'',p.body??'');return intent==='offers'||intent==='travel-offers';});
+    candidates=sqlRows(await executePrivateSql(`SELECT p.id,p.title,p.body FROM fpp_posts p WHERE p.status='published' AND NOT EXISTS (SELECT 1 FROM pio_answers a WHERE a.post_id=p.id) ORDER BY p.published_at DESC LIMIT 200`)).filter(p=>{const intent=matchPostIntent(p.title??'',p.body??'');return intent==='offers'||intent==='travel-offers';});
     if(staff&&post) [source]=sqlRows(await executePrivateSql("SELECT p.id,p.title,p.body,a.question,a.answer,a.category FROM fpp_posts p LEFT JOIN pio_answers a ON a.post_id=p.id WHERE p.id=? AND p.status='published'",[post]));
   } catch {failed=true;}
   const sourceIntent=source?matchPostIntent(source.title??'',source.body??''):null;
@@ -60,14 +60,14 @@ export default async function Pio({searchParams}:{searchParams:Promise<{lang?:st
     <h1 className="mt-6 text-2xl font-semibold">{pt?'Perfil Institucional Oficial':'Official Institutional Profile'}</h1>
     <p className="mt-2 text-sm text-gray-600">{pt?'Respostas seleccionadas da comunidade. Perfil de consulta.':'Selected community answers. Read-only profile.'}</p>
     {failed&&<p role="alert">{pt?'Arquivo temporariamente indisponível.':'Archive temporarily unavailable.'}</p>}
-    {staff&&<section className="mt-5 rounded-xl border border-[#ded8c5] p-4">
+    {<section className="mt-5 rounded-xl border border-[#ded8c5] p-4">
       <h2 className="font-semibold">{pt?'Pedidos identificados na comunidade':'Requests identified in the community'}</h2>
-      <p className="mt-1 text-sm text-gray-600">{pt?'Possíveis pedidos de clientes nas últimas 200 publicações não arquivadas. Confirme a intenção antes de responder.':'Potential customer requests among the latest 200 unarchived posts. Confirm intent before responding.'}</p>
+      <p className="mt-1 text-sm text-gray-600">{pt?'Pedidos identificados nas últimas 200 publicações não arquivadas da comunidade.':'Potential customer requests among the latest 200 unarchived community posts.'}</p>
       {!failed&&!candidates.length&&<p className="mt-3 text-sm">{pt?'Nenhum pedido identificado.':'No requests identified.'}</p>}
       {candidates.map(p=>{const intent=matchPostIntent(p.title??'',p.body??'');return <article key={p.id} className="mt-3 rounded-lg border p-3">
         <p className="text-xs font-semibold text-[#76570f]">{intent==='offers'?(pt?'Alimentação · Restaurantes':'Food · Restaurants'):(pt?'Viagens':'Travel')}</p>
         <h3 className="mt-1 font-semibold break-words">{p.title}</h3><p className="mt-1 whitespace-pre-wrap break-words text-sm">{p.body}</p>
-        <div className="mt-2 flex flex-wrap gap-3 text-sm"><Link className="underline" href={community+'?post='+p.id}>{pt?'Ver publicação':'View post'}</Link><Link className="underline" href={'/findme?lang='+lang+'&category='+intent+'&post='+p.id+'#findme-results'}>{pt?'Possíveis correspondências':'Potential matches'}</Link><Link className="font-semibold text-[#76570f] underline" href={'/pio?lang='+lang+'&post='+p.id}>{pt?'Analisar e responder':'Review and answer'}</Link></div>
+        <div className="mt-2 flex flex-wrap gap-3 text-sm"><Link className="underline" href={community+'?post='+p.id}>{pt?'Ver publicação':'View post'}</Link><Link className="underline" href={'/findme?lang='+lang+'&category='+intent+'&post='+p.id+'#findme-results'}>{pt?'Possíveis correspondências':'Potential matches'}</Link>{staff&&<Link className="font-semibold text-[#76570f] underline" href={'/pio?lang='+lang+'&post='+p.id}>{pt?'Analisar e responder':'Review and answer'}</Link>}</div>
       </article>})}
     </section>}
     {staff&&source&&<form action={save} className="mt-5 grid gap-3 rounded-xl border p-4">
