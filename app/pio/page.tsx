@@ -51,7 +51,7 @@ export default async function Pio({searchParams}:{searchParams:Promise<{lang?:st
     records=sqlRows(await executePrivateSql(`SELECT a.* FROM pio_answers a JOIN fpp_posts p ON p.id=a.post_id WHERE p.status='published' AND (? IS NULL OR a.category=?) ORDER BY a.updated_at DESC LIMIT 100`,[category??null,category??null]));
     if(staff&&post) [source]=sqlRows(await executePrivateSql("SELECT p.id,p.title,p.body,a.question,a.answer,a.category FROM fpp_posts p LEFT JOIN pio_answers a ON a.post_id=p.id WHERE p.id=? AND p.status='published'",[post]));
   } catch {failed=true;}
-  return <main className="mx-auto max-w-4xl px-5 py-10 text-[#222]">
+  return <main className="mx-auto min-h-[65vh] max-w-4xl bg-white px-5 py-10 text-[#222] [color-scheme:light]">
     <div className="flex flex-wrap justify-between gap-3"><Link href={community} className="underline">{pt?'Comunidade AngolaLab':'AngolaLab Community'}</Link><Link href={'/pio?lang='+(pt?'en':'pt')}>{pt?'EN':'PT'}</Link></div>
     <h1 className="mt-6 text-2xl font-semibold">{pt?'Perfil Institucional Oficial':'Official Institutional Profile'}</h1>
     <p className="mt-2 text-sm text-gray-600">{pt?'Respostas seleccionadas da comunidade. Perfil de consulta.':'Selected community answers. Read-only profile.'}</p>
@@ -60,14 +60,14 @@ export default async function Pio({searchParams}:{searchParams:Promise<{lang?:st
       <h2 className="font-semibold">{pt?'Registar resposta institucional':'Record institutional answer'}</h2>
       <p className="whitespace-pre-wrap">{source.title}: {source.body}</p>
       <input type="hidden" name="post" value={source.id??''}/>
-      <select name="category" defaultValue={source.category??'business'}>{categories.map(c=><option key={c} value={c}>{labels[c][pt?0:1]}</option>)}</select>
-      <label>{pt?'Pergunta anonimizada (sem dados pessoais)':'Anonymised question (no personal details)'}<textarea required name="question" maxLength={2000} defaultValue={source.question??''} className="block w-full rounded border p-2"/></label>
-      <label>{pt?'Resposta AngolaLab':'AngolaLab answer'}<textarea required name="answer" maxLength={6000} defaultValue={source.answer??''} className="block w-full rounded border p-2"/></label>
+      <select className="rounded border bg-white p-2 text-[#222]" name="category" defaultValue={source.category??'business'}>{categories.map(c=><option key={c} value={c}>{labels[c][pt?0:1]}</option>)}</select>
+      <label>{pt?'Pergunta anonimizada (sem dados pessoais)':'Anonymised question (no personal details)'}<textarea required name="question" maxLength={2000} defaultValue={source.question??''} className="block w-full rounded border bg-white p-2 text-[#222]"/></label>
+      <label>{pt?'Resposta AngolaLab':'AngolaLab answer'}<textarea required name="answer" maxLength={6000} defaultValue={source.answer??''} className="block w-full rounded border bg-white p-2 text-[#222]"/></label>
       <button className="rounded bg-[#252930] p-2 text-white">{pt?'Guardar resposta':'Save answer'}</button>
     </form>}
-    <form method="get" className="mt-6 flex gap-2"><input type="hidden" name="lang" value={lang}/><select name="category" defaultValue={category??''} className="rounded border p-2"><option value="">{pt?'Todas as categorias':'All categories'}</option>{categories.map(c=><option key={c} value={c}>{labels[c][pt?0:1]}</option>)}</select><button className="rounded border px-3">{pt?'Filtrar':'Filter'}</button></form>
+    <form method="get" className="mt-6 flex gap-2"><input type="hidden" name="lang" value={lang}/><select name="category" defaultValue={category??''} className="rounded border bg-white p-2 text-[#222]"><option value="">{pt?'Todas as categorias':'All categories'}</option>{categories.map(c=><option key={c} value={c}>{labels[c][pt?0:1]}</option>)}</select><button className="rounded border px-3">{pt?'Filtrar':'Filter'}</button></form>
     {!failed&&!records.length&&<p className="mt-6">{pt?'Ainda não existem respostas arquivadas.':'No archived answers yet.'}</p>}
-    {records.map(a=><article key={a.post_id} className="mt-5 rounded-2xl border border-[#ded8c5] p-5">
+    {records.map(a=><article key={a.post_id} className="mt-5 rounded-2xl border border-[#ded8c5] bg-white p-5">
       <header className="flex items-center gap-3 border-b pb-4"><span className="grid h-12 w-12 place-items-center rounded-full bg-[#252930] font-bold text-[#D4AF37]">AL</span><div><strong>AngolaLab <span className="text-[#987521]">✓</span></strong><p className="text-sm text-gray-600">{pt?'Perfil Institucional Oficial':'Official Institutional Profile'}</p></div></header>
       <p className="mt-3 text-xs text-gray-600">{labels[a.category as keyof typeof labels]?.[pt?0:1]}</p>
       <div className="ml-auto mt-3 max-w-[88%] whitespace-pre-wrap break-words rounded-2xl bg-gray-100 p-4">{a.question}</div>
