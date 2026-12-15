@@ -152,7 +152,7 @@ export default function RestaurantDirectory({ language, records, unavailable, ve
                 const isDemo = restaurant.ownerId === 'demo';
                 const coverPhoto = isDemo ? demoRestaurantPhoto(restaurant.id) : restaurant.photos[0];
                 return (
-                  <article key={restaurant.id} className="group overflow-hidden rounded-2xl border border-[#ded8c5] bg-white shadow-sm transition-shadow hover:shadow-lg">
+                  <article key={restaurant.id} className="group overflow-hidden rounded-2xl border border-[#ded8c5] bg-white shadow-sm transition-shadow hover:shadow-lg hover:border-[#b18d32]">
                     <Link
                       href={isPt ? `/pt/restaurantes/${restaurant.id}` : `/en/restaurants/${restaurant.id}`}
                       className="block focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-[#D2AC37]"
