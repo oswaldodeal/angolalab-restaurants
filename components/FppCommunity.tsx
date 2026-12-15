@@ -1,3 +1,4 @@
+import { staffAuthorized } from '@/lib/staff-auth';
 import FollowedTravelAgencies from './FollowedTravelAgencies';
 import ItResearch from './ItResearch';
 import { auth } from '@clerk/nextjs/server';
@@ -15,6 +16,7 @@ import { withRestaurantReferral } from '@/lib/restaurant-referral';
 
 export default async function FppCommunity({ language, restaurantId, postId, postType }: { language: 'en' | 'pt'; restaurantId?: string; postId?: string; postType?: FppPostType }) {
   const pt = language === 'pt';
+  const pioStaff = await staffAuthorized();
   const [posts, user] = accountsConfigured()
     ? await Promise.all([getPublishedFppPosts(postId, postType).catch(() => null), auth()])
     : [null, null];
@@ -57,6 +59,7 @@ export default async function FppCommunity({ language, restaurantId, postId, pos
             {pt ? 'Diretório de pessoas' : 'People directory'}
           </Link>
         </div>
+        <Link href={'/pio?lang='+language} className="mt-4 inline-block rounded-lg border border-[#b18d32] px-4 py-2 font-semibold text-[#76570f]">{pt?'Perfil Institucional Oficial':'Official Institutional Profile'}</Link>
         {!postId&&user?.userId&&<FollowedTravelAgencies userId={user.userId} language={language}/>}
         {!postId && <ItResearch language={language} />}
         {user?.userId && (profile ? participation ? <details className="mt-5 rounded-xl border border-[#ded8c5] border-t-4 border-t-[#b18d32] bg-[#fffdf8] p-5">
@@ -91,6 +94,7 @@ export default async function FppCommunity({ language, restaurantId, postId, pos
             </div>
             <p className="mt-3 whitespace-pre-wrap break-words">{post.body}</p>
             {matchPostIntent(post.title, post.body) && <Link href={`/findme?lang=${language}&category=${matchPostIntent(post.title, post.body) === 'travel-offers' ? 'travel-offers' : matchPostIntent(post.title, post.body) === 'offers' ? 'offers' : 'businesses'}&post=${encodeURIComponent(post.id)}#findme-results`} className="mt-3 inline-block rounded-lg border border-[#b18d32] bg-[#fffaf0] px-3 py-2 text-sm font-semibold text-[#76570f]">{pt ? 'MeAcha · Possíveis correspondências' : 'FindMe · Potential matches'}</Link>}
+            {pioStaff && <Link href={'/pio?lang='+language+'&post='+post.id} className="mt-3 block text-sm font-semibold text-[#76570f] underline">{pt?'Responder e arquivar no PIO':'Answer and archive in PIO'}</Link>}
             <FppPostComments language={language} postId={post.id} comments={commentsByPost.get(post.id)}
               commentsUnavailable={comments === null} account={account} signedIn={Boolean(user?.userId)}
               canComment={Boolean(profile)} open={postId === post.id || undefined} />
