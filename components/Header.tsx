@@ -42,6 +42,8 @@ function HeaderNavigation({ path, lang, findMeQuery }: { path: string; lang: 'pt
     if (path === '/pt/aluguer-de-viaturas' || path === '/en/car-rental') return target === 'pt' ? '/pt/aluguer-de-viaturas' : '/en/car-rental';
     if (path === '/pt/comercio-grossista' || path === '/en/wholesale') return target === 'pt' ? '/pt/comercio-grossista' : '/en/wholesale';
     if (path === '/pt/universidades' || path === '/en/universities') return target === 'pt' ? '/pt/universidades' : '/en/universities';
+    if (path === '/pt/bancos' || path === '/en/banks') return target === 'pt' ? '/pt/bancos' : '/en/banks';
+    if (path === '/pt/concessionarios-automoveis' || path === '/en/car-dealers') return target === 'pt' ? '/pt/concessionarios-automoveis' : '/en/car-dealers';
     // Keep Travelling and its registration page in the selected language.
     if (path === '/pt/viagens' || path === '/en/travelling') return target === 'pt' ? '/pt/viagens' : '/en/travelling';
     if (path === '/pt/viagens/registar' || path === '/en/travelling/register') return target === 'pt' ? '/pt/viagens/registar' : '/en/travelling/register';
@@ -116,7 +118,9 @@ function HeaderNavigation({ path, lang, findMeQuery }: { path: string; lang: 'pt
   const isCarRentalDirectory = path === '/pt/aluguer-de-viaturas' || path === '/en/car-rental';
   const isWholesaleDirectory = path === '/pt/comercio-grossista' || path === '/en/wholesale';
   const isUniversityDirectory = path === '/pt/universidades' || path === '/en/universities';
-  const headerWidth = isHome || isRestaurantDirectory || isRestaurantProfile || isAccommodationDirectory || isPropertyDirectory || isCarRentalDirectory || isWholesaleDirectory || isUniversityDirectory || logoReturnsToTravel
+  const isBankDirectory = path === '/pt/bancos' || path === '/en/banks';
+  const isCarDealerDirectory = path === '/pt/concessionarios-automoveis' || path === '/en/car-dealers';
+  const headerWidth = isHome || isRestaurantDirectory || isRestaurantProfile || isAccommodationDirectory || isPropertyDirectory || isCarRentalDirectory || isWholesaleDirectory || isUniversityDirectory || isBankDirectory || isCarDealerDirectory || logoReturnsToTravel
     ? 'page-rail' : 'w-full max-w-7xl px-4 sm:px-6 lg:pl-8 lg:pr-12';
 
   const languageOptionClass = (target: 'pt' | 'en') =>
