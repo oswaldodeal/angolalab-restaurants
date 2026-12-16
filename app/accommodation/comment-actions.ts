@@ -4,7 +4,7 @@ import { auth } from '@clerk/nextjs/server';
 import { revalidatePath } from 'next/cache';
 import { accountsConfigured } from '@/lib/account-auth';
 import { prepareAccommodationComments } from '@/lib/accommodation-comments';
-import { executePrivateSql } from '@/lib/turso';
+import { executePrivateSql, sqlRows } from '@/lib/turso';
 import { verifiedContactKeys, pilotContactBlocked } from '@/lib/pilot-access-blocks';
 
 const validId=(id:string)=>/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(id);
@@ -21,14 +21,23 @@ export async function submitAccommodationComment(_previous:string|null,form:Form
     const keys=await verifiedContactKeys(userId);if(!JSON.parse(keys).length)return 'unauthorised';
     await prepareAccommodationComments();
     const now=new Date(), cutoff=new Date(now.getTime()-86400000).toISOString();
-    const write=await executePrivateSql(`INSERT INTO accommodation_comments (id,accommodation_id,user_id,public_name,body,status,created_at)
-      SELECT ?,a.id,u.user_id,u.public_name,?,'pending',? FROM accommodation_submissions a
+    const write=await executePrivateSql(`INSERT INTO accommodation_comments (id,accommodation_id,user_id,public_name,body,status,created_at,version)
+      SELECT ?,a.id,u.user_id,u.public_name,?,'pending',?,? FROM accommodation_submissions a
       JOIN restaurant_commenters u ON u.user_id=? AND u.active=1
       WHERE a.id=? AND a.status='basic' AND a.owner_id<>u.user_id
       AND NOT EXISTS(SELECT 1 FROM accommodation_comments c WHERE c.accommodation_id=a.id AND c.user_id=u.user_id AND c.created_at>?)
       AND (SELECT count(*) FROM accommodation_comments c WHERE c.user_id=u.user_id AND c.created_at>?)<5
-      AND NOT (${pilotContactBlocked})`,[randomUUID(),body,now.toISOString(),userId,id,cutoff,cutoff,keys]);
-    if(write.affected_row_count!==1)return 'not-eligible';
+      AND NOT (${pilotContactBlocked})`,[randomUUID(),body,now.toISOString(),randomUUID(),userId,id,cutoff,cutoff,keys]);
+    if(write.affected_row_count!==1){
+      const reason=sqlRows(await executePrivateSql(`SELECT CASE
+        WHEN (${pilotContactBlocked}) THEN 'unauthorised'
+        WHEN NOT EXISTS(SELECT 1 FROM restaurant_commenters WHERE user_id=? AND active=1) THEN 'unauthorised'
+        WHEN NOT EXISTS(SELECT 1 FROM accommodation_submissions WHERE id=? AND status='basic' AND owner_id<>?) THEN 'not-eligible'
+        WHEN EXISTS(SELECT 1 FROM accommodation_comments WHERE accommodation_id=? AND user_id=? AND created_at>?) THEN 'property-limit'
+        WHEN (SELECT COUNT(*) FROM accommodation_comments WHERE user_id=? AND created_at>?)>=5 THEN 'daily-limit'
+        ELSE 'not-eligible' END AS reason`,[keys,userId,id,userId,id,userId,cutoff,userId,cutoff]))[0];
+      return reason?.reason??'not-eligible';
+    }
     refresh(id);return 'saved';
   }catch{return 'unavailable';}
 }
@@ -39,7 +48,31 @@ export async function removeAccommodationComment(form:FormData):Promise<void> {
   try {
     const {userId}=await auth();if(!userId)return;
     await prepareAccommodationComments();
-    await executePrivateSql("UPDATE accommodation_comments SET status='removed',review_note='Removed by author',reviewed_at=CURRENT_TIMESTAMP WHERE id=? AND accommodation_id=? AND user_id=? AND status IN ('pending','approved')",[id,property,userId]);
+    await executePrivateSql("UPDATE accommodation_comments SET status='removed',review_note='Removed by author',reviewed_at=CURRENT_TIMESTAMP,version=? WHERE id=? AND accommodation_id=? AND user_id=? AND status IN ('pending','approved')",[randomUUID(),id,property,userId]);
     refresh(property);
   }catch{}
+}
+
+export async function editAccommodationComment(_previous:string|null,form:FormData):Promise<string> {
+  if(!accountsConfigured())return 'unavailable';
+  const property=String(form.get('accommodationId')??''),id=String(form.get('commentId')??''),body=String(form.get('body')??'').trim();
+  const expected=String(form.get('expected')??''),version=form.get('version');
+  if(!validId(id)||!validId(property)||!['pending','approved','removed'].includes(expected)||
+    typeof version!=='string'||(version!==''&&!validId(version))||body.length<20||body.length>1000||form.get('consent')!=='on')return 'invalid';
+  try{
+    const {userId}=await auth();if(!userId)return 'signed-out';
+    const keys=await verifiedContactKeys(userId);if(!JSON.parse(keys).length)return 'unauthorised';
+    await prepareAccommodationComments();
+    const write=await executePrivateSql(`UPDATE accommodation_comments AS c SET body=?,status='pending',edited_at=?,version=?,review_note=NULL,reviewed_at=NULL
+      WHERE c.id=? AND c.accommodation_id=? AND c.user_id=? AND c.status=? AND c.status IN ('pending','approved','removed') AND c.version=?
+      AND (c.status='removed' OR c.body<>?)
+      AND EXISTS(SELECT 1 FROM restaurant_commenters u WHERE u.user_id=c.user_id AND u.active=1)
+      AND EXISTS(SELECT 1 FROM accommodation_submissions a WHERE a.id=c.accommodation_id AND a.status='basic' AND a.owner_id<>c.user_id)
+      AND (c.status<>'removed' OR (c.review_note='Removed by author' AND NOT EXISTS(
+        SELECT 1 FROM accommodation_comments newer WHERE newer.accommodation_id=c.accommodation_id AND newer.user_id=c.user_id
+          AND (newer.created_at>c.created_at OR (newer.created_at=c.created_at AND newer.id>c.id)))))
+      AND NOT (${pilotContactBlocked})`,[body,new Date().toISOString(),randomUUID(),id,property,userId,expected,version,body,keys]);
+    if(write.affected_row_count!==1)return 'edit-stale';
+    refresh(property);return 'saved';
+  }catch{return 'unavailable';}
 }
