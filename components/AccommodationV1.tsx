@@ -3,15 +3,9 @@
 import { useMemo, useState } from 'react';
 import { CITIES, COUNTRIES } from '@/lib/store';
 
+import { accommodationTypes as categories } from '@/lib/accommodation-types';
+
 type Language = 'pt' | 'en';
-const categories = [
-  { id: 'hotel', pt: 'Hotel', en: 'Hotel' },
-  { id: 'guest-house', pt: 'Pensão / Casa de hóspedes', en: 'Guest house' },
-  { id: 'bb', pt: 'Bed & Breakfast', en: 'Bed & Breakfast' },
-  { id: 'resort', pt: 'Resort', en: 'Resort' },
-  { id: 'hostel', pt: 'Hostel', en: 'Hostel' },
-  { id: 'serviced-apartment', pt: 'Apartamento turístico', en: 'Serviced apartment' },
-] as const;
 
 const selectClass = 'w-full rounded-lg border border-[#d9d5c9] bg-white px-4 py-3 text-[#222222] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b38b23]';
 
@@ -67,21 +61,21 @@ export default function AccommodationV1({ language }: { language: Language }) {
             </label>
           </div>
           <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-t border-[#ece8dc] pt-5">
-            <p className="text-sm text-[#555555]">{pt ? 'Directório em preparação' : 'Directory in development'}</p>
-            <a href="#accommodation-registration" className="inline-flex rounded-lg border border-[#b18a23] bg-[#fffaf0] px-5 py-3 text-sm font-semibold text-[#75570d] hover:bg-[#f9edcb]">+ {pt ? 'Registar alojamento' : 'Register accommodation'}</a>
+            <p className="text-sm text-[#555555]">{pt ? 'Registo de alojamentos disponível' : 'Accommodation registration available'}</p>
+            <a href={pt ? "/pt/alojamentos/registar" : "/en/accommodation/register"} className="inline-flex rounded-lg border border-[#b18a23] bg-[#fffaf0] px-5 py-3 text-sm font-semibold text-[#75570d] hover:bg-[#f9edcb]">+ {pt ? 'Registar alojamento' : 'Register accommodation'}</a>
           </div>
         </section>
         <section aria-label={pt ? 'Resultados de alojamentos' : 'Accommodation results'}>
           <h2 className="mb-6 text-xl font-semibold text-[#987515]">{pt ? '02 · Perfis de alojamentos' : '02 · Accommodation profiles'}</h2>
           <div className="rounded-xl border border-[#ded8c5] bg-[#fffaf0] p-8 text-center">
             <p className="mb-2 font-semibold">{pt ? 'Ainda não existem perfis de alojamentos publicados.' : 'There are no published accommodation profiles yet.'}</p>
-            <p className="text-sm text-[#555555]">{pt ? 'A pesquisa estará disponível quando o directório estiver ligado à base de dados.' : 'Search will be available once the directory is connected to the database.'}</p>
+            <p className="text-sm text-[#555555]">{pt ? 'Os registos são privados até à análise da equipa AngolaLab.' : 'Registrations are private until reviewed by AngolaLab staff.'}</p>
             <button type="button" onClick={() => { setCountry(''); setCity(''); setCategory(''); }} className="mt-5 rounded-lg border border-[#b18a23] bg-white px-5 py-2.5 text-sm font-medium text-[#75570d] hover:bg-[#fff6df]">{pt ? 'Limpar filtros' : 'Clear filters'}</button>
           </div>
         </section>
         <section id="accommodation-registration" className="mt-10 scroll-mt-24 rounded-2xl border border-[#ded8c5] bg-white p-5 sm:p-7">
           <h2 className="text-lg font-semibold text-[#987515]">{pt ? 'Registar alojamento' : 'Register accommodation'}</h2>
-          <p className="mt-3 text-sm leading-relaxed text-[#555555]">{pt ? 'O registo de alojamentos está em preparação. Ainda não é possível publicar um perfil.' : 'Accommodation registration is in development. Publishing a profile is not yet available.'}</p>
+          <p className="mt-3 text-sm leading-relaxed text-[#555555]">{pt ? 'Registe o seu alojamento com a sua conta AngolaLab. A publicação de perfis será activada numa próxima etapa.' : 'Register your property with your AngolaLab account. Profile publication will be enabled in a later stage.'}</p>
         </section>
       </section>
     </div>

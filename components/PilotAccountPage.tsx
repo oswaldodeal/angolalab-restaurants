@@ -21,11 +21,12 @@ type Props = {
   restaurantId?: string;
   agencyId?: string;
   travelRegistration?: boolean;
+  accommodationRegistration?: boolean;
   findmeReturn?: string | string[];
   mode: 'sign-in' | 'sign-up' | 'account';
 };
 
-export default async function PilotAccountPage({ language, mode, restaurantId, agencyId, travelRegistration, findmeReturn }: Props) {
+export default async function PilotAccountPage({ language, mode, restaurantId, agencyId, travelRegistration, accommodationRegistration, findmeReturn }: Props) {
   if (!accountsConfigured()) return <AccountUnavailable language={language} />;
 
   const pt = language === 'pt';
@@ -36,10 +37,11 @@ export default async function PilotAccountPage({ language, mode, restaurantId, a
   for (const key of ['city','category','interest']) for (const value of safeQuery.getAll(key)) if (/^[a-zA-Z0-9_-]{1,80}$/.test(value)) clean.append(key,value);
   const returnPath = raw ? '/findme?'+clean.toString() : undefined;
   const withReturn = (url:string) => returnPath ? url+(url.includes('?')?'&':'?')+'findmeReturn='+encodeURIComponent(clean.toString()) : url;
-  const signInUrl = withReturn(addAgency(withRestaurantReferral(pt ? '/pt/entrar' : '/en/signin', restaurantId)));
-  const signUpUrl = withReturn(addAgency(withRestaurantReferral(pt ? '/pt/registar' : '/en/signup', restaurantId)));
+  const withAccommodation = (url:string) => accommodationRegistration ? url+(url.includes('?')?'&':'?')+'accommodationRegistration=1' : url;
+  const signInUrl = withAccommodation(withReturn(addAgency(withRestaurantReferral(pt ? '/pt/entrar' : '/en/signin', restaurantId))));
+  const signUpUrl = withAccommodation(withReturn(addAgency(withRestaurantReferral(pt ? '/pt/registar' : '/en/signup', restaurantId))));
   const accountUrl = addAgency(withRestaurantReferral(pt ? '/pt/conta' : '/en/account', restaurantId));
-  const destination = travelRegistration ? (pt ? '/pt/viagens/registar' : '/en/travelling/register') : (returnPath ?? accountUrl);
+  const destination = accommodationRegistration ? (pt ? '/pt/alojamentos/registar' : '/en/accommodation/register') : travelRegistration ? (pt ? '/pt/viagens/registar' : '/en/travelling/register') : (returnPath ?? accountUrl);
   const { userId } = await auth();
 
   if (mode === 'account' && !userId) redirect(signInUrl);
@@ -78,6 +80,7 @@ export default async function PilotAccountPage({ language, mode, restaurantId, a
             {userId && <TravelRecruitmentInbox language={language} agencyId={agencyId}/>}
             {userId && <CustomerTravelOrders userId={userId} language={language} />}
             {userId && <OwnerTravelAgencies userId={userId} language={language} />}
+            <Link href={pt?'/pt/alojamentos/registar':'/en/accommodation/register'} className="mt-5 block rounded-xl border border-[#ded8c5] p-4 font-semibold text-emerald-800">{pt?'Os meus alojamentos':'My accommodation'} →</Link>
             {userId && <AccountComments userId={userId} language={language} restaurantId={restaurantId} />}
             {userId && <details className="mt-6 text-sm">
               <summary className="cursor-pointer text-emerald-700">{pt ? 'ID da minha conta' : 'My account ID'}</summary>

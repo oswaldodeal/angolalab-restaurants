@@ -37,6 +37,7 @@ function HeaderNavigation({ path, lang, findMeQuery }: { path: string; lang: 'pt
     }
     // Keep the current AEIS research stream when switching language.
     if (/^\/(en|pt)\/aeis(?:\/[^/]+)?\/?$/.test(path)) return path.replace(/^\/(en|pt)(?=\/)/, `/${target}`);
+    if (path === '/pt/alojamentos/registar' || path === '/en/accommodation/register') return target === 'pt' ? '/pt/alojamentos/registar' : '/en/accommodation/register';
     if (path === '/pt/alojamentos' || path === '/en/accommodation') return target === 'pt' ? '/pt/alojamentos' : '/en/accommodation';
     if (path === '/pt/imoveis' || path === '/en/property') return target === 'pt' ? '/pt/imoveis' : '/en/property';
     if (path === '/pt/aluguer-de-viaturas' || path === '/en/car-rental') return target === 'pt' ? '/pt/aluguer-de-viaturas' : '/en/car-rental';

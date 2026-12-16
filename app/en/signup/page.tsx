@@ -5,7 +5,7 @@ import PilotAccountPage from '@/components/PilotAccountPage';
 export const dynamic = 'force-dynamic';
 export const metadata = { robots: { index: false, follow: false } };
 
-export default async function Page({ searchParams }: { searchParams: Promise<{ restaurant?: string | string[]; agency?: string | string[]; findmeReturn?: string | string[] }> }) {
+export default async function Page({ searchParams }: { searchParams: Promise<{ restaurant?: string | string[]; agency?: string | string[]; findmeReturn?: string | string[]; accommodationRegistration?: string | string[] }> }) {
   const restaurantId = restaurantReferral((await searchParams).restaurant);
-  return <PilotAccountPage findmeReturn={(await searchParams).findmeReturn} agencyId={travelReferral((await searchParams).agency)} restaurantId={restaurantId} language="en" mode="sign-up" />;
+  return <PilotAccountPage accommodationRegistration={(await searchParams).accommodationRegistration === '1'} findmeReturn={(await searchParams).findmeReturn} agencyId={travelReferral((await searchParams).agency)} restaurantId={restaurantId} language="en" mode="sign-up" />;
 }
