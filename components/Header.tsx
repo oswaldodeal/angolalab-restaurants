@@ -41,6 +41,7 @@ function HeaderNavigation({ path, lang, findMeQuery }: { path: string; lang: 'pt
     if (path === '/pt/imoveis' || path === '/en/property') return target === 'pt' ? '/pt/imoveis' : '/en/property';
     if (path === '/pt/aluguer-de-viaturas' || path === '/en/car-rental') return target === 'pt' ? '/pt/aluguer-de-viaturas' : '/en/car-rental';
     if (path === '/pt/comercio-grossista' || path === '/en/wholesale') return target === 'pt' ? '/pt/comercio-grossista' : '/en/wholesale';
+    if (path === '/pt/universidades' || path === '/en/universities') return target === 'pt' ? '/pt/universidades' : '/en/universities';
     // Keep Travelling and its registration page in the selected language.
     if (path === '/pt/viagens' || path === '/en/travelling') return target === 'pt' ? '/pt/viagens' : '/en/travelling';
     if (path === '/pt/viagens/registar' || path === '/en/travelling/register') return target === 'pt' ? '/pt/viagens/registar' : '/en/travelling/register';
@@ -114,7 +115,8 @@ function HeaderNavigation({ path, lang, findMeQuery }: { path: string; lang: 'pt
   const isPropertyDirectory = path === '/pt/imoveis' || path === '/en/property';
   const isCarRentalDirectory = path === '/pt/aluguer-de-viaturas' || path === '/en/car-rental';
   const isWholesaleDirectory = path === '/pt/comercio-grossista' || path === '/en/wholesale';
-  const headerWidth = isHome || isRestaurantDirectory || isRestaurantProfile || isAccommodationDirectory || isPropertyDirectory || isCarRentalDirectory || isWholesaleDirectory || logoReturnsToTravel
+  const isUniversityDirectory = path === '/pt/universidades' || path === '/en/universities';
+  const headerWidth = isHome || isRestaurantDirectory || isRestaurantProfile || isAccommodationDirectory || isPropertyDirectory || isCarRentalDirectory || isWholesaleDirectory || isUniversityDirectory || logoReturnsToTravel
     ? 'page-rail' : 'w-full max-w-7xl px-4 sm:px-6 lg:pl-8 lg:pr-12';
 
   const languageOptionClass = (target: 'pt' | 'en') =>
