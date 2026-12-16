@@ -14,20 +14,34 @@ export default function AccommodationRegistration({language, rows, loadFailed}: 
   const [result, action, pending] = useActionState(submitAccommodation, null);
   const [country, setCountry] = useState('');
   const [city, setCity] = useState('');
+  const [type, setType] = useState('');
+  const [details, setDetails] = useState<Record<string,string>>({});
+  const [consent, setConsent] = useState(false);
+  const phoneExample = country === 'AO' ? '+244 …' : country === 'PT' ? '+351 …' : country === 'GB' ? '+44 …' : '+';
   const fields = [
     ['accommodationName','Nome do alojamento','Accommodation name','text'],
     ['ownerName','Nome do responsável','Owner / manager name','text'],
     ['address','Morada','Address','text'],
-    ['phone','Telefone (com indicativo internacional)','Phone (with country code)','tel'],
+    ['phone','Telefone do alojamento','Accommodation phone','tel'],
     ['email','Email do alojamento','Accommodation email','email'],
   ];
   const field = ([name, labelPt, labelEn, type]: string[]) => (
     <label key={name} className="block text-sm font-medium">{pt ? labelPt : labelEn}
-      <input required name={name} type={type} maxLength={250} className={inputClass} placeholder={name==='phone'?'+244 …':undefined}/>
+      <input required name={name} type={type} maxLength={250} className={inputClass} value={details[name]??''} onChange={event=>setDetails(previous=>({...previous,[name]:event.target.value}))} aria-invalid={result==='invalid-'+name} placeholder={name==='phone'?phoneExample:undefined}/>
+      {name==='phone'&&<span className="mt-1 block text-xs font-normal text-[#555]">{pt?'Número local ou internacional (com +).':'Local or international number (with +).'}</span>}
     </label>
   );
   const messages: Record<string,string> = {
     saved: pt ? 'Registo guardado. Aguarda análise da equipa AngolaLab.' : 'Registration saved. Awaiting AngolaLab staff review.',
+    'invalid-accommodationName': pt ? 'Introduza o nome do alojamento.' : 'Enter the accommodation name.',
+    'invalid-accommodationType': pt ? 'Seleccione o tipo de alojamento.' : 'Select the accommodation type.',
+    'invalid-ownerName': pt ? 'Introduza o nome do responsável.' : 'Enter the owner or manager name.',
+    'invalid-country': pt ? 'Seleccione o país.' : 'Select the country.',
+    'invalid-city': pt ? 'Seleccione uma cidade válida para o país.' : 'Select a city in the selected country.',
+    'invalid-address': pt ? 'Introduza uma morada válida.' : 'Enter a valid address.',
+    'invalid-phone': pt ? 'Verifique o telefone do alojamento. Use um número local ou internacional com +.' : 'Check the accommodation phone. Use a local or international number with +.',
+    'invalid-email': pt ? 'Introduza um email válido.' : 'Enter a valid email.',
+    'invalid-consent': pt ? 'Confirme a autorização para registar o alojamento.' : 'Confirm your permission to register the property.',
     invalid: pt ? 'Verifique os dados, o indicativo do telefone e o consentimento.' : 'Check your details, phone country code and consent.',
     'sign-in': pt ? 'Entre com uma conta AngolaLab com contacto verificado.' : 'Sign in with an AngolaLab account with a verified contact.',
     'not-eligible': pt ? 'Já existe um registo deste alojamento na sua conta ou a conta não está elegível.' : 'This property is already registered on your account or the account is not eligible.',
@@ -46,15 +60,15 @@ export default function AccommodationRegistration({language, rows, loadFailed}: 
         <legend className="mb-4 text-lg font-semibold text-[#987515]">{pt?'Dados do alojamento':'Accommodation details'}</legend>
         {field(fields[0])}
         <label className="block text-sm font-medium">{pt?'Tipo de alojamento':'Accommodation type'}
-          <select required name="accommodationType" defaultValue="" className={inputClass}><option value="" disabled>{pt?'Seleccionar tipo':'Select type'}</option>{accommodationTypes.map(item=><option key={item.id} value={item.id}>{item[language]}</option>)}</select>
+          <select required name="accommodationType" value={type} onChange={event=>setType(event.target.value)} aria-invalid={result==='invalid-accommodationType'} className={inputClass}><option value="" disabled>{pt?'Seleccionar tipo':'Select type'}</option>{accommodationTypes.map(item=><option key={item.id} value={item.id}>{item[language]}</option>)}</select>
         </label>
         {field(fields[1])}
         <div className="grid gap-4 sm:grid-cols-2">
-          <label className="block text-sm font-medium">{pt?'País':'Country'}<select required name="country" value={country} onChange={e=>{setCountry(e.target.value);setCity('');}} className={inputClass}><option value="">{pt?'Seleccionar país':'Select country'}</option>{COUNTRIES.map(item=><option key={item.id} value={item.id}>{item[language]}</option>)}</select></label>
-          <label className="block text-sm font-medium">{pt?'Cidade':'City'}<select required name="city" value={city} onChange={e=>setCity(e.target.value)} disabled={!country} className={inputClass}><option value="">{pt?'Seleccionar cidade':'Select city'}</option>{CITIES.filter(item=>item.country===country).map(item=><option key={item.id} value={item.id}>{item[language]}</option>)}</select></label>
+          <label className="block text-sm font-medium">{pt?'País':'Country'}<select required name="country" aria-invalid={result==='invalid-country'} value={country} onChange={e=>{setCountry(e.target.value);setCity('');}} className={inputClass}><option value="">{pt?'Seleccionar país':'Select country'}</option>{COUNTRIES.map(item=><option key={item.id} value={item.id}>{item[language]}</option>)}</select></label>
+          <label className="block text-sm font-medium">{pt?'Cidade':'City'}<select required name="city" aria-invalid={result==='invalid-city'} value={city} onChange={e=>setCity(e.target.value)} disabled={!country} className={inputClass}><option value="">{pt?'Seleccionar cidade':'Select city'}</option>{CITIES.filter(item=>item.country===country).map(item=><option key={item.id} value={item.id}>{item[language]}</option>)}</select></label>
         </div>
         {fields.slice(2).map(field)}
-        <label className="flex items-start gap-2 text-sm"><input required name="consent" type="checkbox" className="mt-1"/> {pt?'Confirmo que tenho autorização para registar este alojamento e autorizo a análise privada dos dados pela equipa AngolaLab.':'I confirm I am authorised to register this property and consent to private review by AngolaLab staff.'}</label>
+        <label className="flex items-start gap-2 text-sm"><input required name="consent" type="checkbox" checked={consent} onChange={event=>setConsent(event.target.checked)} className="mt-1"/> {pt?'Confirmo que tenho autorização para registar este alojamento e autorizo a análise privada dos dados pela equipa AngolaLab.':'I confirm I am authorised to register this property and consent to private review by AngolaLab staff.'}</label>
         <button type="submit" className="rounded-lg bg-emerald-800 px-5 py-3 font-semibold text-white hover:bg-emerald-900 disabled:opacity-60">{pending?(pt?'A guardar…':'Saving…'):(pt?'Enviar para análise':'Submit for review')}</button>
       </fieldset>
       {result && <p role="status" className="mt-4 text-sm font-semibold">{messages[result]??messages.unavailable}</p>}
