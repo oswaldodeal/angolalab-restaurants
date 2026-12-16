@@ -15,6 +15,7 @@ export default async function Page({searchParams}:{searchParams:Promise<{result?
   const messages: Record<string,string> = {saved:'Basic accommodation profile published.', invalid:'Confirm identity and permission and enter a review note (20–2000 characters).', stale:'This submission has already changed. Refresh and check its status.', error:'Unable to publish the profile. Please try again.'};
   return <div className="min-h-screen bg-[#f3f2ef] text-[#222]"><section className="page-rail py-12">
     <Link href="/staff/review" className="font-semibold text-emerald-800">← Staff Review</Link>
+    <Link href="/staff/review/accommodation/comments" className="ml-4 font-semibold text-emerald-800 underline">Accommodation comments</Link>
     <h1 className="mt-4 text-3xl font-semibold">Accommodation registrations</h1>
     <p className="mt-3">Private registration queue · {rows.length} latest submissions. Basic publication requires staff approval; verification and Tourism Intelligence are separate.</p>
     {result && <p role="status" className="mt-4 rounded-lg border border-[#ded8c5] bg-white p-4 font-medium">{messages[result]??messages.error}</p>}

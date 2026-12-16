@@ -4,9 +4,10 @@ import { notFound } from 'next/navigation';
 import { publicAccommodation } from '@/lib/accommodations';
 import { accommodationTypes } from '@/lib/accommodation-types';
 import { CITIES, COUNTRIES } from '@/lib/store';
+import AccommodationComments from './AccommodationComments';
 
 export default async function AccommodationProfile({id,language}:{id:string;language:'pt'|'en'}) {
-  const pt = language==='pt', base = pt?'/pt/alojamentos':'/en/accommodation';
+  const pt = language==='pt';
   let row;
   try { row = await publicAccommodation(id); }
   catch { return <div className="page-rail py-12"><p>{pt?'Perfil temporariamente indisponível.':'Profile temporarily unavailable.'}</p></div>; }
@@ -15,8 +16,7 @@ export default async function AccommodationProfile({id,language}:{id:string;lang
   const city = CITIES.find(item=>item.id===row.city)?.[language]??row.city;
   const country = COUNTRIES.find(item=>item.id===row.country)?.[language]??row.country;
   return <div className="min-h-screen bg-[#f3f2ef] text-[#242424]"><article className="page-rail py-10">
-    <Link href={base} className="font-semibold text-emerald-800 hover:underline">{pt?'← Ver alojamentos':'← View accommodation'}</Link>
-    <div className="mt-6 flex flex-wrap items-start justify-between gap-4">
+    <div className="flex flex-wrap items-start justify-between gap-4">
       <div className="min-w-0"><h1 className="break-words text-3xl font-semibold tracking-tight sm:text-4xl">{row.accommodation_name}</h1><p className="mt-2 text-sm text-[#555]">{city}, {country} · {type}</p></div>
       <span className="rounded-full bg-white px-4 py-2 text-sm font-semibold text-[#75570d]">{pt?'Perfil Básico':'Basic profile'}</span>
     </div>
@@ -31,6 +31,7 @@ export default async function AccommodationProfile({id,language}:{id:string;lang
         <section className="rounded-xl border border-[#ded8c5] bg-white p-6"><h2 className="text-xl font-semibold">{pt?'01 · Sobre o alojamento':'01 · About the accommodation'}</h2><p className="mt-3 text-[#555]">{pt?'Descrição ainda não adicionada.':'Description not yet added.'}</p></section>
         <section className="rounded-xl border border-[#ded8c5] bg-white p-6"><h2 className="text-xl font-semibold">{pt?'02 · Quartos e serviços':'02 · Rooms and services'}</h2><p className="mt-3 text-[#555]">{pt?'Informação ainda não disponibilizada.':'Information not yet available.'}</p></section>
         <section className="rounded-xl border border-[#ded8c5] bg-white p-6"><h2 className="text-xl font-semibold">{pt?'03 · Inteligência Turística':'03 · Tourism Intelligence'}</h2><p className="mt-3 font-semibold text-[#92751d]">{pt?'Conheça o alojamento antes de escolher.':'Know your accommodation before you choose.'}</p><p className="mt-3 text-sm text-[#555]">{pt?'Ainda não existem resultados de investigação publicados para este alojamento.':'No research outcomes have been published for this property yet.'}</p></section>
+        <AccommodationComments id={id} language={language}/>
       </div>
       <aside className="self-start rounded-xl border border-[#ded8c5] bg-[#fffdf8] p-6"><h2 className="text-lg font-semibold">{pt?'Informação do perfil':'Profile information'}</h2><dl className="mt-4 space-y-3 text-sm text-[#555]"><div><dt className="font-semibold">{pt?'Tipo':'Type'}</dt><dd>{type}</dd></div><div><dt className="font-semibold">{pt?'Cidade':'City'}</dt><dd>{city}</dd></div><div><dt className="font-semibold">{pt?'País':'Country'}</dt><dd>{country}</dd></div></dl></aside>
     </div>
