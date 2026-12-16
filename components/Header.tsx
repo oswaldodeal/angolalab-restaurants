@@ -37,6 +37,7 @@ function HeaderNavigation({ path, lang, findMeQuery }: { path: string; lang: 'pt
     }
     // Keep the current AEIS research stream when switching language.
     if (/^\/(en|pt)\/aeis(?:\/[^/]+)?\/?$/.test(path)) return path.replace(/^\/(en|pt)(?=\/)/, `/${target}`);
+    if (path === '/pt/alojamentos' || path === '/en/accommodation') return target === 'pt' ? '/pt/alojamentos' : '/en/accommodation';
     // Keep Travelling and its registration page in the selected language.
     if (path === '/pt/viagens' || path === '/en/travelling') return target === 'pt' ? '/pt/viagens' : '/en/travelling';
     if (path === '/pt/viagens/registar' || path === '/en/travelling/register') return target === 'pt' ? '/pt/viagens/registar' : '/en/travelling/register';
@@ -106,7 +107,8 @@ function HeaderNavigation({ path, lang, findMeQuery }: { path: string; lang: 'pt
   const isHome = path === '/pt' || path === '/en';
   const isRestaurantDirectory = path === '/pt/restaurantes' || path === '/en/restaurants';
   const isRestaurantProfile = /^\/(?:en\/restaurants\/(?!submit$)|pt\/restaurantes\/(?!registar$))[^/]+$/.test(path);
-  const headerWidth = isHome || isRestaurantDirectory || isRestaurantProfile || logoReturnsToTravel
+  const isAccommodationDirectory = path === '/pt/alojamentos' || path === '/en/accommodation';
+  const headerWidth = isHome || isRestaurantDirectory || isRestaurantProfile || isAccommodationDirectory || logoReturnsToTravel
     ? 'page-rail' : 'w-full max-w-7xl px-4 sm:px-6 lg:pl-8 lg:pr-12';
 
   const languageOptionClass = (target: 'pt' | 'en') =>
