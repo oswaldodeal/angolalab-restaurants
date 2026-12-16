@@ -52,6 +52,8 @@ function HeaderNavigation({ path, lang, findMeQuery }: { path: string; lang: 'pt
     // Keep Travelling and its registration page in the selected language.
     if (path === '/pt/viagens' || path === '/en/travelling') return target === 'pt' ? '/pt/viagens' : '/en/travelling';
     if (path === '/pt/viagens/registar' || path === '/en/travelling/register') return target === 'pt' ? '/pt/viagens/registar' : '/en/travelling/register';
+    const accommodationOwner = path.match(/^\/(?:pt\/alojamentos|en\/accommodation)\/([a-f0-9-]{36})\/(?:gerir|manage)$/i);
+    if (accommodationOwner) return target==='pt'?'/pt/alojamentos/'+accommodationOwner[1]+'/gerir':'/en/accommodation/'+accommodationOwner[1]+'/manage';
     const accommodationProfile = path.match(/^\/(?:pt\/alojamentos|en\/accommodation)\/([a-f0-9-]{36})$/i);
     if (accommodationProfile) return `/${target}/${target==='pt'?'alojamentos':'accommodation'}/${accommodationProfile[1]}`;
     const travelProfile = path.match(/^\/(?:pt\/viagens|en\/travelling)\/([a-f0-9-]{36})$/i);

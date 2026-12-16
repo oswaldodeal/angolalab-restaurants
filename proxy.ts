@@ -9,5 +9,5 @@ export default function proxy(request: NextRequest, event: NextFetchEvent) {
 }
 
 export const config = {
-  matcher: ['/pt/alojamentos/:id','/en/accommodation/:id','/pt/alojamentos/registar','/en/accommodation/register','/en/aeis/investors','/pt/aeis/investors','/findme','/staff/review/travel/experiences','/staff/review/travel/experiences/audit','/pt/profissionais/diretorio','/en/professionals/directory','/pt/viagens/:id', '/en/travelling/:id','/pt/viagens/registar', '/en/travelling/register', '/en/signin', '/en/signup', '/en/account', '/pt/entrar', '/pt/registar', '/pt/conta', '/en/professionals', '/pt/profissionais', '/en/professionals/profile/:id', '/pt/profissionais/perfil/:id'],
+  matcher: ['/pt/alojamentos/:id/gerir','/en/accommodation/:id/manage','/pt/alojamentos/:id','/en/accommodation/:id','/pt/alojamentos/registar','/en/accommodation/register','/en/aeis/investors','/pt/aeis/investors','/findme','/staff/review/travel/experiences','/staff/review/travel/experiences/audit','/pt/profissionais/diretorio','/en/professionals/directory','/pt/viagens/:id', '/en/travelling/:id','/pt/viagens/registar', '/en/travelling/register', '/en/signin', '/en/signup', '/en/account', '/pt/entrar', '/pt/registar', '/pt/conta', '/en/professionals', '/pt/profissionais', '/en/professionals/profile/:id', '/pt/profissionais/perfil/:id'],
 };
