@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
+import Link from 'next/link';
 import { CITIES, COUNTRIES } from '@/lib/store';
 
 import { accommodationTypes as categories } from '@/lib/accommodation-types';
@@ -9,12 +10,15 @@ type Language = 'pt' | 'en';
 
 const selectClass = 'w-full rounded-lg border border-[#d9d5c9] bg-white px-4 py-3 text-[#222222] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b38b23]';
 
-export default function AccommodationV1({ language }: { language: Language }) {
+export default function AccommodationV1({ language, rows, unavailable }: { language: Language; rows: Record<string,string|null>[]; unavailable: boolean }) {
   const pt = language === 'pt';
   const [country, setCountry] = useState('');
   const [city, setCity] = useState('');
   const [category, setCategory] = useState('');
   const availableCities = useMemo(() => CITIES.filter(item => !country || item.country === country), [country]);
+
+  const visible = rows.filter(row => (!country || row.country===country) && (!city || row.city===city) && (!category || row.accommodation_type===category));
+  const base = pt ? '/pt/alojamentos' : '/en/accommodation';
 
   return (
     <div className="min-h-screen bg-white text-[#222222]">
@@ -61,21 +65,32 @@ export default function AccommodationV1({ language }: { language: Language }) {
             </label>
           </div>
           <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-t border-[#ece8dc] pt-5">
-            <p className="text-sm text-[#555555]">{pt ? 'Registo de alojamentos disponível' : 'Accommodation registration available'}</p>
+            <p className="text-sm text-[#555555]">{unavailable ? (pt?'Directório temporariamente indisponível.':'Directory temporarily unavailable.') : visible.length+' '+(pt?'alojamento(s) encontrado(s)':'accommodation profile(s) found')}</p>
             <a href={pt ? "/pt/alojamentos/registar" : "/en/accommodation/register"} className="inline-flex rounded-lg border border-[#b18a23] bg-[#fffaf0] px-5 py-3 text-sm font-semibold text-[#75570d] hover:bg-[#f9edcb]">+ {pt ? 'Registar alojamento' : 'Register accommodation'}</a>
           </div>
         </section>
         <section aria-label={pt ? 'Resultados de alojamentos' : 'Accommodation results'}>
           <h2 className="mb-6 text-xl font-semibold text-[#987515]">{pt ? '02 · Perfis de alojamentos' : '02 · Accommodation profiles'}</h2>
-          <div className="rounded-xl border border-[#ded8c5] bg-[#fffaf0] p-8 text-center">
-            <p className="mb-2 font-semibold">{pt ? 'Ainda não existem perfis de alojamentos publicados.' : 'There are no published accommodation profiles yet.'}</p>
-            <p className="text-sm text-[#555555]">{pt ? 'Os registos são privados até à análise da equipa AngolaLab.' : 'Registrations are private until reviewed by AngolaLab staff.'}</p>
+          {unavailable ? <p role="status" className="text-sm text-[#555]">{pt?'Não foi possível carregar os alojamentos.':'Unable to load accommodation profiles.'}</p> : visible.length ? <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {visible.map(row=><Link key={row.id} href={base+'/'+row.id} className="group flex h-full flex-col overflow-hidden rounded-2xl border border-[#ded8c5] bg-white shadow-sm transition-colors hover:border-[#D2AC37] focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-[#D2AC37]">
+              <div className="relative flex h-40 items-center justify-center bg-[#f3f2ef] text-sm text-[#555]">
+                <span className="absolute left-3 top-3 rounded-lg bg-[#fff1b8] px-3 py-1 text-xs font-semibold text-[#76570f]">{pt?'Básico · Sem verificação':'Basic · Not verified'}</span>
+                {pt?'Fotografia não adicionada':'No photograph added'}
+              </div>
+              <div className="flex-1 p-5">
+                <h3 className="break-words text-xl font-semibold text-[#222]">{row.accommodation_name}</h3>
+                <p className="mt-2 text-sm text-[#555]">{categories.find(item=>item.id===row.accommodation_type)?.[language]} · {CITIES.find(item=>item.id===row.city)?.[language]??row.city}, {COUNTRIES.find(item=>item.id===row.country)?.[language]??row.country}</p>
+                <p className="mt-4 text-sm font-semibold text-[#92751d] group-hover:underline">{pt?'Ver perfil do alojamento →':'View accommodation profile →'}</p>
+              </div>
+            </Link>)}
+          </div> : <div className="rounded-xl border border-[#ded8c5] bg-[#fffaf0] p-8 text-center">
+            <p className="mb-2 font-semibold">{rows.length?(pt?'Nenhum alojamento corresponde aos filtros.':'No accommodation matches the filters.'):(pt?'Ainda não existem perfis de alojamentos publicados.':'There are no published accommodation profiles yet.')}</p>
             <button type="button" onClick={() => { setCountry(''); setCity(''); setCategory(''); }} className="mt-5 rounded-lg border border-[#b18a23] bg-white px-5 py-2.5 text-sm font-medium text-[#75570d] hover:bg-[#fff6df]">{pt ? 'Limpar filtros' : 'Clear filters'}</button>
-          </div>
+          </div>}
         </section>
         <section id="accommodation-registration" className="mt-10 scroll-mt-24 rounded-2xl border border-[#ded8c5] bg-white p-5 sm:p-7">
           <h2 className="text-lg font-semibold text-[#987515]">{pt ? 'Registar alojamento' : 'Register accommodation'}</h2>
-          <p className="mt-3 text-sm leading-relaxed text-[#555555]">{pt ? 'Registe o seu alojamento com a sua conta AngolaLab. A publicação de perfis será activada numa próxima etapa.' : 'Register your property with your AngolaLab account. Profile publication will be enabled in a later stage.'}</p>
+          <p className="mt-3 text-sm leading-relaxed text-[#555555]">{pt ? 'Registe o seu alojamento com a sua conta AngolaLab. A publicação depende da análise da equipa AngolaLab.' : 'Register your property with your AngolaLab account. Profile publication requires AngolaLab staff review.'}</p>
         </section>
       </section>
     </div>

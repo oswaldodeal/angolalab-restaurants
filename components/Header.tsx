@@ -23,6 +23,8 @@ function HeaderNavigation({ path, lang, findMeQuery }: { path: string; lang: 'pt
   const visitorProfile = /^\/(?:en\/professionals\/profile|pt\/profissionais\/perfil)\/([a-f0-9-]{36})$/.exec(path);
   const isPeopleDirectory = path === '/pt/profissionais/diretorio' || path === '/en/professionals/directory';
   const logoReturnsToAeis = /^\/(en|pt)\/aeis\/[^/]+\/?$/.test(path);
+  const logoReturnsToAccommodation = /^\/(?:pt\/alojamentos|en\/accommodation)\/[a-f0-9-]{36}$/i.test(path);
+  const accommodationPath = lang === 'pt' ? '/pt/alojamentos' : '/en/accommodation';
   const logoReturnsToTravel = /^\/(?:pt\/viagens|en\/travelling)\/[a-f0-9-]{36}$/i.test(path);
   const travelPath = lang === 'pt' ? '/pt/viagens' : '/en/travelling';
   const logoReturnsToCommunity = Boolean(visitorProfile) || isPeopleDirectory;
@@ -50,6 +52,8 @@ function HeaderNavigation({ path, lang, findMeQuery }: { path: string; lang: 'pt
     // Keep Travelling and its registration page in the selected language.
     if (path === '/pt/viagens' || path === '/en/travelling') return target === 'pt' ? '/pt/viagens' : '/en/travelling';
     if (path === '/pt/viagens/registar' || path === '/en/travelling/register') return target === 'pt' ? '/pt/viagens/registar' : '/en/travelling/register';
+    const accommodationProfile = path.match(/^\/(?:pt\/alojamentos|en\/accommodation)\/([a-f0-9-]{36})$/i);
+    if (accommodationProfile) return `/${target}/${target==='pt'?'alojamentos':'accommodation'}/${accommodationProfile[1]}`;
     const travelProfile = path.match(/^\/(?:pt\/viagens|en\/travelling)\/([a-f0-9-]{36})$/i);
     if (travelProfile) return `/${target}/${target==='pt'?'viagens':'travelling'}/${travelProfile[1]}`;
     // Keep the restaurant ID when changing language on a profile.
@@ -125,7 +129,7 @@ function HeaderNavigation({ path, lang, findMeQuery }: { path: string; lang: 'pt
   const isCarDealerDirectory = path === '/pt/concessionarios-automoveis' || path === '/en/car-dealers';
   const isOtherBusinessDirectory = path === '/pt/negocios' || path === '/en/businesses';
   const isHealthBeautyDirectory = path === '/pt/saude-beleza' || path === '/en/health-beauty';
-  const headerWidth = isHome || isRestaurantDirectory || isRestaurantProfile || isAccommodationDirectory || isPropertyDirectory || isCarRentalDirectory || isWholesaleDirectory || isUniversityDirectory || isBankDirectory || isCarDealerDirectory || isOtherBusinessDirectory || isHealthBeautyDirectory || logoReturnsToTravel
+  const headerWidth = isHome || isRestaurantDirectory || isRestaurantProfile || isAccommodationDirectory || isPropertyDirectory || isCarRentalDirectory || isWholesaleDirectory || isUniversityDirectory || isBankDirectory || isCarDealerDirectory || isOtherBusinessDirectory || isHealthBeautyDirectory || logoReturnsToTravel || logoReturnsToAccommodation
     ? 'page-rail' : 'w-full max-w-7xl px-4 sm:px-6 lg:pl-8 lg:pr-12';
 
   const languageOptionClass = (target: 'pt' | 'en') =>
@@ -158,9 +162,9 @@ function HeaderNavigation({ path, lang, findMeQuery }: { path: string; lang: 'pt
 <header className={`sticky top-0 z-50 w-full max-w-full bg-[#22262D] shadow-sm`}>   
       <div className={`mx-auto flex min-w-0 items-center justify-between gap-3 py-3 ${headerWidth}`}>
        <Link
-  href={logoReturnsToAeis ? `/${lang}/aeis#research-streams` : logoReturnsToTravel ? travelPath : logoReturnsToCommunity ? communityPath : `/${lang}`}
+  href={logoReturnsToAeis ? `/${lang}/aeis#research-streams` : logoReturnsToAccommodation ? accommodationPath : logoReturnsToTravel ? travelPath : logoReturnsToCommunity ? communityPath : `/${lang}`}
   className="inline-flex min-w-0 shrink-0 items-center gap-2 rounded-md text-lg font-bold sm:gap-3 sm:text-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F2C94C]"
-  aria-label={logoReturnsToAeis ? (lang === 'pt' ? 'Áreas de investigação' : 'Research streams') : logoReturnsToTravel ? (lang === 'pt' ? 'Viagens AngolaLab' : 'AngolaLab Travelling') : logoReturnsToCommunity
+  aria-label={logoReturnsToAeis ? (lang === 'pt' ? 'Áreas de investigação' : 'Research streams') : logoReturnsToAccommodation ? (lang === 'pt' ? 'Alojamentos AngolaLab' : 'AngolaLab Accommodation') : logoReturnsToTravel ? (lang === 'pt' ? 'Viagens AngolaLab' : 'AngolaLab Travelling') : logoReturnsToCommunity
     ? (lang === 'pt' ? 'Comunidade da AngolaLab' : 'AngolaLab Community')
     : (lang === 'pt' ? 'Página inicial da AngolaLab' : 'AngolaLab home')}
 >
