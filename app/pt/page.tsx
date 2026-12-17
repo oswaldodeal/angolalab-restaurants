@@ -2,6 +2,7 @@ import Link from 'next/link';
 import HomeDigitalCards from '@/components/HomeDigitalCards';
 import HomeTourismCard from '@/components/HomeTourismCard';
 import HomePromotions from '@/components/HomePromotions';
+import HomeUserGuide from '@/components/HomeUserGuide';
 
 export default function EcosystemHomePage() {
  return (<>
@@ -34,6 +35,7 @@ export default function EcosystemHomePage() {
      <Link href="/pt/saude-beleza" className="group flex min-h-28 flex-col justify-between rounded-xl border border-[#c9ae72] bg-white p-5 transition-colors hover:border-[#927018] hover:bg-[#fffcf4]"><span className="text-lg font-bold">Saúde e Beleza</span><span className="mt-3 text-sm font-semibold text-emerald-700">Explorar serviços →</span></Link>
     </div>
     <p className="mt-5 text-sm leading-6 text-[#70695b]">O registo das novas categorias empresariais está em preparação.</p>
+    <HomeUserGuide language="pt" />
    </div>
   </section>
   <a id="business-connection" href="/business-connection/index.html?lang=pt" className="scroll-mt-24 block border-b-4 border-[#e4bd62] bg-[#181817] py-10 text-white focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-[#e4bd62] sm:py-16">
