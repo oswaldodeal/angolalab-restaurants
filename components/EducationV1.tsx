@@ -35,6 +35,9 @@ export default function EducationV1({ language }: { language: Language }) {
                   {item[language]}
                 </button>
               ))}
+              <a href={pt ? '/pt/universidades' : '/en/universities'} className="inline-flex min-h-11 items-center text-left text-[#777777] hover:text-[#6d5210] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#b18a23]">
+                {pt ? 'Universidades' : 'Universities'}
+              </a>
             </div>
           </nav>
         </div>
@@ -82,7 +85,6 @@ export default function EducationV1({ language }: { language: Language }) {
           <p className="mt-3 text-sm leading-relaxed text-[#555555]">{pt ? 'A verificação da identidade institucional pela AngolaLab não substitui o reconhecimento ou a acreditação de instituições e cursos pelas autoridades competentes.' : 'AngolaLab institutional identity verification does not replace recognition or accreditation of institutions and courses by the competent authorities.'}</p>
         </section>
         <nav aria-label={pt ? 'Outros recursos de educação' : 'Other education resources'} className="mt-8 flex flex-wrap gap-5 text-sm font-semibold text-emerald-700">
-          <a href={pt ? '/pt/universidades' : '/en/universities'} className="hover:underline">{pt ? 'Explorar universidades' : 'Explore universities'} →</a>
           <a href="https://angolalab-63iw-git-feature-home-a-f0a44a-oswaldodeal-s-projects.vercel.app/home" className="hover:underline">{pt ? 'Educação AngolaLab' : 'AngolaLab Education'} ↗</a>
         </nav>
       </section>
