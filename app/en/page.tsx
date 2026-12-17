@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import HomeDigitalCards from '@/components/HomeDigitalCards';
 import HomeTourismCard from '@/components/HomeTourismCard';
+import HomePromotions from '@/components/HomePromotions';
 
 export default function EcosystemHomePage() {
  return (<>
@@ -16,6 +17,7 @@ export default function EcosystemHomePage() {
   </section>
   <section id="business-directory" aria-labelledby="aeis-business" className="scroll-mt-24 bg-[#f3f2ef] py-14 text-[#252525] sm:py-16">
    <div className="page-rail">
+    <HomePromotions language="en" />
     <h2 id="aeis-business" className="scroll-mt-24 text-2xl font-bold">Business</h2><p className="mt-2 text-[#555]">Explore business categories and discover local services.</p>
     <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
      <Link href="/en/restaurants" className="group flex min-h-28 flex-col justify-between rounded-xl border border-[#c9ae72] bg-white p-5 transition-colors hover:border-[#927018] hover:bg-[#fffcf4]"><span className="text-lg font-bold">Restaurants</span><span className="mt-3 text-sm font-semibold text-emerald-700">Explore listings →</span></Link>
