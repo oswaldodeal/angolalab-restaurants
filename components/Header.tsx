@@ -44,6 +44,7 @@ function HeaderNavigation({ path, lang, findMeQuery }: { path: string; lang: 'pt
     if (path === '/pt/imoveis' || path === '/en/property') return target === 'pt' ? '/pt/imoveis' : '/en/property';
     if (path === '/pt/aluguer-de-viaturas' || path === '/en/car-rental') return target === 'pt' ? '/pt/aluguer-de-viaturas' : '/en/car-rental';
     if (path === '/pt/comercio-grossista' || path === '/en/wholesale') return target === 'pt' ? '/pt/comercio-grossista' : '/en/wholesale';
+    if (path === '/pt/educacao' || path === '/en/education') return target === 'pt' ? '/pt/educacao' : '/en/education';
     if (path === '/pt/universidades' || path === '/en/universities') return target === 'pt' ? '/pt/universidades' : '/en/universities';
     if (path === '/pt/bancos' || path === '/en/banks') return target === 'pt' ? '/pt/bancos' : '/en/banks';
     if (path === '/pt/concessionarios-automoveis' || path === '/en/car-dealers') return target === 'pt' ? '/pt/concessionarios-automoveis' : '/en/car-dealers';
@@ -126,12 +127,13 @@ function HeaderNavigation({ path, lang, findMeQuery }: { path: string; lang: 'pt
   const isPropertyDirectory = path === '/pt/imoveis' || path === '/en/property';
   const isCarRentalDirectory = path === '/pt/aluguer-de-viaturas' || path === '/en/car-rental';
   const isWholesaleDirectory = path === '/pt/comercio-grossista' || path === '/en/wholesale';
+  const isEducationDirectory = path === '/pt/educacao' || path === '/en/education';
   const isUniversityDirectory = path === '/pt/universidades' || path === '/en/universities';
   const isBankDirectory = path === '/pt/bancos' || path === '/en/banks';
   const isCarDealerDirectory = path === '/pt/concessionarios-automoveis' || path === '/en/car-dealers';
   const isOtherBusinessDirectory = path === '/pt/negocios' || path === '/en/businesses';
   const isHealthBeautyDirectory = path === '/pt/saude-beleza' || path === '/en/health-beauty';
-  const headerWidth = isHome || isRestaurantDirectory || isRestaurantProfile || isAccommodationDirectory || isPropertyDirectory || isCarRentalDirectory || isWholesaleDirectory || isUniversityDirectory || isBankDirectory || isCarDealerDirectory || isOtherBusinessDirectory || isHealthBeautyDirectory || logoReturnsToTravel || logoReturnsToAccommodation
+  const headerWidth = isHome || isRestaurantDirectory || isRestaurantProfile || isAccommodationDirectory || isPropertyDirectory || isCarRentalDirectory || isWholesaleDirectory || isUniversityDirectory || isEducationDirectory || isBankDirectory || isCarDealerDirectory || isOtherBusinessDirectory || isHealthBeautyDirectory || logoReturnsToTravel || logoReturnsToAccommodation
     ? 'page-rail' : 'w-full max-w-7xl px-4 sm:px-6 lg:pl-8 lg:pr-12';
 
   const languageOptionClass = (target: 'pt' | 'en') =>
