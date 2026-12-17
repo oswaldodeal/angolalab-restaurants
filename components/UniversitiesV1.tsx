@@ -33,6 +33,9 @@ export default function UniversitiesV1({ language }: { language: Language }) {
                   {item[language]}
                 </button>
               ))}
+              <a href={pt ? '/pt/educacao' : '/en/education'} className="inline-flex min-h-11 items-center text-left text-[#777777] hover:text-[#6d5210] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#b18a23]">
+                {pt ? 'Educação' : 'Education'}
+              </a>
             </div>
           </nav>
         </div>
