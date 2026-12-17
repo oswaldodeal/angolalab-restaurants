@@ -10,17 +10,13 @@ export default function EcosystemHomePage() {
     <h1 className="max-w-4xl text-3xl font-bold leading-tight text-white sm:text-5xl">Discover businesses. Connect people.</h1>
     <p className="mt-6 hidden max-w-3xl text-lg leading-8 text-slate-300 sm:block">AngolaLab helps businesses become visible, professionals share skills and people build digital projects. Research and education support this mission.</p>
     <div className="mt-6 grid grid-cols-2 gap-2 sm:mt-8 sm:gap-3">
-     <a href="#aeis-business" className="inline-flex min-h-12 items-center justify-center rounded-lg border border-[#d4af37] bg-[#d4af37] px-3 py-3 text-center text-sm font-semibold leading-5 text-[#171717] hover:bg-[#f2c94c] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f2c94c] sm:px-4">Business</a>
+     <a href="#aeis-business" className="inline-flex min-h-12 items-center justify-center rounded-lg border border-[#d4af37] px-3 py-3 text-center text-sm font-semibold leading-5 text-[#f2c94c] hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f2c94c] sm:px-4">Business</a>
      <a href="/en/aeis#research-streams" className="inline-flex min-h-12 items-center justify-center rounded-lg border border-[#d4af37] px-3 py-3 text-center text-sm font-semibold leading-5 text-[#f2c94c] hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f2c94c] sm:px-4">Research</a>
     </div></div>
   </section>
-  <section id="business-directory" aria-labelledby="business-directory-title" className="scroll-mt-24 bg-[#f3f2ef] py-14 text-[#252525] sm:py-16">
+  <section id="business-directory" aria-labelledby="aeis-business" className="scroll-mt-24 bg-[#f3f2ef] py-14 text-[#252525] sm:py-16">
    <div className="page-rail">
-    <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#927018]">AngolaLab · AEIS</p>
-    <h2 id="business-directory-title" className="mt-3 text-3xl font-bold leading-tight sm:text-4xl">AngolaLab Economic Intelligence</h2>
-    <p className="mt-4 max-w-3xl leading-7 text-[#555]">Business generates questions. Research develops understanding. Technology connects people.</p>
-    <div className="mt-6 grid gap-3 sm:grid-cols-2"><a href="#aeis-business" className="rounded-xl border border-[#c9ae72] bg-white p-5 hover:border-[#927018]"><span className="text-xl font-bold">Business</span><p className="mt-2 text-sm text-[#555]">Discover businesses and services.</p></a><a href="/en/aeis#research-streams" className="rounded-xl border border-[#c9ae72] bg-white p-5 hover:border-[#927018]"><span className="text-xl font-bold">Research</span><p className="mt-2 text-sm text-[#555]">Understand economic systems.</p></a></div>
-        <h3 id="aeis-business" className="scroll-mt-24 mt-10 text-2xl font-bold">Business</h3><p className="mt-2 text-[#555]">Explore business categories and discover local services.</p>
+    <h2 id="aeis-business" className="scroll-mt-24 text-2xl font-bold">Business</h2><p className="mt-2 text-[#555]">Explore business categories and discover local services.</p>
     <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
      <Link href="/en/restaurants" className="group flex min-h-28 flex-col justify-between rounded-xl border border-[#c9ae72] bg-white p-5 transition-colors hover:border-[#927018] hover:bg-[#fffcf4]"><span className="text-lg font-bold">Restaurants</span><span className="mt-3 text-sm font-semibold text-emerald-700">Explore listings →</span></Link>
      <Link href="/en/accommodation" className="group flex min-h-28 flex-col justify-between rounded-xl border border-[#c9ae72] bg-white p-5 transition-colors hover:border-[#927018] hover:bg-[#fffcf4]"><span className="text-lg font-bold">Hotels</span><span className="mt-3 text-sm font-semibold text-emerald-700">Explore accommodation →</span></Link>
