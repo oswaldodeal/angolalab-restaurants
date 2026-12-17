@@ -1,5 +1,4 @@
 import FollowedTravelAgencies from './FollowedTravelAgencies';
-import ItResearch from './ItResearch';
 import { auth } from '@clerk/nextjs/server';
 import { getProfessionalProfile } from '@/lib/professional-profile';
 import { getPublishedFppComments } from '@/lib/fpp-comments';
@@ -45,7 +44,7 @@ export default async function FppCommunity({ language, restaurantId, postId, pos
         <h1 className={pt ? 'text-[clamp(1rem,5.5vw,1.875rem)] leading-tight font-semibold sm:text-3xl' : 'text-3xl font-semibold'}>
           {pt ? 'Comunidade da AngolaLab' : 'AngolaLab Community'}
         </h1>
-        <p className="mt-3">{pt ? 'Partilha ideias de negócio, faz perguntas, apresenta os teus projetos e publica avisos.' : 'Share business ideas, ask questions, show what you’re working on and post announcements.'}</p>
+        <p className="mt-3">{pt ? 'Procure produtos a preços acessíveis, partilhe ideias e colabore com profissionais e estudantes com o suporte do MeAcha.' : 'Find affordable products, share ideas and collaborate with professionals and students with support from FindMe.'}</p>
         <div className="mt-5 flex flex-wrap items-center gap-4 border-b border-[#D2AC37] pb-6">
           <Link href={signup} className="rounded-lg bg-[#252a32] px-4 py-2 font-semibold text-white">
             {pt ? 'Criar conta AngolaLab' : 'Create an AngolaLab account'}
@@ -58,7 +57,6 @@ export default async function FppCommunity({ language, restaurantId, postId, pos
           </Link>
         </div>
         {!postId&&user?.userId&&<FollowedTravelAgencies userId={user.userId} language={language}/>}
-        {!postId && <ItResearch language={language} />}
         {user?.userId && (profile ? participation ? <details className="mt-5 rounded-xl border border-[#ded8c5] border-t-4 border-t-[#b18d32] bg-[#fffdf8] p-5">
           <summary className="cursor-pointer font-semibold text-emerald-800">{pt ? 'Criar publicação' : 'Create post'}</summary>
           <FppParticipation language={language} posts={participation[0]} blocked={participation[1]} businesses={participation[2]} />
