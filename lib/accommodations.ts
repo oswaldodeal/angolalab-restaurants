@@ -23,10 +23,14 @@ export async function prepareAccommodations() {
     logo_image TEXT,
     cover_image TEXT,
     profile_updated_at TEXT,
+    verification_requested_at TEXT,
+    verified_at TEXT,
+    verification_note TEXT,
+    verification_reviewed_at TEXT,
     UNIQUE(owner_id, accommodation_name, country, city, address)
   )`);
   const columns = sqlRows(await executePrivateSql('PRAGMA table_info(accommodation_submissions)'));
-  for (const column of ['review_note', 'reviewed_at', 'description', 'rooms_services', 'check_in_out', 'logo_image', 'cover_image', 'profile_updated_at']) {
+  for (const column of ['review_note', 'reviewed_at', 'description', 'rooms_services', 'check_in_out', 'logo_image', 'cover_image', 'profile_updated_at', 'verification_requested_at', 'verified_at', 'verification_note', 'verification_reviewed_at']) {
     if (!columns.some(row => row.name === column)) {
       try { await executePrivateSql('ALTER TABLE accommodation_submissions ADD COLUMN ' + column + ' TEXT'); }
       catch (error) {
@@ -39,14 +43,14 @@ export async function prepareAccommodations() {
 export async function ownerAccommodations(userId: string) {
   await prepareAccommodations();
   return sqlRows(await executePrivateSql(
-    "SELECT id, accommodation_name, accommodation_type, country, city, status, created_at FROM accommodation_submissions WHERE owner_id=? ORDER BY created_at DESC, id LIMIT 100", [userId]
+    "SELECT id, accommodation_name, accommodation_type, country, city, status, created_at, verification_requested_at, verified_at FROM accommodation_submissions WHERE owner_id=? ORDER BY created_at DESC, id LIMIT 100", [userId]
   ));
 }
 
 export async function staffAccommodations() {
   await prepareAccommodations();
   return sqlRows(await executePrivateSql(
-    "SELECT id, accommodation_name, accommodation_type, owner_name, country, city, address, phone, email, status, created_at, review_note, reviewed_at FROM accommodation_submissions ORDER BY CASE status WHEN 'pending' THEN 0 ELSE 1 END, created_at DESC, id LIMIT 100"
+    "SELECT id, accommodation_name, accommodation_type, owner_name, country, city, address, phone, email, status, created_at, review_note, reviewed_at, verification_requested_at, verified_at, verification_note, verification_reviewed_at FROM accommodation_submissions ORDER BY CASE WHEN status='pending' THEN 0 WHEN verification_requested_at IS NOT NULL AND verified_at IS NULL THEN 1 ELSE 2 END, created_at DESC, id LIMIT 100"
   ));
 }
 
@@ -56,8 +60,8 @@ export async function publishBasicAccommodation(id: string, note: string) {
   return result.affected_row_count === 1;
 }
 
-// Basic listings deliberately expose only these fields, never owner or contact details.
-const basicFields = "id, accommodation_name, accommodation_type, country, city, CASE WHEN cover_image IS NOT NULL THEN '1' ELSE '0' END AS has_cover";
+// Directory fields deliberately exclude owner and contact details.
+const basicFields = "id, accommodation_name, accommodation_type, country, city, verified_at, CASE WHEN cover_image IS NOT NULL THEN '1' ELSE '0' END AS has_cover";
 export async function publicAccommodations() {
   await prepareAccommodations();
   return sqlRows(await executePrivateSql("SELECT " + basicFields + " FROM accommodation_submissions WHERE status='basic' ORDER BY accommodation_name, id LIMIT 200"));
@@ -65,13 +69,13 @@ export async function publicAccommodations() {
 export async function publicAccommodation(id: string) {
   if (!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(id)) return null;
   await prepareAccommodations();
-  return sqlRows(await executePrivateSql("SELECT " + basicFields + ", description, rooms_services, check_in_out, profile_updated_at, CASE WHEN logo_image IS NOT NULL THEN '1' ELSE '0' END AS has_logo FROM accommodation_submissions WHERE id=? AND status='basic' LIMIT 1", [id]))[0] ?? null;
+  return sqlRows(await executePrivateSql("SELECT " + basicFields + ", description, rooms_services, check_in_out, profile_updated_at, CASE WHEN logo_image IS NOT NULL THEN '1' ELSE '0' END AS has_logo, CASE WHEN verified_at IS NOT NULL THEN address ELSE NULL END AS address, CASE WHEN verified_at IS NOT NULL THEN phone ELSE NULL END AS phone FROM accommodation_submissions WHERE id=? AND status='basic' LIMIT 1", [id]))[0] ?? null;
 }
 
 export async function ownerAccommodationProfile(id:string,userId:string) {
   if (!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(id)) return null;
   await prepareAccommodations();
-  return sqlRows(await executePrivateSql("SELECT id, accommodation_name, accommodation_type, country, city, status, description, rooms_services, check_in_out, logo_image, cover_image, profile_updated_at FROM accommodation_submissions WHERE id=? AND owner_id=? AND status='basic' LIMIT 1",[id,userId]))[0]??null;
+  return sqlRows(await executePrivateSql("SELECT id, accommodation_name, accommodation_type, country, city, status, description, rooms_services, check_in_out, logo_image, cover_image, profile_updated_at, address, phone, verification_requested_at, verified_at, verification_reviewed_at FROM accommodation_submissions WHERE id=? AND owner_id=? AND status='basic' LIMIT 1",[id,userId]))[0]??null;
 }
 
 export async function publishedAccommodationPhoto(id:string,kind:string) {

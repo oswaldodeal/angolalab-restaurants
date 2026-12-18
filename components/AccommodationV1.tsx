@@ -75,7 +75,7 @@ export default function AccommodationV1({ language, rows, unavailable }: { langu
             {visible.map(row=><Link key={row.id} href={base+'/'+row.id} className="group flex h-full flex-col overflow-hidden rounded-2xl border border-[#ded8c5] bg-white shadow-sm transition-colors hover:border-[#D2AC37] focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-[#D2AC37]">
               <div className="relative flex h-40 items-center justify-center bg-[#f3f2ef] text-sm text-[#555]">
                 {row.has_cover==='1'?<img src={'/api/accommodation/photo/'+row.id+'/cover'} alt="" loading="lazy" className="h-full w-full object-cover transition-transform duration-300 motion-safe:group-hover:scale-105"/>:<span>{pt?'Fotografia não adicionada':'No photograph added'}</span>}
-                <span className="absolute left-3 top-3 rounded-lg bg-[#fff1b8] px-3 py-1 text-xs font-semibold text-[#76570f]">{pt?'Básico · Sem verificação':'Basic · Not verified'}</span>
+                <span className={'absolute left-3 top-3 rounded-lg px-3 py-1 text-xs font-semibold '+(row.verified_at?'bg-emerald-100 text-emerald-800':'bg-[#fff1b8] text-[#76570f]')}>{row.verified_at?(pt?'Verificado':'Verified'):(pt?'Básico · Sem verificação':'Basic · Not verified')}</span>
               </div>
               <div className="flex-1 p-5">
                 <h3 className="break-words text-xl font-semibold text-[#222]">{row.accommodation_name}</h3>
