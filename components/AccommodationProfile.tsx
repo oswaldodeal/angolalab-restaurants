@@ -17,7 +17,7 @@ export default async function AccommodationProfile({id,language,showComments=fal
   const country = COUNTRIES.find(item=>item.id===row.country)?.[language]??row.country;
   return <div className="min-h-screen bg-[#f3f2ef] text-[#242424]"><article className="page-rail py-10">
     <div className="flex flex-wrap items-start justify-between gap-4">
-      <div className="flex min-w-0 items-center gap-4">{row.has_logo==='1'&&<img src={'/api/accommodation/photo/'+id+'/logo'} alt="" className="h-20 w-24 shrink-0 object-contain sm:h-28 sm:w-36"/>}<div className="min-w-0"><h1 className="break-words text-3xl font-semibold tracking-tight sm:text-4xl">{row.accommodation_name}</h1><p className="mt-2 text-sm text-[#555]">{city}, {country} · {type}</p></div></div>
+      <div className="flex min-w-0 items-center gap-4">{row.has_logo==='1'&&<img src={'/api/accommodation/photo/'+id+'/logo'} alt="" width={110} height={80} className="h-16 w-20 shrink-0 object-contain mix-blend-multiply brightness-[1.05] sm:h-20 sm:w-28"/>}<div className={`min-w-0 ${row.has_logo==='1'?'border-l border-[#d9d5c9] pl-4':''}`}><h1 className="break-words text-3xl font-semibold tracking-tight sm:text-4xl">{row.accommodation_name}</h1><p className="mt-2 text-sm text-[#555]">{city}, {country} · {type}</p></div></div>
       <span className="rounded-full bg-white px-4 py-2 text-sm font-semibold text-[#75570d]">{pt?'Perfil Básico':'Basic profile'}</span>
     </div>
     <nav className="mt-6 flex flex-wrap gap-6 border-b-[3px] border-[#D2AC37] pb-5 text-sm font-medium">
