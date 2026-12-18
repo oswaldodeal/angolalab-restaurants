@@ -1,6 +1,4 @@
 import Link from 'next/link';
-import HomeDigitalCards from '@/components/HomeDigitalCards';
-import HomeTourismCard from '@/components/HomeTourismCard';
 import HomePromotions from '@/components/HomePromotions';
 import HomeUserGuide from '@/components/HomeUserGuide';
 
@@ -36,35 +34,6 @@ export default function EcosystemHomePage() {
     </div>
     <p className="mt-5 text-sm leading-6 text-[#70695b]">O registo das novas categorias empresariais está em preparação.</p>
     <HomeUserGuide language="pt" />
-   </div>
-  </section>
-  <a id="business-connection" href="/business-connection/index.html?lang=pt" className="scroll-mt-24 block border-b-4 border-[#e4bd62] bg-[#181817] py-10 text-white focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-[#e4bd62] sm:py-16">
-   <div className="page-rail">
-    <p className="text-sm font-bold uppercase tracking-widest text-[#e4bd62]">Contacto de Negócios</p>
-    <h2 className="mt-4 max-w-4xl text-3xl font-bold leading-tight sm:text-6xl">Ligamos a sua empresa a fornecedores e parceiros internacionais.</h2>
-    <p className="mt-4">Um serviço gratuito de ligação para empresas angolanas verificadas.</p>
-    <span className="mt-6 inline-block rounded-lg bg-[#e4bd62] px-5 py-3 font-bold text-[#181817]">Explorar Contacto de Negócios →</span>
-   </div>
-  </a>
-  <div id="connections" className="scroll-mt-24"><HomeDigitalCards language="pt" /></div>
-  <section className="bg-[#f3f2ef] pb-14 text-[#252525]" aria-labelledby="fpp-home-title">
-   <div className="page-rail rounded-3xl border border-[#e4d8bc] bg-white p-6 shadow-sm sm:p-9">
-    <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#927018]">AngolaLab · Conexões Profissionais</p>
-    <h2 id="fpp-home-title" className="mt-3 text-3xl font-bold">Competências que atravessam fronteiras.</h2>
-    <p className="mt-4 max-w-3xl leading-7 text-[#555]">Partilha ideias de negócio, faz perguntas, apresenta os teus projetos e publica avisos na Comunidade da AngolaLab.</p>
-    <div className="mt-6 flex flex-wrap gap-3">
-     <Link href="/pt/profissionais" className="rounded-lg bg-[#252a32] px-5 py-3 font-semibold text-white hover:bg-[#424850]">Comunidade da AngolaLab →</Link>
-     <Link href="/pt/profissionais/diretorio" className="rounded-lg border border-[#bca36b] px-5 py-3 font-semibold text-[#725716] hover:bg-[#fbf6e9]">Ver diretório de pessoas →</Link>
-    </div>
-   </div>
-  </section>
-  <HomeTourismCard language="pt" />
-  <section id="website-design" aria-labelledby="website-design-heading" className="scroll-mt-24 bg-[#f3f2ef] pb-14 text-[#252525] sm:pb-20">
-   <div className="page-rail rounded-3xl border border-[#e4d8bc] bg-white p-6 shadow-sm sm:p-9">
-    <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#927018]">AngolaLab · Serviços Digitais</p>
-    <h2 id="website-design-heading" className="mt-3 text-3xl font-bold leading-tight sm:text-4xl">Criação e Manutenção de Websites</h2>
-    <p className="mt-4 max-w-3xl leading-7 text-[#555]">Criamos e mantemos websites para ajudar empresas a estabelecer a sua presença online e a crescer. Um novo website, melhorias ou apoio contínuo — fale connosco sobre o seu projecto.</p>
-    <a href="https://angolalab-web-design.oswaldodeal.chatgpt.site/" className="mt-6 inline-flex max-w-full items-center justify-center rounded-lg bg-[#252a32] px-5 py-3 text-center text-sm font-semibold text-white hover:bg-[#424850] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#927018]">Explorar Criação de Websites ↗</a>
    </div>
   </section>
  </>);
