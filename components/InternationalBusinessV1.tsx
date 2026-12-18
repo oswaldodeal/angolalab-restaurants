@@ -5,25 +5,25 @@ export default function InternationalBusinessV1({ language }: { language: 'en' |
   const home = '/' + language;
   const sections = [
     {
-      href: home + '/aeis#research-streams',
+      href: home + '/aeis?from=international-business#research-streams',
       title: pt ? 'Conhecer o mercado angolano' : 'Understand the Angolan market',
       description: pt ? 'Explore a investigação económica, empresarial e tecnológica para compreender o mercado e identificar oportunidades.' : 'Explore economic, business and technology research to understand the market and identify opportunities.',
       action: pt ? 'Explorar investigação' : 'Explore research',
     },
     {
-      href: home + '#aeis-business',
+      href: home + '?from=international-business#aeis-business',
       title: pt ? 'Explorar sectores empresariais' : 'Explore business sectors',
       description: pt ? 'Descubra empresas em Angola e consulte as categorias adequadas à sua actividade, incluindo as opções de registo disponíveis.' : 'Discover businesses in Angola and explore categories relevant to your activity, including available registration options.',
       action: pt ? 'Explorar negócios' : 'Explore businesses',
     },
     {
-      href: pt ? '/pt/profissionais' : '/en/professionals',
+      href: pt ? '/pt/profissionais?from=international-business' : '/en/professionals?from=international-business',
       title: pt ? 'Estabelecer ligações empresariais' : 'Connect with businesses',
       description: pt ? 'Partilhe ideias e explore possibilidades de colaboração com empresas e profissionais na Comunidade da AngolaLab.' : 'Share ideas and explore collaboration with businesses and professionals in AngolaLab Community.',
       action: pt ? 'Explorar comunidade' : 'Explore community',
     },
     {
-      href: '/findme?lang=' + language,
+      href: '/findme?lang=' + language + '&from=international-business',
       title: pt ? 'Descobrir oportunidades com o MeAcha' : 'Discover opportunities with FindMe',
       description: pt ? 'Conheça os produtos, serviços e ofertas disponíveis e descubra como as empresas apresentam a sua actividade aos consumidores.' : 'Explore available products, services and offers, and see how businesses present their activity to consumers.',
       action: pt ? 'Explorar MeAcha' : 'Explore FindMe',
@@ -56,8 +56,8 @@ export default function InternationalBusinessV1({ language }: { language: 'en' |
           <h2 id="international-registration-title" className="text-xl font-bold">{pt ? 'Como aderir à AngolaLab' : 'How to join AngolaLab'}</h2>
           <p className="mt-3 max-w-3xl leading-7 text-[#555]">{pt ? 'Crie uma conta AngolaLab, seleccione a categoria da sua empresa e consulte as opções de registo. Utilize o país e a cidade reais da sua empresa. O registo de novos sectores e a publicação de produtos de fornecedores internacionais continuam em desenvolvimento.' : 'Create an AngolaLab account, choose your business category and check the available registration options. Use your company’s actual country and city. Registration for new sectors and product publishing for overseas suppliers are still in development.'}</p>
           <div className="mt-5 flex flex-wrap gap-3">
-            <Link href={pt ? '/pt/registar' : '/en/signup'} className="rounded-lg bg-emerald-700 px-5 py-3 text-sm font-semibold text-white hover:bg-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#927018]">{pt ? 'Criar conta' : 'Create account'}</Link>
-            <Link href={home + '#user-guide'} className="rounded-lg border border-[#b18a23] px-5 py-3 text-sm font-semibold text-[#75570d] hover:bg-[#fff6df] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#927018]">{pt ? 'Como utilizar o AngolaLab' : 'How to use AngolaLab'} →</Link>
+            <Link href={pt ? '/pt/registar?from=international-business' : '/en/signup?from=international-business'} className="rounded-lg bg-emerald-700 px-5 py-3 text-sm font-semibold text-white hover:bg-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#927018]">{pt ? 'Criar conta' : 'Create account'}</Link>
+            <Link href={home + '?from=international-business#user-guide'} className="rounded-lg border border-[#b18a23] px-5 py-3 text-sm font-semibold text-[#75570d] hover:bg-[#fff6df] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#927018]">{pt ? 'Como utilizar o AngolaLab' : 'How to use AngolaLab'} →</Link>
           </div>
           <p className="mt-5 text-sm leading-6 text-[#555]">{pt ? 'A AngolaLab facilita a descoberta e a ligação. A participação na plataforma não garante vendas, parcerias ou autorização para exercer actividade comercial em Angola.' : 'AngolaLab supports discovery and connection. Participation in the platform does not guarantee sales, partnerships or permission to conduct business in Angola.'}</p>
         </section>
