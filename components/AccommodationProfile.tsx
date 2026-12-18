@@ -6,7 +6,7 @@ import { accommodationTypes } from '@/lib/accommodation-types';
 import { CITIES, COUNTRIES } from '@/lib/store';
 import AccommodationComments from './AccommodationComments';
 
-export default async function AccommodationProfile({id,language}:{id:string;language:'pt'|'en'}) {
+export default async function AccommodationProfile({id,language,showComments=false}:{id:string;language:'pt'|'en';showComments?:boolean}) {
   const pt = language==='pt';
   let row;
   try { row = await publicAccommodation(id); }
@@ -32,7 +32,7 @@ export default async function AccommodationProfile({id,language}:{id:string;lang
         <section className="rounded-xl border border-[#ded8c5] bg-white p-6"><h2 className="text-xl font-semibold">{pt?'01 · Sobre o alojamento':'01 · About the accommodation'}</h2><p className="mt-3 whitespace-pre-line break-words text-[#555]">{row.description||(pt?'Descrição ainda não adicionada.':'Description not yet added.')}</p>{row.description&&<p className="mt-4 text-xs text-[#866415]">{pt?'Informação fornecida pelo alojamento.':'Information supplied by the property.'}</p>}</section>
         <section className="rounded-xl border border-[#ded8c5] bg-white p-6"><h2 className="text-xl font-semibold">{pt?'02 · Quartos e serviços':'02 · Rooms and services'}</h2><p className="mt-3 whitespace-pre-line break-words text-[#555]">{row.rooms_services||(pt?'Informação ainda não disponibilizada.':'Information not yet available.')}</p>{row.rooms_services&&<p className="mt-4 text-xs text-[#866415]">{pt?'Informação fornecida pelo alojamento.':'Information supplied by the property.'}</p>}</section>
         <section className="rounded-xl border border-[#ded8c5] bg-white p-6"><h2 className="text-xl font-semibold">{pt?'03 · Inteligência Turística':'03 · Tourism Intelligence'}</h2><p className="mt-3 font-semibold text-[#92751d]">{pt?'Conheça o alojamento antes de escolher.':'Know your accommodation before you choose.'}</p><p className="mt-3 text-sm text-[#555]">{pt?'Ainda não existem resultados de investigação publicados para este alojamento.':'No research outcomes have been published for this property yet.'}</p></section>
-        <AccommodationComments id={id} language={language}/>
+        <AccommodationComments id={id} language={language} showComments={showComments}/>
       </div>
       <aside className="self-start rounded-xl border border-[#ded8c5] bg-[#fffdf8] p-6"><h2 className="text-lg font-semibold">{pt?'Informação do perfil':'Profile information'}</h2><dl className="mt-4 space-y-3 text-sm text-[#555]"><div><dt className="font-semibold">{pt?'Tipo':'Type'}</dt><dd>{type}</dd></div><div><dt className="font-semibold">{pt?'Cidade':'City'}</dt><dd>{city}</dd></div><div><dt className="font-semibold">{pt?'País':'Country'}</dt><dd>{country}</dd></div>{row.check_in_out&&<div><dt className="font-semibold">{pt?'Check-in e check-out':'Check-in and check-out'}</dt><dd className="whitespace-pre-line break-words">{row.check_in_out}</dd></div>}</dl>{row.profile_updated_at&&<p className="mt-4 text-xs text-[#866415]">{pt?'Última actualização pelo alojamento':'Last updated by the property'}: {row.profile_updated_at.slice(0,10)}</p>}</aside>
     </div>

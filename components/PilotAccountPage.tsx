@@ -23,10 +23,11 @@ type Props = {
   travelRegistration?: boolean;
   accommodationRegistration?: boolean;
   findmeReturn?: string | string[];
+  accommodationReturn?: string | string[];
   mode: 'sign-in' | 'sign-up' | 'account';
 };
 
-export default async function PilotAccountPage({ language, mode, restaurantId, agencyId, travelRegistration, accommodationRegistration, findmeReturn }: Props) {
+export default async function PilotAccountPage({ language, mode, restaurantId, agencyId, travelRegistration, accommodationRegistration, findmeReturn, accommodationReturn }: Props) {
   if (!accountsConfigured()) return <AccountUnavailable language={language} />;
 
   const pt = language === 'pt';
@@ -38,10 +39,14 @@ export default async function PilotAccountPage({ language, mode, restaurantId, a
   const returnPath = raw ? '/findme?'+clean.toString() : undefined;
   const withReturn = (url:string) => returnPath ? url+(url.includes('?')?'&':'?')+'findmeReturn='+encodeURIComponent(clean.toString()) : url;
   const withAccommodation = (url:string) => accommodationRegistration ? url+(url.includes('?')?'&':'?')+'accommodationRegistration=1' : url;
-  const signInUrl = withAccommodation(withReturn(addAgency(withRestaurantReferral(pt ? '/pt/entrar' : '/en/signin', restaurantId))));
-  const signUpUrl = withAccommodation(withReturn(addAgency(withRestaurantReferral(pt ? '/pt/registar' : '/en/signup', restaurantId))));
+  // Accept only a property UUID, never a user-provided redirect URL.
+  const propertyId = typeof accommodationReturn === 'string' && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(accommodationReturn) ? accommodationReturn : undefined;
+  const propertyReturn = propertyId ? (pt ? '/pt/alojamentos/' : '/en/accommodation/') + propertyId + '?comments=1#comments' : undefined;
+  const withPropertyReturn = (url:string) => propertyId ? url+(url.includes('?')?'&':'?')+'accommodationReturn='+encodeURIComponent(propertyId) : url;
+  const signInUrl = withPropertyReturn(withAccommodation(withReturn(addAgency(withRestaurantReferral(pt ? '/pt/entrar' : '/en/signin', restaurantId)))));
+  const signUpUrl = withPropertyReturn(withAccommodation(withReturn(addAgency(withRestaurantReferral(pt ? '/pt/registar' : '/en/signup', restaurantId)))));
   const accountUrl = addAgency(withRestaurantReferral(pt ? '/pt/conta' : '/en/account', restaurantId));
-  const destination = accommodationRegistration ? (pt ? '/pt/alojamentos/registar' : '/en/accommodation/register') : travelRegistration ? (pt ? '/pt/viagens/registar' : '/en/travelling/register') : (returnPath ?? accountUrl);
+  const destination = accommodationRegistration ? (pt ? '/pt/alojamentos/registar' : '/en/accommodation/register') : travelRegistration ? (pt ? '/pt/viagens/registar' : '/en/travelling/register') : (propertyReturn ?? returnPath ?? accountUrl);
   const { userId } = await auth();
 
   if (mode === 'account' && !userId) redirect(signInUrl);
