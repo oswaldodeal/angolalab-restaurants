@@ -1,2 +1,2 @@
-import NationalBusinessV1 from '@/components/NationalBusinessV1';
-export default function Page(){return <NationalBusinessV1 language="en"/>;}
+import {redirect} from 'next/navigation';
+export default function Page(){redirect('/en#aeis-business');}
