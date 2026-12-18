@@ -67,6 +67,12 @@ export async function publishBasicAccommodation(id: string, note: string) {
 
 // Directory fields deliberately exclude owner and contact details.
 const basicFields = "id, accommodation_name, accommodation_type, country, city, verified_at, CASE WHEN verified_at IS NOT NULL THEN pro_at ELSE NULL END AS pro_at, CASE WHEN cover_image IS NOT NULL THEN '1' ELSE '0' END AS has_cover";
+// MeAcha uses the same published records and requires both verification and Pro.
+export async function publicProAccommodations(city?: {id:string;country:string}) {
+  await prepareAccommodations();
+  return sqlRows(await executePrivateSql("SELECT " + basicFields + ", employment_status FROM accommodation_submissions WHERE status='basic' AND verified_at IS NOT NULL AND pro_at IS NOT NULL" + (city ? " AND city=? AND country=?" : "") + " ORDER BY accommodation_name, id LIMIT 200", city ? [city.id,city.country] : []));
+}
+
 export async function publicAccommodations() {
   await prepareAccommodations();
   return sqlRows(await executePrivateSql("SELECT " + basicFields + " FROM accommodation_submissions WHERE status='basic' ORDER BY accommodation_name, id LIMIT 200"));
