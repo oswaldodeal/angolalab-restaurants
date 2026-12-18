@@ -10,6 +10,7 @@ import AccommodationProRequest from './AccommodationProRequest';
 import AccommodationEmploymentForm from './AccommodationEmploymentForm';
 import AccommodationRecruitmentInbox from './AccommodationRecruitmentInbox';
 import AccommodationProfileEditor from './AccommodationProfileEditor';
+import { OwnerAccommodationOffers } from './AccommodationOffers';
 
 export default async function AccommodationOwnerPage({id,language}:{id:string;language:'pt'|'en'}) {
   const pt=language==='pt',base=pt?'/pt/alojamentos':'/en/accommodation';
@@ -30,7 +31,7 @@ export default async function AccommodationOwnerPage({id,language}:{id:string;la
       <span className={'rounded-full px-4 py-2 text-sm font-semibold '+(row.verified_at?'bg-emerald-100 text-emerald-800':'bg-white text-[#75570d]')}>{row.verified_at&&row.pro_at?(pt?'Pro Verificado':'Pro Verified'):row.verified_at?(pt?'Perfil verificado':'Verified profile'):(pt?'Perfil Básico':'Basic profile')}</span>
     </div>
     <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(270px,1fr)]">
-      <div className="space-y-6"><AccommodationProfileEditor row={row} language={language}/><AccommodationRecruitmentInbox language={language} propertyId={id} employer/></div>
+      <div className="space-y-6"><AccommodationProfileEditor row={row} language={language}/><OwnerAccommodationOffers id={id} userId={userId} language={language} canSubmit={Boolean(row.verified_at&&row.pro_at)}/><AccommodationRecruitmentInbox language={language} propertyId={id} employer/></div>
       <aside className="self-start rounded-xl border border-[#ded8c5] bg-[#fffdf8] p-5">
         <h2 className="font-semibold">{pt?'Verificação do alojamento':'Accommodation verification'}</h2>
         {row.verified_at?<p className="mt-3 text-sm font-semibold text-emerald-800">{pt?'Verificado. A morada e o telefone do alojamento são públicos.':'Verified. The property address and telephone are public.'}</p>:row.verification_requested_at?<p className="mt-3 text-sm font-semibold text-[#75570d]">{pt?'Pedido de verificação a aguardar análise.':'Verification request awaiting staff review.'}</p>:<>{row.verification_reviewed_at&&<p className="mt-3 text-sm">{pt?'O pedido anterior não está activo. Pode solicitar nova análise.':'The previous request is no longer active. You may request another review.'}</p>}<AccommodationVerificationRequest id={id} address={row.address??''} phone={row.phone??''} language={language}/></>}

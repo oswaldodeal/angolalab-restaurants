@@ -22,6 +22,7 @@ import { executePrivateSql, sqlRows } from '@/lib/turso';
 import { getRestaurantDirectory, getSavedMenu, prepareRestaurantDatabase, getPublishedRestaurant } from '@/lib/restaurant-data';
 import { prepareTravelAgencies } from '@/lib/travel-agencies';
 import { publicProAccommodations } from '@/lib/accommodations';
+import { publicAccommodationOffers } from '@/lib/accommodation-offers';
 import { accommodationTypes } from '@/lib/accommodation-types';
 import { CITIES, COUNTRIES } from '@/lib/store';
 
@@ -125,6 +126,7 @@ export default async function FindMe({ searchParams }: PageProps<'/findme'>) {
     } catch { discoveryUnavailable = true; return []; }
   })() : [];
   const accommodations = (all || selected?.id === 'hotels' || selected?.id === 'jobs') ? await publicProAccommodations(city).catch(() => { discoveryUnavailable = true; return []; }) : [];
+  const accommodationOffers=(all||selected?.id==='offers'||selected?.id==='hotels')?await publicAccommodationOffers(undefined,city).catch(()=>{discoveryUnavailable=true;return [];}):[];
   const accommodationPath = pt ? '/pt/alojamentos' : '/en/accommodation';
   const restaurantPath = pt ? '/pt/restaurantes' : '/en/restaurants';
 
@@ -157,6 +159,10 @@ export default async function FindMe({ searchParams }: PageProps<'/findme'>) {
     if (all || selected?.id==='hotels') cards.push({id:'hotel-'+a.id,href,title:a.accommodation_name,label,detail,image});
     if ((all || selected?.id==='jobs') && a.employment_status==='hiring') cards.push({id:'hotel-job-'+a.id,href,title:pt?'Vagas de emprego disponíveis':'Job vacancies available',label:pt?'Emprego':'Jobs',detail:a.accommodation_name,image});
   }
+  for(const o of accommodationOffers){
+    if(!o.id||!o.accommodation_id||!o.title)continue;
+    cards.push({id:'hotel-offer-'+o.id,href:accommodationPath+'/'+encodeURIComponent(o.accommodation_id)+'#offer-'+o.id,title:o.title,label:pt?'Oferta de alojamento':'Accommodation offer',detail:o.accommodation_name??'',image:o.has_cover==='1'?'/api/accommodation/photo/'+encodeURIComponent(o.accommodation_id)+'/cover':null,price:new Intl.NumberFormat(pt?'pt-PT':'en-GB',{style:'currency',currency:o.currency??'AOA'}).format(Number(o.price_minor)/100),extra:pt?'Por noite':'Per night'});
+  }
   if (travel) for (const o of travel.offers) {
     if (!o.id || !o.agency_id) continue;
     const name = (id:string|null) => travel.records.find(d=>d.id===id)?.[language]??id??'';
@@ -164,11 +170,11 @@ export default async function FindMe({ searchParams }: PageProps<'/findme'>) {
   }
   if (selected?.id==='offers') for (const {restaurant,item} of offers) cards.push({id:'offer-'+restaurant.id+'-'+item.id,href:restaurantPath+'/'+encodeURIComponent(restaurant.id),title:pt?item.name:item.nameEn||item.name,label:pt?'Promoção':'Offer',detail:restaurant.name,image:item.photo||restaurant.photos[0],restaurantImage:!item.photo&&Boolean(restaurant.photos[0]),price:money(item.offerPrice!,restaurant.country)});
   const interestOptions = [
-    {id:'travel',pt:'Viagens',en:'Travel',kinds:['travel','agency','hotel']},
-    {id:'accommodation',pt:'Alojamento',en:'Accommodation',kinds:['hotel']},
+    {id:'travel',pt:'Viagens',en:'Travel',kinds:['travel','agency','hotel','hotel-offer']},
+    {id:'accommodation',pt:'Alojamento',en:'Accommodation',kinds:['hotel','hotel-offer']},
     {id:'food',pt:'Restauração',en:'Food and restaurants',kinds:['restaurant','menu']},
     {id:'jobs',pt:'Emprego',en:'Jobs',kinds:['job']},
-    {id:'offers',pt:'Promoções',en:'Offers',kinds:['travel']},
+    {id:'offers',pt:'Promoções',en:'Offers',kinds:['travel','hotel-offer']},
   ];
   const requestedInterests = Array.isArray(params.interest) ? params.interest : typeof params.interest==='string' ? [params.interest] : [];
   const interests = interestOptions.filter(option=>requestedInterests.includes(option.id));
@@ -218,7 +224,7 @@ export default async function FindMe({ searchParams }: PageProps<'/findme'>) {
     if (!all) return cards;
     const groups = new Map<string, typeof cards>();
     const business = (card: typeof cards[number]) => card.href.split('#')[0];
-    const kind = (card: typeof cards[number]) => card.id.startsWith('hotel-job-') || card.id.startsWith('agency-job-') || card.id.startsWith('job-') ? 'job' : card.id.split('-')[0];
+    const kind = (card: typeof cards[number]) => card.id.startsWith('hotel-offer-') ? 'hotel-offer' : card.id.startsWith('hotel-job-') || card.id.startsWith('agency-job-') || card.id.startsWith('job-') ? 'job' : card.id.split('-')[0];
     const preferred = (card: typeof cards[number]) => interests.some(option=>option.kinds.includes(kind(card)) || (option.id==='offers' && (card.label==='Promoção'||card.label==='Offer')));
     for (const card of cards) {
       if (followingOnly && !followsBusiness(card)) continue;

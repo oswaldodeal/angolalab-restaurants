@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { staffAuthorized } from '@/lib/staff-auth';
 import { staffAccommodations } from '@/lib/accommodations';
+import StaffAccommodationOffers from '@/components/StaffAccommodationOffers';
 import { approveAccommodationBasic, reviewAccommodationVerification, reviewAccommodationPro } from './actions';
 export const dynamic = 'force-dynamic';
 export const metadata = { robots: { index: false, follow: false } };
@@ -39,5 +40,6 @@ export default async function Page({searchParams}:{searchParams:Promise<{result?
       {row.status==='basic'&&row.verified_at&&(row.pro_requested_at||row.pro_at)&&<form action={reviewAccommodationPro} className="mt-5 space-y-3 border-t border-[#ded8c5] pt-5"><input type="hidden" name="id" value={row.id??''}/><input type="hidden" name="expected" value={row.pro_at??row.pro_requested_at??''}/><h3 className="font-semibold">{row.pro_at?'Manage Pro status':'Review Pro request'}</h3><label className="block text-sm font-semibold">Private Pro review note<textarea name="note" required minLength={20} maxLength={2000} rows={3} className="mt-2 block w-full rounded-lg border p-3 font-normal"/></label>{!row.pro_at&&<label className="flex items-start gap-2 text-sm"><input type="checkbox" name="confirm" className="mt-1"/> Confirmed the verified property is eligible for Pro services.</label>}<div className="flex flex-wrap gap-3">{row.pro_at?<button name="decision" value="revoke" className="rounded-lg border border-red-700 px-4 py-2 font-semibold text-red-700">Revoke Pro</button>:<><button name="decision" value="approve" className="rounded-lg bg-emerald-800 px-4 py-2 font-semibold text-white">Approve Pro Verified</button><button name="decision" value="reject" className="rounded-lg border border-red-700 px-4 py-2 font-semibold text-red-700">Decline Pro request</button></>}</div></form>}
       {row.status==='basic' && <Link href={'/pt/alojamentos/'+row.id} className="mt-4 inline-block font-semibold text-emerald-800 underline">View public profile →</Link>}
     </article>)}
+    <StaffAccommodationOffers result={result}/>
   </section></div>;
 }
