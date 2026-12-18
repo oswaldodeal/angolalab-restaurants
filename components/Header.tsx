@@ -16,10 +16,10 @@ export default function Header() {
 function ContextHeader({ path }: { path: string }) {
   const params = useSearchParams();
   const lang = path === '/findme' ? (params.get('lang') === 'pt' ? 'pt' : 'en') : (path.startsWith('/en') ? 'en' : 'pt');
-  return <HeaderNavigation path={path} lang={lang} findMeQuery={path === '/findme' ? params.toString() : undefined} internationalReturn={params.get('from') === 'international-business'} />;
+  return <HeaderNavigation path={path} lang={lang} findMeQuery={path === '/findme' ? params.toString() : undefined} internationalReturn={params.get('from') === 'international-business'} nationalReturn={params.get('from') === 'national-business'} />;
 }
 
-function HeaderNavigation({ path, lang, findMeQuery, internationalReturn = false }: { path: string; lang: 'pt' | 'en'; findMeQuery?: string; internationalReturn?: boolean }) {
+function HeaderNavigation({ path, lang, findMeQuery, internationalReturn = false, nationalReturn = false }: { path: string; lang: 'pt' | 'en'; findMeQuery?: string; internationalReturn?: boolean; nationalReturn?: boolean }) {
   const findMeHref = `/findme?lang=${lang}`;
   const isFindMe = path === '/findme';
   const visitorProfile = /^\/(?:en\/professionals\/profile|pt\/profissionais\/perfil)\/([a-f0-9-]{36})$/.exec(path);
@@ -31,6 +31,7 @@ function HeaderNavigation({ path, lang, findMeQuery, internationalReturn = false
   const travelPath = lang === 'pt' ? '/pt/viagens' : '/en/travelling';
   const logoReturnsToCommunity = Boolean(visitorProfile) || isPeopleDirectory;
   const communityPath = lang === 'pt' ? '/pt/profissionais' : '/en/professionals';
+  const nationalPath = lang === 'pt' ? '/pt/negocios-nacionais' : '/en/national-business';
   const internationalPath = lang === 'pt' ? '/pt/negocios-internacionais' : '/en/international-business';
   const languageRef = useRef<HTMLDetailsElement>(null);
   const mobileRef = useRef<HTMLDetailsElement>(null);
@@ -40,6 +41,7 @@ function HeaderNavigation({ path, lang, findMeQuery, internationalReturn = false
       params.set('lang', target);
       return `/findme?${params}`;
     }
+    if (path === '/pt/negocios-nacionais' || path === '/en/national-business') return target === 'pt' ? '/pt/negocios-nacionais' : '/en/national-business';
     if (path === '/pt/negocios-internacionais' || path === '/en/international-business') return target === 'pt' ? '/pt/negocios-internacionais' : '/en/international-business';
     // Keep the current AEIS research stream when switching language.
     if (/^\/(en|pt)\/aeis(?:\/[^/]+)?\/?$/.test(path)) return path.replace(/^\/(en|pt)(?=\/)/, `/${target}`);
@@ -91,8 +93,8 @@ function HeaderNavigation({ path, lang, findMeQuery, internationalReturn = false
 
   const languagePath = (target: 'pt' | 'en') => {
     const destination = baseLanguagePath(target);
-    if (!internationalReturn || isFindMe) return destination;
-    return destination + (destination.includes('?') ? '&' : '?') + 'from=international-business';
+    if ((!internationalReturn && !nationalReturn) || isFindMe) return destination;
+    return destination + (destination.includes('?') ? '&' : '?') + (nationalReturn ? 'from=national-business' : 'from=international-business');
   };
 
   // Dismiss the menu when the visitor clicks elsewhere or presses Escape.
@@ -143,8 +145,8 @@ function HeaderNavigation({ path, lang, findMeQuery, internationalReturn = false
   const isCarDealerDirectory = path === '/pt/concessionarios-automoveis' || path === '/en/car-dealers';
   const isOtherBusinessDirectory = path === '/pt/negocios' || path === '/en/businesses';
   const isHealthBeautyDirectory = path === '/pt/saude-beleza' || path === '/en/health-beauty';
-  const headerWidth = isHome || path === internationalPath || isRestaurantDirectory || isRestaurantProfile || isAccommodationDirectory || isPropertyDirectory || isCarRentalDirectory || isWholesaleDirectory || isUniversityDirectory || isEducationDirectory || isBankDirectory || isCarDealerDirectory || isOtherBusinessDirectory || isHealthBeautyDirectory || logoReturnsToTravel || logoReturnsToAccommodation
-    ? 'page-rail' : 'w-full max-w-7xl px-4 sm:px-6 lg:pl-8 lg:pr-12';
+  const headerWidth = isHome || path === nationalPath || path === internationalPath || isRestaurantDirectory || isRestaurantProfile || isAccommodationDirectory || isPropertyDirectory || isCarRentalDirectory || isWholesaleDirectory || isUniversityDirectory || isEducationDirectory || isBankDirectory || isCarDealerDirectory || isOtherBusinessDirectory || isHealthBeautyDirectory || logoReturnsToTravel || logoReturnsToAccommodation
+    ? 'w-full max-w-[90rem] px-5 sm:px-8' : 'w-full max-w-[90rem] px-4 sm:px-6 lg:pl-8 lg:pr-12';
 
   const languageOptionClass = (target: 'pt' | 'en') =>
     `flex min-h-11 items-center justify-center rounded-lg border px-3 py-2 font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F2C94C] ${lang === target ? 'border-[#d4af37] bg-[#d4af37] text-[#171717]' : 'border-[#b28b29] text-[#F2C94C] hover:bg-white/10'}`;
@@ -176,9 +178,9 @@ function HeaderNavigation({ path, lang, findMeQuery, internationalReturn = false
 <header className={`sticky top-0 z-50 w-full max-w-full bg-[#22262D] shadow-sm`}>   
       <div className={`mx-auto flex min-w-0 items-center justify-between gap-3 py-3 ${headerWidth}`}>
        <Link
-  href={internationalReturn ? internationalPath : logoReturnsToAeis ? `/${lang}/aeis#research-streams` : logoReturnsToAccommodation ? accommodationPath : logoReturnsToTravel ? travelPath : logoReturnsToCommunity ? communityPath : `/${lang}`}
+  href={nationalReturn ? nationalPath : internationalReturn ? internationalPath : logoReturnsToAeis ? `/${lang}/aeis#research-streams` : logoReturnsToAccommodation ? accommodationPath : logoReturnsToTravel ? travelPath : logoReturnsToCommunity ? communityPath : `/${lang}`}
   className="inline-flex min-w-0 shrink-0 items-center gap-2 rounded-md text-lg font-bold sm:gap-3 sm:text-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F2C94C]"
-  aria-label={internationalReturn ? (lang === 'pt' ? 'Voltar aos Negócios Internacionais' : 'Return to International Business') : logoReturnsToAeis ? (lang === 'pt' ? 'Áreas de investigação' : 'Research streams') : logoReturnsToAccommodation ? (lang === 'pt' ? 'Alojamentos AngolaLab' : 'AngolaLab Accommodation') : logoReturnsToTravel ? (lang === 'pt' ? 'Viagens AngolaLab' : 'AngolaLab Travelling') : logoReturnsToCommunity
+  aria-label={nationalReturn ? (lang === 'pt' ? 'Voltar aos Negócios Nacionais' : 'Return to National Business') : internationalReturn ? (lang === 'pt' ? 'Voltar aos Negócios Internacionais' : 'Return to International Business') : logoReturnsToAeis ? (lang === 'pt' ? 'Áreas de investigação' : 'Research streams') : logoReturnsToAccommodation ? (lang === 'pt' ? 'Alojamentos AngolaLab' : 'AngolaLab Accommodation') : logoReturnsToTravel ? (lang === 'pt' ? 'Viagens AngolaLab' : 'AngolaLab Travelling') : logoReturnsToCommunity
     ? (lang === 'pt' ? 'Comunidade da AngolaLab' : 'AngolaLab Community')
     : (lang === 'pt' ? 'Página inicial da AngolaLab' : 'AngolaLab home')}
 >
@@ -196,10 +198,11 @@ function HeaderNavigation({ path, lang, findMeQuery, internationalReturn = false
     <span className="text-[#F2C94C]">Lab</span>
   </span>
 </Link>
-        <nav aria-label="Main navigation" className="hidden min-w-0 items-center justify-end gap-x-4 text-sm lg:ml-auto lg:flex xl:gap-x-6">
+        <nav aria-label="Main navigation" className="hidden min-w-0 items-center justify-end gap-x-4 text-sm xl:ml-auto xl:flex 2xl:gap-x-6">
           {lang === 'pt' ? (
             <>
               <Link href={findMeHref} className={navLinkClass} aria-current={isFindMe ? 'page' : undefined}>MeAcha</Link>
+              <Link href={nationalPath} className={navLinkClass + ' whitespace-nowrap'} aria-current={path === nationalPath ? 'page' : undefined}>Negócios Nacionais</Link>
               <Link href={communityPath} className={navLinkClass} aria-current={path === communityPath ? 'page' : undefined}>Comunidade</Link>
               <Link href={internationalPath} className={navLinkClass + ' whitespace-nowrap'} aria-current={path === internationalPath ? 'page' : undefined}>Negócios Internacionais</Link>
               <Link href="/pt/sobre" className={navLinkClass}>Sobre Nós</Link>
@@ -210,6 +213,7 @@ function HeaderNavigation({ path, lang, findMeQuery, internationalReturn = false
           ) : (
             <>
               <Link href={findMeHref} className={navLinkClass} aria-current={isFindMe ? 'page' : undefined}>FindMe</Link>
+              <Link href={nationalPath} className={navLinkClass + ' whitespace-nowrap'} aria-current={path === nationalPath ? 'page' : undefined}>National Business</Link>
               <Link href={communityPath} className={navLinkClass} aria-current={path === communityPath ? 'page' : undefined}>Community</Link>
               <Link href={internationalPath} className={navLinkClass + ' whitespace-nowrap'} aria-current={path === internationalPath ? 'page' : undefined}>International Business</Link>
               <Link href="/en/about" className={navLinkClass}>About Us</Link>
@@ -219,7 +223,7 @@ function HeaderNavigation({ path, lang, findMeQuery, internationalReturn = false
             </>
           )}
         </nav>
-        <details ref={mobileRef} className="group relative ml-auto lg:hidden">
+        <details ref={mobileRef} className="group relative ml-auto xl:hidden">
           <summary aria-label={lang === 'pt' ? 'Abrir menu de navegação' : 'Open navigation menu'}
             className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-md px-2 py-2 text-sm font-semibold text-[#F2C94C] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F2C94C] [&::-webkit-details-marker]:hidden">
             <span aria-hidden="true" className="text-lg">☰</span>
@@ -227,11 +231,12 @@ function HeaderNavigation({ path, lang, findMeQuery, internationalReturn = false
             <span aria-hidden="true" className="text-xs group-open:rotate-180">▾</span>
           </summary>
           <nav aria-label={lang === 'pt' ? 'Navegação móvel' : 'Mobile navigation'}
-            className="absolute right-0 top-full z-[80] mt-3 w-[min(20rem,calc(100vw-2rem))] max-w-[calc(100vw-2rem)] rounded-xl border border-[#b28b29] bg-[#22262D] p-3 text-sm shadow-2xl">
+            className="absolute right-0 top-full z-[80] mt-3 w-[min(20rem,calc(100vw-2rem))] max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-6rem)] overflow-y-auto rounded-xl border border-[#b28b29] bg-[#22262D] p-3 text-sm shadow-2xl">
             <div className="flex flex-col gap-1">
               <Link href={`/${lang}`} className="rounded-lg px-3 py-3 text-[#F2C94C] hover:bg-white/10">{lang === 'pt' ? 'Início' : 'Home'}</Link>
               <Link href={lang === 'pt' ? '/pt/restaurantes' : '/en/restaurants'} className="rounded-lg px-3 py-3 text-[#F2C94C] hover:bg-white/10">{lang === 'pt' ? 'Restaurantes' : 'Restaurants'}</Link>
               <Link href={findMeHref} onClick={switchLanguage} aria-current={isFindMe ? 'page' : undefined} className="rounded-lg px-3 py-3 text-[#F2C94C] hover:bg-white/10">{lang === 'pt' ? 'MeAcha' : 'FindMe'}</Link>
+              <Link href={nationalPath} onClick={switchLanguage} aria-current={path === nationalPath ? 'page' : undefined} className="rounded-lg px-3 py-3 text-[#F2C94C] hover:bg-white/10">{lang === 'pt' ? 'Negócios Nacionais' : 'National Business'}</Link>
               <Link href={communityPath} onClick={switchLanguage} aria-current={path === communityPath ? 'page' : undefined} className="rounded-lg px-3 py-3 text-[#F2C94C] hover:bg-white/10">{lang === 'pt' ? 'Comunidade' : 'Community'}</Link>
               <Link href={internationalPath} onClick={switchLanguage} aria-current={path === internationalPath ? 'page' : undefined} className="rounded-lg px-3 py-3 text-[#F2C94C] hover:bg-white/10">{lang === 'pt' ? 'Negócios Internacionais' : 'International Business'}</Link>
               <Link href={lang === 'pt' ? '/pt/sobre' : '/en/about'} className="rounded-lg px-3 py-3 text-[#F2C94C] hover:bg-white/10">{lang === 'pt' ? 'Sobre Nós' : 'About Us'}</Link>
