@@ -17,7 +17,7 @@ export default async function Page({searchParams}:{searchParams:Promise<{result?
     {result&&<p role="status" className="mt-4 rounded-lg bg-white p-4">{result==='saved'?'Comment review saved.':result==='stale'?'Comment changed or no longer eligible.':result==='invalid'?'Enter a valid review note and decision.':'Unable to save review.'}</p>}
     {rows.length===0&&<p className="mt-5">No accommodation comments submitted.</p>}
     {rows.map(row=><article key={row.id} className="mt-4 rounded-xl border border-[#ded8c5] bg-white p-5">
-      <h2 className="font-semibold">{row.accommodation_name}</h2><p className="mt-1 text-sm">{row.public_name} · {row.status} · {row.created_at}{row.edited_at&&(' · Edited '+row.edited_at)}</p><p className="mt-3 whitespace-pre-line break-words">{row.body}</p>
+      <h2 className="font-semibold">{row.accommodation_name}</h2><p className="mt-1 text-sm">{row.public_name} · {row.author_identity==='personal'?'Personal account':'Business account'} · {row.status} · {row.created_at}{row.edited_at&&(' · Edited '+row.edited_at)}</p><p className="mt-3 whitespace-pre-line break-words">{row.body}</p>
       {row.review_note&&<p className="mt-3 break-words text-sm text-[#555]">Private review note: {row.review_note}</p>}
       {['pending','approved'].includes(row.status??'')&&<form action={moderateAccommodationComment} className="mt-4 space-y-3 border-t border-[#ded8c5] pt-4">
         <input type="hidden" name="id" value={row.id??''}/><input type="hidden" name="expected" value={row.status??''}/><input type="hidden" name="version" value={row.version??''}/>

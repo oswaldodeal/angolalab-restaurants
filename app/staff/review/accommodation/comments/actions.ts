@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { staffAuthorized } from '@/lib/staff-auth';
-import { prepareAccommodationComments } from '@/lib/accommodation-comments';
+import { prepareAccommodationComments, accommodationCommentIdentities } from '@/lib/accommodation-comments';
 import { executePrivateSql, sqlRows } from '@/lib/turso';
 const path='/staff/review/accommodation/comments';
 export async function moderateAccommodationComment(form:FormData) {
@@ -15,8 +15,8 @@ export async function moderateAccommodationComment(form:FormData) {
   try{
     await prepareAccommodationComments();
     property=sqlRows(await executePrivateSql("SELECT accommodation_id FROM accommodation_comments WHERE id=?",[id]))[0]?.accommodation_id??null;
-    const write=await executePrivateSql(`UPDATE accommodation_comments SET status=?,review_note=?,reviewed_at=CURRENT_TIMESTAMP,version=?
-      WHERE id=? AND status=? AND version=? AND (?='rejected' OR (status='pending' AND EXISTS(SELECT 1 FROM restaurant_commenters u WHERE u.user_id=accommodation_comments.user_id AND u.active=1)
+    const write=await executePrivateSql(`${accommodationCommentIdentities} UPDATE accommodation_comments SET status=?,review_note=?,reviewed_at=CURRENT_TIMESTAMP,version=?
+      WHERE id=? AND status=? AND version=? AND (?='rejected' OR (status='pending' AND EXISTS(SELECT 1 FROM comment_identities i WHERE i.user_id=accommodation_comments.user_id AND i.identity_key=accommodation_comments.author_identity)
       AND EXISTS(SELECT 1 FROM accommodation_submissions a WHERE a.id=accommodation_comments.accommodation_id AND a.status='basic' AND a.owner_id<>accommodation_comments.user_id)))`,[decision,note,randomUUID(),id,expected,version,decision]);
     result=write.affected_row_count===1?'saved':'stale';
   }catch{}
