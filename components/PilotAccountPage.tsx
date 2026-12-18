@@ -1,3 +1,5 @@
+import AccommodationRecruitmentInbox from './AccommodationRecruitmentInbox';
+import {accommodationRecruitmentReferral} from '@/lib/accommodation-recruitment';
 import TravelRecruitmentInbox from '@/components/TravelRecruitmentInbox';
 import RecruitmentInbox from '@/components/RecruitmentInbox';
 import FollowedTravelAgencies from './FollowedTravelAgencies';
@@ -23,11 +25,12 @@ type Props = {
   travelRegistration?: boolean;
   accommodationRegistration?: boolean;
   findmeReturn?: string | string[];
+  accommodationJob?: string | string[];
   accommodationReturn?: string | string[];
   mode: 'sign-in' | 'sign-up' | 'account';
 };
 
-export default async function PilotAccountPage({ language, mode, restaurantId, agencyId, travelRegistration, accommodationRegistration, findmeReturn, accommodationReturn }: Props) {
+export default async function PilotAccountPage({ language, mode, restaurantId, agencyId, travelRegistration, accommodationRegistration, findmeReturn, accommodationReturn, accommodationJob }: Props) {
   if (!accountsConfigured()) return <AccountUnavailable language={language} />;
 
   const pt = language === 'pt';
@@ -43,9 +46,11 @@ export default async function PilotAccountPage({ language, mode, restaurantId, a
   const propertyId = typeof accommodationReturn === 'string' && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(accommodationReturn) ? accommodationReturn : undefined;
   const propertyReturn = propertyId ? (pt ? '/pt/alojamentos/' : '/en/accommodation/') + propertyId + '?comments=1#comments' : undefined;
   const withPropertyReturn = (url:string) => propertyId ? url+(url.includes('?')?'&':'?')+'accommodationReturn='+encodeURIComponent(propertyId) : url;
-  const signInUrl = withPropertyReturn(withAccommodation(withReturn(addAgency(withRestaurantReferral(pt ? '/pt/entrar' : '/en/signin', restaurantId)))));
-  const signUpUrl = withPropertyReturn(withAccommodation(withReturn(addAgency(withRestaurantReferral(pt ? '/pt/registar' : '/en/signup', restaurantId)))));
-  const accountUrl = addAgency(withRestaurantReferral(pt ? '/pt/conta' : '/en/account', restaurantId));
+  const jobId=accommodationRecruitmentReferral(accommodationJob);
+  const withJob=(url:string)=>jobId?url+(url.includes('?')?'&':'?')+'accommodationJob='+encodeURIComponent(jobId):url;
+  const signInUrl = withJob( withPropertyReturn(withAccommodation(withReturn(addAgency(withRestaurantReferral(pt ? '/pt/entrar' : '/en/signin', restaurantId))))));
+  const signUpUrl = withJob( withPropertyReturn(withAccommodation(withReturn(addAgency(withRestaurantReferral(pt ? '/pt/registar' : '/en/signup', restaurantId))))));
+  const accountUrl = withJob(addAgency(withRestaurantReferral(pt ? '/pt/conta' : '/en/account', restaurantId)))+(jobId?'#accommodation-recruitment':'');
   const destination = accommodationRegistration ? (pt ? '/pt/alojamentos/registar' : '/en/accommodation/register') : travelRegistration ? (pt ? '/pt/viagens/registar' : '/en/travelling/register') : (propertyReturn ?? returnPath ?? accountUrl);
   const { userId } = await auth();
 
@@ -83,6 +88,7 @@ export default async function PilotAccountPage({ language, mode, restaurantId, a
             {userId && <FollowedTravelAgencies userId={userId} language={language}/>}
             {userId && <RecruitmentInbox language={language} restaurantId={restaurantId}/>}
             {userId && <TravelRecruitmentInbox language={language} agencyId={agencyId}/>}
+            {userId && <AccommodationRecruitmentInbox language={language} propertyId={jobId}/>}
             {userId && <CustomerTravelOrders userId={userId} language={language} />}
             {userId && <OwnerTravelAgencies userId={userId} language={language} />}
             <Link href={pt?'/pt/alojamentos/registar':'/en/accommodation/register'} className="mt-5 block rounded-xl border border-[#ded8c5] p-4 font-semibold text-emerald-800">{pt?'Os meus alojamentos':'My accommodation'} →</Link>

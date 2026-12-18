@@ -27,9 +27,21 @@ export async function reviewAccommodationVerification(form:FormData) {
   try{
     await prepareAccommodations();
     const now=new Date().toISOString();
-    const write=decision==='approve'?await executePrivateSql("UPDATE accommodation_submissions SET verified_at=?, verification_note=?, verification_reviewed_at=? WHERE id=? AND status='basic' AND verified_at IS NULL AND verification_requested_at=? AND length(trim(address))>0 AND length(trim(phone))>0",[now,note.trim(),now,id,expected]):decision==='reject'?await executePrivateSql("UPDATE accommodation_submissions SET verification_requested_at=NULL,verification_note=?,verification_reviewed_at=? WHERE id=? AND status='basic' AND verified_at IS NULL AND verification_requested_at=?",[note.trim(),now,id,expected]):await executePrivateSql("UPDATE accommodation_submissions SET verified_at=NULL,verification_requested_at=NULL,verification_note=?,verification_reviewed_at=? WHERE id=? AND status='basic' AND verified_at=?",[note.trim(),now,id,expected]);
+    const write=decision==='approve'?await executePrivateSql("UPDATE accommodation_submissions SET verified_at=?, verification_note=?, verification_reviewed_at=? WHERE id=? AND status='basic' AND verified_at IS NULL AND verification_requested_at=? AND length(trim(address))>0 AND length(trim(phone))>0",[now,note.trim(),now,id,expected]):decision==='reject'?await executePrivateSql("UPDATE accommodation_submissions SET verification_requested_at=NULL,verification_note=?,verification_reviewed_at=? WHERE id=? AND status='basic' AND verified_at IS NULL AND verification_requested_at=?",[note.trim(),now,id,expected]):await executePrivateSql("UPDATE accommodation_submissions SET verified_at=NULL,verification_requested_at=NULL,verification_note=?,verification_reviewed_at=?,pro_at=NULL,pro_requested_at=NULL,employment_status='hidden' WHERE id=? AND status='basic' AND verified_at=?",[note.trim(),now,id,expected]);
     result=write.affected_row_count===1?'verification-'+decision:'stale';
   }catch{}
   for(const path of [reviewPath,'/pt/alojamentos','/en/accommodation','/pt/alojamentos/registar','/en/accommodation/register','/pt/alojamentos/'+id,'/en/accommodation/'+id,'/pt/alojamentos/'+id+'/gerir','/en/accommodation/'+id+'/manage'])revalidatePath(path);
   redirect(reviewPath+'?result='+result);
+}
+
+export async function reviewAccommodationPro(form:FormData){
+ if(!await staffAuthorized())redirect('/staff/review/login');
+ const id=form.get('id'),note=form.get('note'),decision=form.get('decision'),expected=form.get('expected');
+ if(typeof id!=='string'||!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(id)||typeof note!=='string'||note.trim().length<20||note.length>2000||typeof decision!=='string'||!['approve','reject','revoke'].includes(decision)||typeof expected!=='string'||!expected||expected.length>64||(decision==='approve'&&form.get('confirm')!=='on'))redirect(reviewPath+'?result=pro-invalid');
+ let result='error';
+ try{await prepareAccommodations();const now=new Date().toISOString();
+ const write=decision==='approve'?await executePrivateSql("UPDATE accommodation_submissions SET pro_at=?,pro_note=?,pro_reviewed_at=?,employment_status='hidden' WHERE id=? AND status='basic' AND verified_at IS NOT NULL AND pro_at IS NULL AND pro_requested_at=?",[now,note.trim(),now,id,expected]):decision==='reject'?await executePrivateSql("UPDATE accommodation_submissions SET pro_requested_at=NULL,pro_note=?,pro_reviewed_at=? WHERE id=? AND status='basic' AND verified_at IS NOT NULL AND pro_at IS NULL AND pro_requested_at=?",[note.trim(),now,id,expected]):await executePrivateSql("UPDATE accommodation_submissions SET pro_at=NULL,pro_requested_at=NULL,pro_note=?,pro_reviewed_at=?,employment_status='hidden' WHERE id=? AND status='basic' AND pro_at=?",[note.trim(),now,id,expected]);
+ result=write.affected_row_count===1?'pro-'+decision:'stale';}catch{}
+ for(const path of [reviewPath,'/pt/alojamentos','/en/accommodation','/pt/alojamentos/registar','/en/accommodation/register','/pt/alojamentos/'+id,'/en/accommodation/'+id,'/pt/alojamentos/'+id+'/gerir','/en/accommodation/'+id+'/manage','/pt/conta','/en/account'])revalidatePath(path);
+ redirect(reviewPath+'?result='+result);
 }
