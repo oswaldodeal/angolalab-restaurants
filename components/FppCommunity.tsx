@@ -1,4 +1,4 @@
-import FollowedTravelAgencies from './FollowedTravelAgencies';
+import FollowedBusinesses from './FollowedBusinesses';
 import FollowedPeople from './FollowedPeople';
 import { auth } from '@clerk/nextjs/server';
 import { getProfessionalProfile } from '@/lib/professional-profile';
@@ -54,7 +54,7 @@ export default async function FppCommunity({ language, restaurantId, postId, pos
           canOpenComposer={Boolean(user?.userId && profile)}
           followedAgencies={!postId && user?.userId ? <>
             <FollowedPeople userId={user.userId} language={language} />
-            <FollowedTravelAgencies userId={user.userId} language={language} />
+            <FollowedBusinesses userId={user.userId} language={language} />
           </> : null}
           composer={user?.userId && profile ? participation
             ? <FppParticipation language={language} posts={participation[0]} blocked={participation[1]} businesses={participation[2]} />
