@@ -125,3 +125,18 @@ export async function decideDemandSignal(id:string,revision:string,status:'valid
  AND EXISTS(SELECT 1 FROM fpp_posts p WHERE p.id=meacha_demand_signals.post_id AND p.status='published')`,[status,note,randomUUID(),id,revision,status]);
  return result.affected_row_count===1;
 }
+
+// MP03: only banded, thresholded, validated signals for Angola leave staff scope.
+export const demandOpportunityThreshold=5;
+export async function demandOpportunities(){
+ await prepareMeachaDemand();
+ return sqlRows(await executePrivateSql(`SELECT d.item_id,d.country,d.city,d.signal_kind,
+ CASE WHEN COUNT(DISTINCT p.user_id)>=20 THEN '20+'
+ WHEN COUNT(DISTINCT p.user_id)>=10 THEN '10–19' ELSE '5–9' END AS interest_band
+ FROM meacha_demand_signals d JOIN fpp_posts p ON p.id=d.post_id
+ WHERE ${activeDemand} AND d.review_status='validated' AND d.country='AO'
+ AND COALESCE(p.restaurant_id,'')='' AND p.user_id IS NOT NULL AND p.user_id<>''
+ GROUP BY d.item_id,d.country,d.city,d.signal_kind
+ HAVING COUNT(DISTINCT p.user_id)>=CAST(? AS INTEGER)
+ ORDER BY d.city,d.item_id,d.signal_kind LIMIT 200`,[String(demandOpportunityThreshold)]));
+}

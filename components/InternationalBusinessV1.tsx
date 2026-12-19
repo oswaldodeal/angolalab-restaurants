@@ -52,6 +52,7 @@ export default function InternationalBusinessV1({ language }: { language: 'en' |
             </Link>
           ))}
         </div>
+        <Link href={'/findme/opportunities?lang='+language+'&from=international'} className="mt-5 flex flex-col gap-2 rounded-xl border border-[#c9ae72] bg-white p-5 transition-colors hover:border-[#927018] hover:bg-[#fffcf4] sm:flex-row sm:items-center sm:justify-between"><span className="font-semibold">{pt?'MeAcha Plus · Inteligência de procura':'MeAcha Plus · Demand Intelligence'}</span><span className="text-sm font-semibold text-emerald-700">{pt?'Possíveis oportunidades de negócio em Angola':'Potential business opportunities in Angola'} →</span></Link>
         <section className="mt-8 rounded-xl border border-[#c9ae72] bg-white p-5 sm:p-7" aria-labelledby="international-registration-title">
           <h2 id="international-registration-title" className="text-xl font-bold">{pt ? 'Como aderir à AngolaLab' : 'How to join AngolaLab'}</h2>
           <p className="mt-3 max-w-3xl leading-7 text-[#555]">{pt ? 'Crie uma conta AngolaLab, seleccione a categoria da sua empresa e consulte as opções de registo. Utilize o país e a cidade reais da sua empresa. O registo de novos sectores e a publicação de produtos de fornecedores internacionais continuam em desenvolvimento.' : 'Create an AngolaLab account, choose your business category and check the available registration options. Use your company’s actual country and city. Registration for new sectors and product publishing for overseas suppliers are still in development.'}</p>

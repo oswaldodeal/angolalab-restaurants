@@ -269,6 +269,7 @@ export default async function FindMe({ searchParams }: PageProps<'/findme'>) {
             : (pt ? 'Escolha o que procura.' : 'Choose what you want to explore.')}
         </p>
         <p className="mt-2 text-sm text-[#555]">{pt ? 'O MeAcha apresenta perfis Pro Verificados do AngolaLab.' : 'FindMe features AngolaLab Pro Verified profiles.'}</p>
+        <a href={'/findme/opportunities?lang='+(pt?'pt':'en')} className="mt-3 inline-block text-sm font-semibold text-emerald-800 underline">{pt?'MeAcha Plus · Inteligência de procura':'MeAcha Plus · Demand Intelligence'}</a>
         {signedIn && <section aria-label={pt?'O seu espaço MeAcha':'Your FindMe space'} className="mt-6 rounded-xl border border-[#ded8c5] bg-white p-4 sm:p-5">
           <details className="group/account">
           <summary className="flex cursor-pointer list-none items-center gap-3 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 [&::-webkit-details-marker]:hidden">

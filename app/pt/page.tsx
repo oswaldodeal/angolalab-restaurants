@@ -33,6 +33,7 @@ export default function EcosystemHomePage() {
      <Link href="/pt/saude-beleza" className="group flex min-h-28 flex-col justify-between rounded-xl border border-[#c9ae72] bg-white p-5 transition-colors hover:border-[#927018] hover:bg-[#fffcf4]"><span className="text-lg font-bold">Saúde e Beleza</span><span className="mt-3 text-sm font-semibold text-emerald-700">Explorar serviços →</span></Link>
     </div>
     <p className="mt-5 text-sm leading-6 text-[#70695b]">O registo das novas categorias empresariais está em preparação.</p>
+    <Link href="/findme/opportunities?lang=pt&amp;from=national" className="mt-5 flex flex-col gap-2 rounded-xl border border-[#c9ae72] bg-white p-5 transition-colors hover:border-[#927018] hover:bg-[#fffcf4] sm:flex-row sm:items-center sm:justify-between"><span className="font-semibold">MeAcha Plus · Inteligência de procura</span><span className="text-sm font-semibold text-emerald-700">Possíveis oportunidades de negócio →</span></Link>
     <HomeUserGuide language="pt" />
    </div>
   </section>
