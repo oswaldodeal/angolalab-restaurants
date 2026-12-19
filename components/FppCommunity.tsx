@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { matchPostIntent } from '@/lib/fpp-matching';
 import { accountsConfigured } from '@/lib/account-auth';
 import FppParticipation from './FppParticipation';
+import FppCommunityActions from './FppCommunityActions';
 import { isPilotContactBlocked, verifiedContactKeys } from '@/lib/pilot-access-blocks';
 import { getOwnFppPosts, getFppBusinesses, getPublishedFppPosts } from '@/lib/fpp-community';
 import { fppPostTypes, type FppPostType } from '@/lib/fpp-posts';
@@ -37,7 +38,6 @@ export default async function FppCommunity({ language, restaurantId, postId, pos
   const tiers = pt
     ? { basic: 'Perfil Básico', verified: 'Perfil Verificado', pro: 'Perfil Pro' }
     : { basic: 'Basic profile', verified: 'Verified profile', pro: 'Pro profile' };
-  const signup = withRestaurantReferral(pt ? '/pt/registar' : '/en/signup', restaurantId);
   const account = withRestaurantReferral(pt ? '/pt/conta' : '/en/account', restaurantId);
 
   return (
@@ -47,24 +47,16 @@ export default async function FppCommunity({ language, restaurantId, postId, pos
           {pt ? 'Comunidade da AngolaLab' : 'AngolaLab Community'}
         </h1>
         <p className="mt-3">{pt ? 'Procure produtos a preços acessíveis, partilhe ideias e colabore com profissionais e estudantes com o suporte do MeAcha.' : 'Find affordable products, share ideas and collaborate with professionals and students with support from FindMe.'}</p>
-        <div className="mt-5 border-b border-[#D2AC37] pb-6">
-          <Link href={signup} className="inline-flex rounded-lg bg-[#252a32] px-4 py-2 font-semibold text-white">
-            {pt ? 'Criar conta AngolaLab' : 'Create an AngolaLab account'}
-          </Link>
-          <div className="mt-4 grid grid-cols-2 gap-2 sm:gap-3">
-            <Link href={account + '#professional-profile'} className="inline-flex min-h-12 items-center justify-center rounded-lg border border-[#d4af37] bg-[#f3f2ef] px-3 py-3 text-center text-sm font-semibold leading-5 text-[#252a32] transition-colors hover:bg-[#fffaf0] hover:text-[#76570f] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#927018] sm:px-4">
-              {pt ? 'A minha conta' : 'My account'}
-            </Link>
-            <Link href={pt ? '/pt/profissionais/diretorio' : '/en/professionals/directory'} className="inline-flex min-h-12 items-center justify-center rounded-lg border border-[#d4af37] bg-[#f3f2ef] px-3 py-3 text-center text-sm font-semibold leading-5 text-[#252a32] transition-colors hover:bg-[#fffaf0] hover:text-[#76570f] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#927018] sm:px-4">
-              {pt ? 'Diretório de pessoas' : 'People directory'}
-            </Link>
-          </div>
-        </div>
-        {!postId&&user?.userId&&<FollowedTravelAgencies userId={user.userId} language={language}/>}
-        {user?.userId && (profile ? participation ? <details className="mt-5 rounded-xl border border-[#ded8c5] border-t-4 border-t-[#b18d32] bg-[#fffdf8] p-5">
-          <summary className="cursor-pointer font-semibold text-emerald-800">{pt ? 'Criar publicação' : 'Create post'}</summary>
-          <FppParticipation language={language} posts={participation[0]} blocked={participation[1]} businesses={participation[2]} />
-        </details> : <p role="status" className="mt-4 text-red-700">{pt ? 'Não foi possível carregar o formulário. Tenta novamente.' : 'Unable to load the post form. Please try again.'}</p> : <Link href={account + '#professional-profile'} className="mt-4 inline-block font-semibold text-emerald-800 underline">{pt ? 'Configurar perfil para publicar' : 'Set up your profile to post'}</Link>)}
+        <FppCommunityActions
+          language={language}
+          accountHref={account + '#professional-profile'}
+          canOpenComposer={Boolean(user?.userId && profile)}
+          followedAgencies={!postId && user?.userId ? <FollowedTravelAgencies userId={user.userId} language={language} /> : null}
+          composer={user?.userId && profile ? participation
+            ? <FppParticipation language={language} posts={participation[0]} blocked={participation[1]} businesses={participation[2]} />
+            : <p role="status" className="text-red-700">{pt ? 'Não foi possível carregar o formulário. Tenta novamente.' : 'Unable to load the post form. Please try again.'}</p>
+            : null}
+        />
         {!postId && <form method="get" action={pt ? '/pt/profissionais' : '/en/professionals'} className="mt-6 flex flex-wrap items-end gap-3">
           {restaurantId && <input type="hidden" name="restaurant" value={restaurantId} />}
           <label className="block text-sm font-semibold">
