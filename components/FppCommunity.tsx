@@ -1,4 +1,5 @@
 import FollowedTravelAgencies from './FollowedTravelAgencies';
+import FollowedPeople from './FollowedPeople';
 import { auth } from '@clerk/nextjs/server';
 import { getProfessionalProfile } from '@/lib/professional-profile';
 import { getPublishedFppComments } from '@/lib/fpp-comments';
@@ -51,7 +52,10 @@ export default async function FppCommunity({ language, restaurantId, postId, pos
           language={language}
           accountHref={account + '#professional-profile'}
           canOpenComposer={Boolean(user?.userId && profile)}
-          followedAgencies={!postId && user?.userId ? <FollowedTravelAgencies userId={user.userId} language={language} /> : null}
+          followedAgencies={!postId && user?.userId ? <>
+            <FollowedPeople userId={user.userId} language={language} />
+            <FollowedTravelAgencies userId={user.userId} language={language} />
+          </> : null}
           composer={user?.userId && profile ? participation
             ? <FppParticipation language={language} posts={participation[0]} blocked={participation[1]} businesses={participation[2]} />
             : <p role="status" className="text-red-700">{pt ? 'Não foi possível carregar o formulário. Tenta novamente.' : 'Unable to load the post form. Please try again.'}</p>
