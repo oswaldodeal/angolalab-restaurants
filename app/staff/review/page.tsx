@@ -38,6 +38,7 @@ export default async function StaffReview({ searchParams }: { searchParams: Prom
         <Link href="/staff/review/fpp" className="mt-4 inline-block font-semibold text-emerald-800 underline">FPP admin</Link>
         <Link href="/staff/review/travel" className="inline-block font-semibold text-emerald-800 underline">Travel agencies</Link>
         <Link href="/staff/review/accommodation" className="inline-block font-semibold text-emerald-800 underline">Accommodation registrations</Link>
+        <Link href="/staff/review/meacha-demand" className="inline-block font-semibold text-emerald-800 underline">MeAcha Plus · MP01 (private)</Link>
         <Link href="/staff/review/fpp/research" className="mt-4 inline-block font-semibold text-emerald-800 underline">IT Intelligence Research</Link>
         <Link href="/staff/review/aeis" className="font-semibold text-emerald-800 underline">AEIS Research Publishing</Link>
         <p role="alert" className="mt-6 rounded-lg border border-red-200 bg-red-50 p-5">

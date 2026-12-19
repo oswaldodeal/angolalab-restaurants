@@ -6,6 +6,7 @@ import { getPublishedFppComments } from '@/lib/fpp-comments';
 import FppPostComments, { AuthorLink } from './FppPostComments';
 import Link from 'next/link';
 import { matchPostIntent } from '@/lib/fpp-matching';
+import { detectDemand } from '@/lib/meacha-demand-rules';
 import { accountsConfigured } from '@/lib/account-auth';
 import FppParticipation from './FppParticipation';
 import FppCommunityActions from './FppCommunityActions';
@@ -89,6 +90,7 @@ export default async function FppCommunity({ language, restaurantId, postId, pos
             </div>
             <p className="mt-3 whitespace-pre-wrap break-words">{post.body}</p>
             {matchPostIntent(post.title, post.body) && <Link href={`/findme?lang=${language}&category=${matchPostIntent(post.title, post.body) === 'travel-offers' ? 'travel-offers' : matchPostIntent(post.title, post.body) === 'offers' ? 'offers' : 'businesses'}&post=${encodeURIComponent(post.id)}#findme-results`} className="mt-3 inline-block rounded-lg border border-[#b18d32] bg-[#fffaf0] px-3 py-2 text-sm font-semibold text-[#76570f]">{pt ? 'MeAcha · Possíveis correspondências' : 'FindMe · Potential matches'}</Link>}
+            {!post.business_id&&participation?.[0].some(own=>own.id===post.id)&&detectDemand(post.title,post.body)&&<Link href={'/findme/demand?'+new URLSearchParams({lang:language,post:post.id})} className="mt-3 ml-2 inline-block rounded-lg border border-[#b18d32] bg-[#fffaf0] px-3 py-2 text-sm font-semibold text-[#76570f]">{pt?'MeAcha Plus · Inteligência de procura':'MeAcha Plus · Demand Intelligence'}</Link>}
             <FppPostComments language={language} postId={post.id} comments={commentsByPost.get(post.id)}
               commentsUnavailable={comments === null} account={account} signedIn={Boolean(user?.userId)}
               canComment={Boolean(profile)} open={postId === post.id || undefined} />
