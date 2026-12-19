@@ -14,9 +14,11 @@ import { withRestaurantReferral } from '@/lib/restaurant-referral';
 
 export default async function FppCommunity({ language, restaurantId, postId, postType }: { language: 'en' | 'pt'; restaurantId?: string; postId?: string; postType?: FppPostType }) {
   const pt = language === 'pt';
-  const [posts, user] = accountsConfigured()
-    ? await Promise.all([getPublishedFppPosts(postId, postType).catch(() => null), auth()])
-    : [null, null];
+  const configured = accountsConfigured();
+  const user = configured ? await auth() : null;
+  const posts = configured
+    ? await getPublishedFppPosts(postId, postType, user?.userId ?? undefined).catch(() => null)
+    : null;
   const comments = await getPublishedFppComments(posts?.map(post => post.id) ?? []).catch(() => null);
   const profile = user?.userId ? await getProfessionalProfile(user.userId).catch(() => null) : null;
   const participation = user?.userId && profile ? await Promise.all([
@@ -45,16 +47,18 @@ export default async function FppCommunity({ language, restaurantId, postId, pos
           {pt ? 'Comunidade da AngolaLab' : 'AngolaLab Community'}
         </h1>
         <p className="mt-3">{pt ? 'Procure produtos a preços acessíveis, partilhe ideias e colabore com profissionais e estudantes com o suporte do MeAcha.' : 'Find affordable products, share ideas and collaborate with professionals and students with support from FindMe.'}</p>
-        <div className="mt-5 flex flex-wrap items-center gap-4 border-b border-[#D2AC37] pb-6">
-          <Link href={signup} className="rounded-lg bg-[#252a32] px-4 py-2 font-semibold text-white">
+        <div className="mt-5 border-b border-[#D2AC37] pb-6">
+          <Link href={signup} className="inline-flex rounded-lg bg-[#252a32] px-4 py-2 font-semibold text-white">
             {pt ? 'Criar conta AngolaLab' : 'Create an AngolaLab account'}
           </Link>
-          <Link href={account + '#professional-profile'} className="font-semibold text-emerald-800 underline">
-            {pt ? 'A minha conta' : 'My account'}
-          </Link>
-          <Link href={pt ? '/pt/profissionais/diretorio' : '/en/professionals/directory'} className="font-semibold text-emerald-800 underline">
-            {pt ? 'Diretório de pessoas' : 'People directory'}
-          </Link>
+          <div className="mt-4 grid grid-cols-2 gap-2 sm:gap-3">
+            <Link href={account + '#professional-profile'} className="inline-flex min-h-12 items-center justify-center rounded-lg border border-[#d4af37] bg-[#f3f2ef] px-3 py-3 text-center text-sm font-semibold leading-5 text-[#252a32] transition-colors hover:bg-[#fffaf0] hover:text-[#76570f] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#927018] sm:px-4">
+              {pt ? 'A minha conta' : 'My account'}
+            </Link>
+            <Link href={pt ? '/pt/profissionais/diretorio' : '/en/professionals/directory'} className="inline-flex min-h-12 items-center justify-center rounded-lg border border-[#d4af37] bg-[#f3f2ef] px-3 py-3 text-center text-sm font-semibold leading-5 text-[#252a32] transition-colors hover:bg-[#fffaf0] hover:text-[#76570f] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#927018] sm:px-4">
+              {pt ? 'Diretório de pessoas' : 'People directory'}
+            </Link>
+          </div>
         </div>
         {!postId&&user?.userId&&<FollowedTravelAgencies userId={user.userId} language={language}/>}
         {user?.userId && (profile ? participation ? <details className="mt-5 rounded-xl border border-[#ded8c5] border-t-4 border-t-[#b18d32] bg-[#fffdf8] p-5">

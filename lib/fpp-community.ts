@@ -120,12 +120,27 @@ type FeedPost = Omit<FppPost, 'status'> & {
   business_tier: 'basic' | 'verified' | 'pro' | null;
 };
 
-export async function getPublishedFppPosts(postId?: string, postType?: FppPostType) {
+// Only personal-to-person follows affect the personal Community feed.
+async function followedFppPeople(userId: string): Promise<string[]> {
+  try {
+    const rows = sqlRows(await executePrivateSql(
+      "SELECT substr(target, 8) AS user_id FROM community_relationships WHERE source = ? AND substr(target, 1, 7) = 'person:'",
+      ['person:' + userId],
+    ));
+    return rows.flatMap(row => row.user_id ? [row.user_id] : []);
+  } catch {
+    // The relationship table may not exist until the first follow. Keep the public feed available.
+    return [];
+  }
+}
+
+export async function getPublishedFppPosts(postId?: string, postType?: FppPostType, viewerUserId?: string) {
   await prepareFppCommunity();
+  const followedPeople = viewerUserId && !postId ? await followedFppPeople(viewerUserId) : [];
   try {
     await prepareVisitorSettings();
     await prepareRestaurantDatabase();
-    return await readFppFeed(postId, postType);
+    return await readFppFeed(postId, postType, followedPeople);
   } catch (error) {
     console.error('FPP feed enrichment failed:', error instanceof Error ? error.message : 'unknown');
     const rows = sqlRows(await executePrivateSql(`SELECT id, COALESCE(post_type, extended_kind, kind_override, kind) AS kind, title, body, author_name FROM fpp_posts
@@ -135,7 +150,14 @@ export async function getPublishedFppPosts(postId?: string, postType?: FppPostTy
   }
 }
 
-async function readFppFeed(postId?: string, postType?: FppPostType) {
+async function readFppFeed(postId?: string, postType?: FppPostType, followedPeople: string[] = []) {
+  // Order before LIMIT so older followed posts are not lost from the priority group.
+  // A restaurant linked to the same person remains a business publication.
+  const priority = followedPeople.length
+    ? 'CASE WHEN l.id IS NULL AND p.user_id IN (SELECT value FROM json_each(?)) THEN 0 ELSE 1 END, '
+    : '';
+  const values = postId ? [postId] : postType ? [postType] : [];
+  if (followedPeople.length) values.push(JSON.stringify(followedPeople));
   return sqlRows(await executePrivateSql(`SELECT p.id, COALESCE(p.post_type, p.extended_kind, p.kind_override, p.kind) AS kind, p.title, p.body, p.author_name,
       CASE WHEN ${visiblePhoto} AND json_extract(s.preferences, '$.photo') <> '' THEN 1 ELSE 0 END AS has_photo,
       l.id AS business_id, l.name AS business_name,
@@ -147,7 +169,7 @@ async function readFppFeed(postId?: string, postType?: FppPostType) {
     ${fppBusinessJoin}
     LEFT JOIN restaurant_verified_contacts v ON v.id = l.id
     LEFT JOIN restaurant_pro_plans plans ON plans.id = l.id
-    WHERE p.status = 'published' AND (COALESCE(p.restaurant_id, '') = '' OR l.id IS NOT NULL) ${postId ? 'AND p.id = ?' : postType ? 'AND COALESCE(p.post_type, p.extended_kind, p.kind_override, p.kind) = ?' : ''} ORDER BY p.published_at DESC, p.id DESC LIMIT 50`, postId ? [postId] : postType ? [postType] : [])) as unknown as FeedPost[];
+    WHERE p.status = 'published' AND (COALESCE(p.restaurant_id, '') = '' OR l.id IS NOT NULL) ${postId ? 'AND p.id = ?' : postType ? 'AND COALESCE(p.post_type, p.extended_kind, p.kind_override, p.kind) = ?' : ''} ORDER BY ${priority}p.published_at DESC, p.id DESC LIMIT 50`, values)) as unknown as FeedPost[];
 }
 
 export type FppDirectoryProfile = {
