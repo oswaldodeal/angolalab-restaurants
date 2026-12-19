@@ -3,7 +3,7 @@ import { auth } from '@clerk/nextjs/server';
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { accountsConfigured } from '@/lib/account-auth';
-import { recordDemand,withdrawDemand } from '@/lib/meacha-demand';
+import { recordDemand,withdrawDemand,deleteDemand } from '@/lib/meacha-demand';
 import { verifiedContactKeys,isPilotContactBlocked } from '@/lib/pilot-access-blocks';
 export async function changeDemandSignal(form:FormData){
  const post=form.get('post'),language=form.get('lang')==='pt'?'pt':'en';
@@ -15,6 +15,10 @@ export async function changeDemandSignal(form:FormData){
  let result='unavailable';
  try{
   if(form.get('action')==='withdraw')result=await withdrawDemand(post,userId)?'withdrawn':'denied';
+  else if(form.get('action')==='delete'){
+   const title=form.get('titleConfirmation');
+   result=typeof title==='string'&&title.length<=500&&await deleteDemand(post,userId,title)?'deleted':'confirmation';
+  }
   else if(form.get('consent')==='on'&&form.get('action')==='record'){
    const keys=await verifiedContactKeys(userId);
    result=!JSON.parse(keys).length||await isPilotContactBlocked(keys)?'denied':await recordDemand(post,userId);
