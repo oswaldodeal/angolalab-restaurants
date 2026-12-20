@@ -7,9 +7,9 @@ export const dynamic='force-dynamic';
 export const metadata={robots:{index:false,follow:false}};
 export default async function DemandOpportunitiesPage({searchParams}:{searchParams:Promise<{lang?:string;from?:string}>}){
  const query=await searchParams,pt=query.lang==='pt',language=pt?'pt':'en';
- const international=query.from==='international',research=query.from==='research';
- const back=international?(pt?'/pt/negocios-internacionais':'/en/international-business'):query.from==='national'?(pt?'/pt#aeis-business':'/en#aeis-business'):'/findme?lang='+language;
- const backLabel=international?(pt?'Negócios Internacionais':'International Business'):query.from==='national'?(pt?'Negócios Nacionais':'National Business'):(pt?'MeAcha':'FindMe');
+ const international=query.from==='international',national=query.from==='national',showBack=international||national;
+ const back=international?(pt?'/pt/negocios-internacionais':'/en/international-business'):(pt?'/pt#aeis-business':'/en#aeis-business');
+ const backLabel=international?(pt?'Negócios Internacionais':'International Business'):(pt?'Negócios Nacionais':'National Business');
  let rows:null|Awaited<ReturnType<typeof demandOpportunities>>=null;
  if(accountsConfigured())try{rows=await demandOpportunities();}catch{}
  const opportunities=rows?.flatMap(row=>{
@@ -17,8 +17,8 @@ export default async function DemandOpportunitiesPage({searchParams}:{searchPara
   return item&&city&&city.country==='AO'&&['catalogue_gap','no_matching_offer'].includes(row.signal_kind??'')&&['5–9','10–19','20+'].includes(row.interest_band??'')?[{item,city,kind:row.signal_kind,band:row.interest_band}]:[];
  });
  return <main className="min-h-screen bg-[#f3f2ef] text-[#222]"><div className="page-rail py-10">
- {!research&&<Link href={back} className="font-semibold text-emerald-800 underline">← {backLabel}</Link>}
- <h1 className={`${research?'':'mt-5 '}text-3xl font-semibold`}>MeAcha Plus</h1>
+ {showBack&&<Link href={back} className="font-semibold text-emerald-800 underline">← {backLabel}</Link>}
+ <h1 className={`${showBack?'mt-5 ':''}text-3xl font-semibold`}>MeAcha Plus</h1>
  <p className="mt-2 text-[#555]">{pt?'Inteligência de procura':'Demand Intelligence'}</p>
  <section className="mt-8 space-y-4" aria-labelledby="opportunities-title">
  <h2 id="opportunities-title" className="text-2xl font-semibold">{pt?'Possíveis oportunidades de negócio em Angola':'Potential business opportunities in Angola'}</h2>
