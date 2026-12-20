@@ -8,8 +8,8 @@ export const metadata={robots:{index:false,follow:false}};
 export default async function DemandOpportunitiesPage({searchParams}:{searchParams:Promise<{lang?:string;from?:string}>}){
  const query=await searchParams,pt=query.lang==='pt',language=pt?'pt':'en';
  const international=query.from==='international';
- const back=international?(pt?'/pt/negocios-internacionais':'/en/international-business'):query.from==='national'?(pt?'/pt#aeis-business':'/en#aeis-business'):'/findme?lang='+language;
- const backLabel=international?(pt?'Negócios Internacionais':'International Business'):query.from==='national'?(pt?'Negócios Nacionais':'National Business'):(pt?'MeAcha':'FindMe');
+ const back=query.from==='research'?'/'+language+'/aeis#meacha-plus':international?(pt?'/pt/negocios-internacionais':'/en/international-business'):query.from==='national'?(pt?'/pt#aeis-business':'/en#aeis-business'):'/findme?lang='+language;
+ const backLabel=query.from==='research'?(pt?'Investigação':'Research'):international?(pt?'Negócios Internacionais':'International Business'):query.from==='national'?(pt?'Negócios Nacionais':'National Business'):(pt?'MeAcha':'FindMe');
  let rows:null|Awaited<ReturnType<typeof demandOpportunities>>=null;
  if(accountsConfigured())try{rows=await demandOpportunities();}catch{}
  const opportunities=rows?.flatMap(row=>{
