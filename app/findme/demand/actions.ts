@@ -25,5 +25,6 @@ export async function changeDemandSignal(form:FormData){
   }else result='denied';
  }catch{}
  revalidatePath('/staff/review/meacha-demand');
+ revalidatePath('/findme/opportunities');
  redirect(url+'&result='+result);
 }

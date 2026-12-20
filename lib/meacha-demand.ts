@@ -18,11 +18,11 @@ async function prepareDemandTables(){
   signal_kind TEXT NOT NULL CHECK(signal_kind IN ('no_matching_offer','catalogue_gap')),
   observed_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
   review_status TEXT NOT NULL DEFAULT 'pending' CHECK(review_status IN ('pending','validated','rejected')),
-  review_note TEXT, reviewed_at TEXT, review_revision TEXT, withdrawn_at TEXT, guard_key TEXT
+  review_note TEXT, reviewed_at TEXT, review_revision TEXT, withdrawn_at TEXT, guard_key TEXT, review_method TEXT
  )`);
  const columns=()=>executePrivateSql('PRAGMA table_info(meacha_demand_signals)').then(sqlRows);
  const initial=await columns();
- for(const [name,definition] of [['review_status',"TEXT NOT NULL DEFAULT 'pending' CHECK(review_status IN ('pending','validated','rejected'))"],['review_note','TEXT'],['reviewed_at','TEXT'],['review_revision','TEXT'],['withdrawn_at','TEXT'],['guard_key','TEXT']] as const){
+ for(const [name,definition] of [['review_status',"TEXT NOT NULL DEFAULT 'pending' CHECK(review_status IN ('pending','validated','rejected'))"],['review_note','TEXT'],['reviewed_at','TEXT'],['review_revision','TEXT'],['withdrawn_at','TEXT'],['guard_key','TEXT'],['review_method','TEXT']] as const){
   if(initial.some(c=>c.name===name))continue;
   try{await executePrivateSql('ALTER TABLE meacha_demand_signals ADD COLUMN '+name+' '+definition);}catch(error){if(!(await columns()).some(c=>c.name===name))throw error;}
  }
@@ -61,7 +61,7 @@ export async function checkDemand(post:Record<string,string|null>){
 }
 export async function ownDemandSignal(postId:string,userId:string){
  await prepareMeachaDemand();
- return sqlRows(await executePrivateSql("SELECT d.signal_kind,d.observed_at,d.withdrawn_at FROM meacha_demand_signals d JOIN fpp_posts p ON p.id=d.post_id WHERE d.post_id=? AND p.user_id=? AND p.status='published'",[postId,userId]))[0]??null;
+ return sqlRows(await executePrivateSql("SELECT d.signal_kind,d.observed_at,d.withdrawn_at,d.review_status,d.review_method FROM meacha_demand_signals d JOIN fpp_posts p ON p.id=d.post_id WHERE d.post_id=? AND p.user_id=? AND p.status='published'",[postId,userId]))[0]??null;
 }
 const guardKey=(userId:string,item:string,country:string,city:string)=>createHash('sha256').update(JSON.stringify(['meacha-demand-v1',userId,item,country,city])).digest('hex');
 export async function recordDemand(postId:string,userId:string){
@@ -72,8 +72,8 @@ export async function recordDemand(postId:string,userId:string){
  await prepareMeachaDemand();
  const key=guardKey(userId,signal.item.id,signal.city.country,signal.city.id);
  await executePrivateSql("DELETE FROM meacha_demand_cooldowns WHERE blocked_until<=datetime('now')");
- const result=await executePrivateSql(`INSERT INTO meacha_demand_signals(post_id,item_id,category,country,city,signal_kind,review_revision,guard_key)
- SELECT p.id,?,?,?,?,?,?,? FROM fpp_posts p WHERE p.id=? AND p.user_id=? AND p.status='published' AND COALESCE(p.restaurant_id,'')='' AND p.title=? AND p.body=?
+ const result=await executePrivateSql(`INSERT INTO meacha_demand_signals(post_id,item_id,category,country,city,signal_kind,review_revision,guard_key,review_status,review_method,reviewed_at)
+ SELECT p.id,?,?,?,?,?,?,?,'validated','automatic',CURRENT_TIMESTAMP FROM fpp_posts p WHERE p.id=? AND p.user_id=? AND p.status='published' AND COALESCE(p.restaurant_id,'')='' AND p.title=? AND p.body=?
  AND NOT EXISTS(SELECT 1 FROM meacha_demand_cooldowns c WHERE c.guard_key=? AND c.blocked_until>datetime('now'))
  AND NOT EXISTS(SELECT 1 FROM meacha_demand_signals d JOIN fpp_posts prev ON prev.id=d.post_id WHERE prev.user_id=p.user_id AND d.item_id=? AND d.country=? AND d.city=? AND d.withdrawn_at IS NULL AND d.observed_at>=datetime('now','-30 days'))
  ON CONFLICT(post_id) DO NOTHING`,[signal.item.id,signal.item.category,signal.city.country,signal.city.id,signal.kind,randomUUID(),key,postId,userId,post.title,post.body,key,signal.item.id,signal.city.country,signal.city.id]);
@@ -89,7 +89,7 @@ async function prepareOwnerGuard(postId:string,userId:string){
 }
 export async function withdrawDemand(postId:string,userId:string){
  if(!await prepareOwnerGuard(postId,userId))return false;
- const r=await executePrivateSql("UPDATE meacha_demand_signals SET withdrawn_at=CURRENT_TIMESTAMP,observed_at='1970-01-01 00:00:00',review_note=NULL,reviewed_at=NULL,review_revision=? WHERE post_id=? AND withdrawn_at IS NULL AND EXISTS (SELECT 1 FROM fpp_posts p WHERE p.id=meacha_demand_signals.post_id AND p.user_id=?)",[randomUUID(),postId,userId]);
+ const r=await executePrivateSql("UPDATE meacha_demand_signals SET withdrawn_at=CURRENT_TIMESTAMP,observed_at='1970-01-01 00:00:00',review_note=NULL,reviewed_at=NULL,review_method=NULL,review_revision=? WHERE post_id=? AND withdrawn_at IS NULL AND EXISTS (SELECT 1 FROM fpp_posts p WHERE p.id=meacha_demand_signals.post_id AND p.user_id=?)",[randomUUID(),postId,userId]);
  return r.affected_row_count===1;
 }
 export async function deleteDemand(postId:string,userId:string,title:string){
@@ -105,6 +105,7 @@ export async function privateDemandSummary(){
  COUNT(DISTINCT p.user_id) AS customers, COUNT(*) AS posts,
  COUNT(DISTINCT CASE WHEN d.review_status='validated' THEN p.user_id END) AS validated_customers,
  SUM(CASE WHEN d.review_status='validated' THEN 1 ELSE 0 END) AS validated_posts,
+ SUM(CASE WHEN d.review_status='validated' AND d.review_method='automatic' THEN 1 ELSE 0 END) AS automatic_posts,
  SUM(CASE WHEN d.review_status='pending' THEN 1 ELSE 0 END) AS pending_posts,
  SUM(CASE WHEN d.review_status='rejected' THEN 1 ELSE 0 END) AS rejected_posts
  FROM meacha_demand_signals d JOIN fpp_posts p ON p.id=d.post_id WHERE ${activeDemand}
@@ -114,13 +115,13 @@ export async function privateDemandReviewQueue(){
  await prepareMeachaDemand();
  // Old MP01 previews may still create records without a revision; assign one before review.
  await executePrivateSql("UPDATE meacha_demand_signals SET review_revision=lower(hex(randomblob(16))) WHERE review_revision IS NULL");
- return sqlRows(await executePrivateSql(`SELECT d.post_id,d.item_id,d.country,d.city,d.signal_kind,d.observed_at,d.review_status,d.review_note,d.reviewed_at,d.review_revision
+ return sqlRows(await executePrivateSql(`SELECT d.post_id,d.item_id,d.country,d.city,d.signal_kind,d.observed_at,d.review_status,d.review_note,d.reviewed_at,d.review_revision,d.review_method
  FROM meacha_demand_signals d JOIN fpp_posts p ON p.id=d.post_id WHERE ${activeDemand}
  ORDER BY CASE d.review_status WHEN 'pending' THEN 0 ELSE 1 END,d.observed_at DESC,d.post_id LIMIT 200`));
 }
 export async function decideDemandSignal(id:string,revision:string,status:'validated'|'rejected'|'pending',note:string){
  await prepareMeachaDemand();
- const result=await executePrivateSql(`UPDATE meacha_demand_signals SET review_status=?,review_note=?,reviewed_at=CURRENT_TIMESTAMP,review_revision=?
+ const result=await executePrivateSql(`UPDATE meacha_demand_signals SET review_status=?,review_note=?,reviewed_at=CURRENT_TIMESTAMP,review_revision=?,review_method='staff'
  WHERE post_id=? AND review_revision=? AND withdrawn_at IS NULL AND review_status<>? AND observed_at>=datetime('now','-30 days')
  AND EXISTS(SELECT 1 FROM fpp_posts p WHERE p.id=meacha_demand_signals.post_id AND p.status='published')`,[status,note,randomUUID(),id,revision,status]);
  return result.affected_row_count===1;

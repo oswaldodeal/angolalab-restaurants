@@ -11,5 +11,6 @@ export async function reviewDemandSignal(form:FormData){
  let result='unavailable';
  try{result=await decideDemandSignal(id,revision,decision,note.trim())?'saved':'stale';}catch{}
  revalidatePath(path);
+ revalidatePath('/findme/opportunities');
  redirect(path+'?result='+result+'#review');
 }
