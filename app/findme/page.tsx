@@ -2,6 +2,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { Fragment as ResearchFragment } from 'react';
 import { publications, streams } from '@/lib/aeis-research';
+import { researchTopics } from '@/lib/aeis-topics';
 import DirectoryFollowButton from '@/components/DirectoryFollowButton';
 import {getProfessionalProfile} from '@/lib/professional-profile';
 import {getFppVisitorSettings} from '@/lib/fpp-visitor-storage';
@@ -328,7 +329,7 @@ export default async function FindMe({ searchParams }: PageProps<'/findme'>) {
             {(directory?.unavailable || travelUnavailable || discoveryUnavailable || offersUnavailable) && <p role="status" className="text-sm text-[#555]">{pt?'Alguns registos estão temporariamente indisponíveis.':'Some listings are temporarily unavailable.'}</p>}
             {bankingTopic && <article className="rounded-xl border border-[#ded8c5] bg-white p-5">
               <p className="text-xs font-semibold text-[#76570f]">ANGOLALAB · AEIS</p>
-              <h3 className="mt-2 text-xl font-semibold">{pt?'Inteligência Bancária':'Banking Intelligence'} · {bankingTopic==='cards'?(pt?'Cartões':'Cards'):bankingTopic==='accounts'?(pt?'Contas bancárias':'Bank accounts'):(pt?'Crédito':'Credit')}</h3>
+              <h3 className="mt-2 text-xl font-semibold">{pt?'Inteligência Bancária':'Banking Intelligence'} · {researchTopics.banking.find(t=>t[0]===bankingTopic)?.[pt?2:1]??bankingTopic}</h3>
               <p className="mt-2 text-sm text-[#555]">{pt?'Investigação relacionada com a sua publicação. Não é uma oferta bancária nem confirma disponibilidade ou aprovação.':'Research related to your post. This is not a bank offer or confirmation of availability or approval.'}</p>
               {bankingResearch===null?<p className="mt-3 text-sm">{pt?'Publicações temporariamente indisponíveis.':'Publications temporarily unavailable.'}</p>:bankingResearch.length===0?<p className="mt-3 text-sm">{pt?'Ainda não existem publicações neste tema.':'No published research in this topic yet.'}</p>:<ul className="mt-3 space-y-2">{bankingResearch.map(p=><li key={p.id}><Link className="font-semibold text-emerald-800 underline" href={'/'+language+'/aeis/banking?topic='+bankingTopic+'#research-'+encodeURIComponent(p.id)}>{pt?p.title_pt:p.title_en}</Link></li>)}</ul>}
               <Link href={'/'+language+'/aeis/banking?topic='+bankingTopic} className="mt-4 inline-block font-semibold text-emerald-800 underline">{pt?'Explorar investigação':'Explore research'} →</Link>
