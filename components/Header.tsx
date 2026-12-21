@@ -29,6 +29,8 @@ function HeaderNavigation({ path, lang, findMeQuery, internationalReturn = false
   const logoReturnsToAccommodation = /^\/(?:pt\/alojamentos|en\/accommodation)\/[a-f0-9-]{36}$/i.test(path);
   const accommodationPath = lang === 'pt' ? '/pt/alojamentos' : '/en/accommodation';
   const logoReturnsToTravel = /^\/(?:pt\/viagens|en\/travelling)\/[a-f0-9-]{36}$/i.test(path);
+  const logoReturnsToBank = /^\/(?:pt\/bancos|en\/banks)\/(?:[a-f0-9-]{36}|registar|register)$/i.test(path);
+  const bankPath = lang === 'pt' ? '/pt/bancos' : '/en/banks';
   const travelPath = lang === 'pt' ? '/pt/viagens' : '/en/travelling';
   const logoReturnsToCommunity = Boolean(visitorProfile) || isPeopleDirectory;
   const communityPath = lang === 'pt' ? '/pt/profissionais' : '/en/professionals';
@@ -53,6 +55,9 @@ function HeaderNavigation({ path, lang, findMeQuery, internationalReturn = false
     if (path === '/pt/comercio-grossista' || path === '/en/wholesale') return target === 'pt' ? '/pt/comercio-grossista' : '/en/wholesale';
     if (path === '/pt/educacao' || path === '/en/education') return target === 'pt' ? '/pt/educacao' : '/en/education';
     if (path === '/pt/universidades' || path === '/en/universities') return target === 'pt' ? '/pt/universidades' : '/en/universities';
+    if (path === '/pt/bancos/registar' || path === '/en/banks/register') return target === 'pt' ? '/pt/bancos/registar' : '/en/banks/register';
+    const bankProfile = path.match(/^\/(?:pt\/bancos|en\/banks)\/([a-f0-9-]{36})$/i);
+    if (bankProfile) return `/${target}/${target==='pt'?'bancos':'banks'}/${bankProfile[1]}`;
     if (path === '/pt/bancos' || path === '/en/banks') return target === 'pt' ? '/pt/bancos' : '/en/banks';
     if (path === '/pt/concessionarios-automoveis' || path === '/en/car-dealers') return target === 'pt' ? '/pt/concessionarios-automoveis' : '/en/car-dealers';
     if (path === '/pt/negocios' || path === '/en/businesses') return target === 'pt' ? '/pt/negocios' : '/en/businesses';
@@ -146,7 +151,7 @@ function HeaderNavigation({ path, lang, findMeQuery, internationalReturn = false
   const isCarDealerDirectory = path === '/pt/concessionarios-automoveis' || path === '/en/car-dealers';
   const isOtherBusinessDirectory = path === '/pt/negocios' || path === '/en/businesses';
   const isHealthBeautyDirectory = path === '/pt/saude-beleza' || path === '/en/health-beauty';
-  const headerWidth = isHome || path === internationalPath || isRestaurantDirectory || isRestaurantProfile || isAccommodationDirectory || isPropertyDirectory || isCarRentalDirectory || isWholesaleDirectory || isUniversityDirectory || isEducationDirectory || isBankDirectory || isCarDealerDirectory || isOtherBusinessDirectory || isHealthBeautyDirectory || logoReturnsToTravel || logoReturnsToAccommodation
+  const headerWidth = isHome || path === internationalPath || isRestaurantDirectory || isRestaurantProfile || isAccommodationDirectory || isPropertyDirectory || isCarRentalDirectory || isWholesaleDirectory || isUniversityDirectory || isEducationDirectory || isBankDirectory || isCarDealerDirectory || isOtherBusinessDirectory || isHealthBeautyDirectory || logoReturnsToTravel || logoReturnsToAccommodation || logoReturnsToBank
     ? 'w-full max-w-[90rem] px-5 sm:px-8' : 'w-full max-w-[90rem] px-4 sm:px-6 lg:pl-8 lg:pr-12';
 
   const languageOptionClass = (target: 'pt' | 'en') =>
@@ -179,9 +184,9 @@ function HeaderNavigation({ path, lang, findMeQuery, internationalReturn = false
 <header className={`sticky top-0 z-50 w-full max-w-full bg-[#22262D] shadow-sm`}>   
       <div className={`mx-auto flex min-w-0 items-center justify-between gap-3 py-3 ${headerWidth}`}>
        <Link
-  href={researchReturn ? `/${lang}/aeis#meacha-plus` : meachaReturn ? findMeHref : nationalReturn ? nationalPath : internationalReturn ? internationalPath : logoReturnsToAeis ? `/${lang}/aeis#research-streams` : logoReturnsToAccommodation ? accommodationPath : logoReturnsToTravel ? travelPath : logoReturnsToCommunity ? communityPath : `/${lang}`}
+  href={researchReturn ? `/${lang}/aeis#meacha-plus` : meachaReturn ? findMeHref : nationalReturn ? nationalPath : internationalReturn ? internationalPath : logoReturnsToAeis ? `/${lang}/aeis#research-streams` : logoReturnsToAccommodation ? accommodationPath : logoReturnsToTravel ? travelPath : logoReturnsToBank ? bankPath : logoReturnsToCommunity ? communityPath : `/${lang}`}
   className="inline-flex min-w-0 shrink-0 items-center gap-2 rounded-md text-lg font-bold sm:gap-3 sm:text-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F2C94C]"
-  aria-label={researchReturn ? (lang === 'pt' ? 'Voltar à investigação AngolaLab' : 'Return to AngolaLab Research') : meachaReturn ? (lang === 'pt' ? 'Voltar ao MeAcha' : 'Return to FindMe') : nationalReturn ? (lang === 'pt' ? 'Voltar aos Negócios Nacionais' : 'Return to National Business') : internationalReturn ? (lang === 'pt' ? 'Voltar aos Negócios Internacionais' : 'Return to International Business') : logoReturnsToAeis ? (lang === 'pt' ? 'Áreas de investigação' : 'Research streams') : logoReturnsToAccommodation ? (lang === 'pt' ? 'Alojamentos AngolaLab' : 'AngolaLab Accommodation') : logoReturnsToTravel ? (lang === 'pt' ? 'Viagens AngolaLab' : 'AngolaLab Travelling') : logoReturnsToCommunity
+  aria-label={researchReturn ? (lang === 'pt' ? 'Voltar à investigação AngolaLab' : 'Return to AngolaLab Research') : meachaReturn ? (lang === 'pt' ? 'Voltar ao MeAcha' : 'Return to FindMe') : nationalReturn ? (lang === 'pt' ? 'Voltar aos Negócios Nacionais' : 'Return to National Business') : internationalReturn ? (lang === 'pt' ? 'Voltar aos Negócios Internacionais' : 'Return to International Business') : logoReturnsToAeis ? (lang === 'pt' ? 'Áreas de investigação' : 'Research streams') : logoReturnsToAccommodation ? (lang === 'pt' ? 'Alojamentos AngolaLab' : 'AngolaLab Accommodation') : logoReturnsToTravel ? (lang === 'pt' ? 'Viagens AngolaLab' : 'AngolaLab Travelling') : logoReturnsToBank ? (lang === 'pt' ? 'Bancos AngolaLab' : 'AngolaLab Banks') : logoReturnsToCommunity
     ? (lang === 'pt' ? 'Comunidade da AngolaLab' : 'AngolaLab Community')
     : (lang === 'pt' ? 'Página inicial da AngolaLab' : 'AngolaLab home')}
 >

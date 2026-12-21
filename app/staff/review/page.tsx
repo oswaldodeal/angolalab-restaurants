@@ -37,6 +37,7 @@ export default async function StaffReview({ searchParams }: { searchParams: Prom
         <h1 className="text-3xl font-semibold">Staff review</h1>
         <Link href="/staff/review/fpp" className="mt-4 inline-block font-semibold text-emerald-800 underline">FPP admin</Link>
         <Link href="/staff/review/travel" className="inline-block font-semibold text-emerald-800 underline">Travel agencies</Link>
+        <Link href="/staff/review/banks" className="inline-block font-semibold text-emerald-800 underline">Bank institutions</Link>
         <Link href="/staff/review/accommodation" className="inline-block font-semibold text-emerald-800 underline">Accommodation registrations</Link>
         <Link href="/staff/review/meacha-demand" className="inline-block font-semibold text-emerald-800 underline">MeAcha Plus</Link>
         <Link href="/staff/review/fpp/research" className="mt-4 inline-block font-semibold text-emerald-800 underline">IT Intelligence Research</Link>
@@ -59,6 +60,7 @@ export default async function StaffReview({ searchParams }: { searchParams: Prom
       <div className="mt-5 flex flex-wrap items-center gap-4">
         <Link href="/staff/review/fpp" className="font-semibold text-emerald-800 underline underline-offset-4">FPP admin</Link>
         <Link href="/staff/review/travel" className="inline-block font-semibold text-emerald-800 underline">Travel agencies</Link>
+        <Link href="/staff/review/banks" className="inline-block font-semibold text-emerald-800 underline">Bank institutions</Link>
         <Link href="/staff/review/accommodation" className="inline-block font-semibold text-emerald-800 underline">Accommodation registrations</Link>
         <Link href="/staff/review/fpp/research" className="font-semibold text-emerald-800 underline underline-offset-4">IT Intelligence Research</Link>
         <Link href="/staff/review/aeis" className="font-semibold text-emerald-800 underline">AEIS Research Publishing</Link>

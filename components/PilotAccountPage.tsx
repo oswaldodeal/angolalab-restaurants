@@ -91,6 +91,7 @@ export default async function PilotAccountPage({ language, mode, restaurantId, a
             {userId && <AccommodationRecruitmentInbox language={language} propertyId={jobId}/>}
             {userId && <CustomerTravelOrders userId={userId} language={language} />}
             {userId && <OwnerTravelAgencies userId={userId} language={language} />}
+            <Link href={pt?'/pt/bancos/registar':'/en/banks/register'} className="mt-5 block rounded-xl border border-[#ded8c5] p-4 font-semibold text-emerald-800">{pt?'O meu banco':'My bank'} →</Link>
             <Link href={pt?'/pt/alojamentos/registar':'/en/accommodation/register'} className="mt-5 block rounded-xl border border-[#ded8c5] p-4 font-semibold text-emerald-800">{pt?'Os meus alojamentos':'My accommodation'} →</Link>
             {userId && <AccountComments userId={userId} language={language} restaurantId={restaurantId} />}
             {userId && <details className="mt-6 text-sm">
