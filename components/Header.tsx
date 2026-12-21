@@ -5,11 +5,12 @@ import { usePathname, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useRef } from 'react';
 
 const staffDemandPath = '/staff/review/meacha-demand';
+const personalDemandPath = '/findme/demand';
 
 export default function Header() {
   const path = usePathname();
-  const lang = path.startsWith('/en') || path === staffDemandPath ? 'en' : 'pt';
-  const supportsInternationalReturn = path === '/findme' || path === '/findme/opportunities' || path === staffDemandPath || /^\/(?:en|pt)(?:\/(?:aeis|professionals|profissionais|signup|registar))?\/?$/.test(path);
+  const lang = path.startsWith('/en') || path === staffDemandPath || path === personalDemandPath ? 'en' : 'pt';
+  const supportsInternationalReturn = path === '/findme' || path === '/findme/opportunities' || path === staffDemandPath || path === personalDemandPath || /^\/(?:en|pt)(?:\/(?:aeis|professionals|profissionais|signup|registar))?\/?$/.test(path);
   return supportsInternationalReturn
     ? <Suspense fallback={<HeaderNavigation path={path} lang={lang} />}><ContextHeader path={path} /></Suspense>
     : <HeaderNavigation path={path} lang={lang} />;
@@ -17,7 +18,7 @@ export default function Header() {
 
 function ContextHeader({ path }: { path: string }) {
   const params = useSearchParams();
-  const isFindMeContext = path === '/findme' || path === '/findme/opportunities' || path === staffDemandPath;
+  const isFindMeContext = path === '/findme' || path === '/findme/opportunities' || path === staffDemandPath || path === personalDemandPath;
   const lang = isFindMeContext ? (params.get('lang') === 'pt' ? 'pt' : 'en') : (path.startsWith('/en') ? 'en' : 'pt');
   return <HeaderNavigation path={path} lang={lang} findMeQuery={isFindMeContext ? params.toString() : undefined} researchReturn={path === '/findme/opportunities' && params.get('from') === 'research'} meachaReturn={path === '/findme/opportunities' && !['research', 'international', 'national'].includes(params.get('from') ?? '')} internationalReturn={params.get('from') === 'international-business'} nationalReturn={params.get('from') === 'national-business'} />;
 }
@@ -26,6 +27,7 @@ function HeaderNavigation({ path, lang, findMeQuery, internationalReturn = false
   const findMeHref = `/findme?lang=${lang}`;
   const isFindMe = path === '/findme';
   const isStaffDemand = path === staffDemandPath;
+  const isPersonalDemand = path === personalDemandPath;
   const visitorProfile = /^\/(?:en\/professionals\/profile|pt\/profissionais\/perfil)\/([a-f0-9-]{36})$/.exec(path);
   const isPeopleDirectory = path === '/pt/profissionais/diretorio' || path === '/en/professionals/directory';
   const logoReturnsToAeis = /^\/(en|pt)\/aeis\/[^/]+\/?$/.test(path);
@@ -40,7 +42,7 @@ function HeaderNavigation({ path, lang, findMeQuery, internationalReturn = false
   const languageRef = useRef<HTMLDetailsElement>(null);
   const mobileRef = useRef<HTMLDetailsElement>(null);
   const baseLanguagePath = (target: 'pt' | 'en') => {
-    if (isFindMe || path === '/findme/opportunities' || isStaffDemand) {
+    if (isFindMe || path === '/findme/opportunities' || isStaffDemand || isPersonalDemand) {
       const params = new URLSearchParams(findMeQuery);
       params.set('lang', target);
       return `${path}?${params}`;
@@ -97,7 +99,7 @@ function HeaderNavigation({ path, lang, findMeQuery, internationalReturn = false
 
   const languagePath = (target: 'pt' | 'en') => {
     const destination = baseLanguagePath(target);
-    if ((!internationalReturn && !nationalReturn) || isFindMe || path === '/findme/opportunities' || isStaffDemand) return destination;
+    if ((!internationalReturn && !nationalReturn) || isFindMe || path === '/findme/opportunities' || isStaffDemand || isPersonalDemand) return destination;
     return destination + (destination.includes('?') ? '&' : '?') + (nationalReturn ? 'from=national-business' : 'from=international-business');
   };
 
@@ -182,9 +184,9 @@ function HeaderNavigation({ path, lang, findMeQuery, internationalReturn = false
 <header className={`sticky top-0 z-50 w-full max-w-full bg-[#22262D] shadow-sm`}>   
       <div className={`mx-auto flex min-w-0 items-center justify-between gap-3 py-3 ${headerWidth}`}>
        <Link
-  href={isStaffDemand ? '/staff/review' : researchReturn ? `/${lang}/aeis#meacha-plus` : meachaReturn ? findMeHref : nationalReturn ? nationalPath : internationalReturn ? internationalPath : logoReturnsToAeis ? `/${lang}/aeis#research-streams` : logoReturnsToAccommodation ? accommodationPath : logoReturnsToTravel ? travelPath : logoReturnsToCommunity ? communityPath : `/${lang}`}
+  href={isStaffDemand ? '/staff/review' : isPersonalDemand ? communityPath : researchReturn ? `/${lang}/aeis#meacha-plus` : meachaReturn ? findMeHref : nationalReturn ? nationalPath : internationalReturn ? internationalPath : logoReturnsToAeis ? `/${lang}/aeis#research-streams` : logoReturnsToAccommodation ? accommodationPath : logoReturnsToTravel ? travelPath : logoReturnsToCommunity ? communityPath : `/${lang}`}
   className="inline-flex min-w-0 shrink-0 items-center gap-2 rounded-md text-lg font-bold sm:gap-3 sm:text-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F2C94C]"
-  aria-label={isStaffDemand ? (lang === 'pt' ? 'Voltar à análise da equipa' : 'Return to Staff Review') : researchReturn ? (lang === 'pt' ? 'Voltar à investigação AngolaLab' : 'Return to AngolaLab Research') : meachaReturn ? (lang === 'pt' ? 'Voltar ao MeAcha' : 'Return to FindMe') : nationalReturn ? (lang === 'pt' ? 'Voltar aos Negócios Nacionais' : 'Return to National Business') : internationalReturn ? (lang === 'pt' ? 'Voltar aos Negócios Internacionais' : 'Return to International Business') : logoReturnsToAeis ? (lang === 'pt' ? 'Áreas de investigação' : 'Research streams') : logoReturnsToAccommodation ? (lang === 'pt' ? 'Alojamentos AngolaLab' : 'AngolaLab Accommodation') : logoReturnsToTravel ? (lang === 'pt' ? 'Viagens AngolaLab' : 'AngolaLab Travelling') : logoReturnsToCommunity
+  aria-label={isStaffDemand ? (lang === 'pt' ? 'Voltar à análise da equipa' : 'Return to Staff Review') : isPersonalDemand ? (lang === 'pt' ? 'Voltar à Comunidade' : 'Return to Community') : researchReturn ? (lang === 'pt' ? 'Voltar à investigação AngolaLab' : 'Return to AngolaLab Research') : meachaReturn ? (lang === 'pt' ? 'Voltar ao MeAcha' : 'Return to FindMe') : nationalReturn ? (lang === 'pt' ? 'Voltar aos Negócios Nacionais' : 'Return to National Business') : internationalReturn ? (lang === 'pt' ? 'Voltar aos Negócios Internacionais' : 'Return to International Business') : logoReturnsToAeis ? (lang === 'pt' ? 'Áreas de investigação' : 'Research streams') : logoReturnsToAccommodation ? (lang === 'pt' ? 'Alojamentos AngolaLab' : 'AngolaLab Accommodation') : logoReturnsToTravel ? (lang === 'pt' ? 'Viagens AngolaLab' : 'AngolaLab Travelling') : logoReturnsToCommunity
     ? (lang === 'pt' ? 'Comunidade da AngolaLab' : 'AngolaLab Community')
     : (lang === 'pt' ? 'Página inicial da AngolaLab' : 'AngolaLab home')}
 >
