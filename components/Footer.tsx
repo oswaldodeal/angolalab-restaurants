@@ -7,9 +7,11 @@ export default function Footer() {
   const pathname = usePathname();
   const homeHref = pathname?.startsWith('/en') ? '/en' : '/pt';
 
+  const isHome = pathname === '/pt' || pathname === '/en';
+
   return (
-    <footer className="bg-slate-900 text-white py-12 px-6">
-      <div className="max-w-7xl mx-auto">
+    <footer className={`bg-slate-900 text-white py-12 ${isHome ? '' : 'px-6'}`}>
+      <div className={isHome ? 'page-rail' : 'max-w-7xl mx-auto'}>
         <div className="grid md:grid-cols-3 gap-8">
           {/* Brand */}
           <div>

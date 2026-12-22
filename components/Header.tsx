@@ -151,7 +151,7 @@ function HeaderNavigation({ path, lang, findMeQuery, internationalReturn = false
   const isCarDealerDirectory = path === '/pt/concessionarios-automoveis' || path === '/en/car-dealers';
   const isOtherBusinessDirectory = path === '/pt/negocios' || path === '/en/businesses';
   const isHealthBeautyDirectory = path === '/pt/saude-beleza' || path === '/en/health-beauty';
-  const headerWidth = isHome || path === internationalPath || isRestaurantDirectory || isRestaurantProfile || isAccommodationDirectory || isPropertyDirectory || isCarRentalDirectory || isWholesaleDirectory || isUniversityDirectory || isEducationDirectory || isBankDirectory || isCarDealerDirectory || isOtherBusinessDirectory || isHealthBeautyDirectory || logoReturnsToTravel || logoReturnsToAccommodation
+  const headerWidth = isHome ? 'page-rail' : path === internationalPath || isRestaurantDirectory || isRestaurantProfile || isAccommodationDirectory || isPropertyDirectory || isCarRentalDirectory || isWholesaleDirectory || isUniversityDirectory || isEducationDirectory || isBankDirectory || isCarDealerDirectory || isOtherBusinessDirectory || isHealthBeautyDirectory || logoReturnsToTravel || logoReturnsToAccommodation
     ? 'w-full max-w-[90rem] px-5 sm:px-8' : 'w-full max-w-[90rem] px-4 sm:px-6 lg:pl-8 lg:pr-12';
 
   const languageOptionClass = (target: 'pt' | 'en') =>
@@ -204,7 +204,7 @@ function HeaderNavigation({ path, lang, findMeQuery, internationalReturn = false
     <span className="text-[#F2C94C]">Lab</span>
   </span>
 </Link>
-        <nav aria-label="Main navigation" className="hidden min-w-0 items-center justify-end gap-x-4 text-sm xl:ml-auto xl:flex 2xl:gap-x-6">
+        <nav aria-label="Main navigation" className={`hidden min-w-0 items-center justify-end gap-x-4 text-sm xl:ml-auto xl:flex ${isHome ? 'whitespace-nowrap' : '2xl:gap-x-6'}`}>
           {lang === 'pt' ? (
             <>
               <Link href={findMeHref} className={navLinkClass} aria-current={isFindMe ? 'page' : undefined}>MeAcha</Link>
