@@ -2,6 +2,7 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { useActionState } from 'react';
+import { changeProducerPro } from '@/app/industry/pro-actions';
 import { submitProducer, requestProducerVerification } from '@/app/industry/actions';
 import { industryPath, industrySectors, industryRegistrationPath, type IndustryLanguage } from '@/lib/industry-sectors';
 import type { ProducerRow } from '@/lib/industry-producers';
@@ -21,6 +22,9 @@ export default function ProducerRegistration({language, rows, loadFailed, reques
   ];
   const messages:Record<string,string>={
     saved:pt?'Registo guardado. Aguarda análise da equipa AngolaLab.':'Registration saved. Awaiting AngolaLab staff review.',
+    'pro-requested':pt?'Pedido Pro Verificado enviado.':'Pro Verified request submitted.',
+    'pro-withdrawn':pt?'Participação Pro retirada.':'Pro participation withdrawn.',
+    'pro-invalid':pt?'Confirme a autorização.':'Confirm consent.',
     'verification-requested':pt?'Pedido de verificação enviado.':'Verification request submitted.',
     invalid:pt?'Verifique os dados, telefone, email e autorização.':'Check the details, phone, email and consent.',
     'sign-in':pt?'Entre com uma conta AngolaLab com contacto verificado.':'Sign in with an AngolaLab account with a verified contact.',
@@ -41,13 +45,14 @@ export default function ProducerRegistration({language, rows, loadFailed, reques
         const sector=industrySectors.find(item=>item.id===row.sector);
         return <li key={row.id} className="py-4">
           <p className="font-semibold">{row.name}</p><p className="mt-1 text-sm text-[#555]">{sector?.title[language]} · {row.municipality}, {row.province}</p>
-          <p className="mt-1 text-sm font-semibold text-[#76570f]">{row.status==='pending'?(pt?'Aguarda análise da equipa AngolaLab':'Awaiting AngolaLab staff review'):row.status==='rejected'?(pt?'Registo não aprovado':'Registration not approved'):row.verified_at?(pt?'Verificado':'Verified'):row.verification_requested_at?(pt?'Verificação a aguardar análise':'Verification awaiting review'):(pt?'Perfil Básico publicado':'Basic profile published')}</p>
+          <p className="mt-1 text-sm font-semibold text-[#76570f]">{row.status==='pending'?(pt?'Aguarda análise da equipa AngolaLab':'Awaiting AngolaLab staff review'):row.status==='rejected'?(pt?'Registo não aprovado':'Registration not approved'):row.verified_at?(row.pro_status==='active'?(pt?'Pro Verificado':'Pro Verified'):(pt?'Verificado':'Verified')):row.verification_requested_at?(pt?'Verificação a aguardar análise':'Verification awaiting review'):(pt?'Perfil Básico publicado':'Basic profile published')}</p>
           {row.status==='basic'&&sector&&<Link href={industryPath(language,sector)+'/'+row.id} className="mt-3 inline-block text-sm font-semibold text-emerald-800 underline">{pt?'Ver perfil':'View profile'} →</Link>}
           {row.status==='basic'&&!row.verified_at&&!row.verification_requested_at&&<form action={requestProducerVerification} className="mt-4 space-y-3 rounded-lg border border-[#ded8c5] p-4">
             <input type="hidden" name="id" value={row.id??''}/><input type="hidden" name="lang" value={language}/>
             <label className="flex items-start gap-2 text-sm"><input required type="checkbox" name="confirm" className="mt-1"/> {pt?'Autorizo a análise da identidade e a publicação da morada comercial e do telefone se a verificação for aprovada.':'I consent to identity review and publication of the business address and phone if verification is approved.'}</label>
             <button type="submit" className="rounded-lg border border-[#b18a23] px-4 py-2 font-semibold text-[#75570d] hover:bg-[#fff6df]">{pt?'Pedir verificação':'Request verification'}</button>
           </form>}
+          {row.status==='basic'&&row.verified_at&&<form action={changeProducerPro} className="mt-4 space-y-3 rounded-lg border border-[#ded8c5] p-4"><h3 className="font-semibold">{pt?'Pro Verificado · MeAcha':'Pro Verified · FindMe'}</h3><p className="text-sm text-[#555]">{row.pro_status==='active'?(pt?'A participação está activa. Apenas produtos com verificação válida aparecem no MeAcha.':'Participation is active. Only currently verified products appear on FindMe.'):row.pro_status==='pending'?(pt?'Pedido a aguardar análise.':'Request awaiting review.'):(pt?'Peça a inclusão de produtos verificados no MeAcha. Piloto sem pagamentos.':'Request inclusion of verified products on FindMe. Pilot without payments.')}</p><input type="hidden" name="id" value={row.id??''}/><input type="hidden" name="lang" value={language}/><input type="hidden" name="request_id" value={row.pro_request_id??''}/><label className="flex items-start gap-2 text-sm"><input type="checkbox" name="confirm" required className="mt-1"/>{row.pro_status==='active'||row.pro_status==='pending'?(pt?'Confirmo a retirada da participação Pro.':'I confirm withdrawal of Pro participation.'):(pt?'Autorizo a apresentação dos meus produtos verificados no MeAcha após aprovação.':'I authorise discovery of my verified products on FindMe after approval.')}</label><button name="decision" value={row.pro_status==='active'||row.pro_status==='pending'?'withdraw':'request'} className="rounded-lg border border-[#b18a23] px-4 py-2 font-semibold text-[#75570d]">{row.pro_status==='active'||row.pro_status==='pending'?(pt?'Retirar participação Pro':'Withdraw Pro participation'):(pt?'Pedir Pro Verificado':'Request Pro Verified')}</button></form>}
         </li>
       })}</ul>}
     </section>

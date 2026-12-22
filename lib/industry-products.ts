@@ -63,14 +63,29 @@ export async function publicProductGroups(sector:string,query:string,region:stri
     GROUP BY ${productKey},${provinceKey} ORDER BY ${productKey},${provinceKey} LIMIT ? OFFSET ?`,
     [sector,today,query,region,String(industryGroupPageSize+1),String((page-1)*industryGroupPageSize)]));
 }
-export async function publicRegionalProducts(sector:string,product:string,province:string,page:number) {
+export async function publicRegionalProducts(sector:string,product:string,province:string,page:number,listing='') {
   await prepareIndustryProducts();
   const today=new Date().toISOString().slice(0,10);
   return sqlRows(await executePrivateSql(`SELECT ${fields},p.name AS producer_name,p.province,p.municipality,p.address AS public_address,p.phone AS public_phone,
+    CASE WHEN EXISTS (SELECT 1 FROM industry_producer_pro pr WHERE pr.producer_id=p.id AND pr.producer_verified_at=p.verified_at AND pr.status='active') THEN '1' ELSE '0' END AS pro_active,
     CASE WHEN ph.status='approved' THEN ph.photo_id END AS photo_id
     FROM industry_products i JOIN industry_producers p ON p.id=i.producer_id
     LEFT JOIN industry_product_photos ph ON ph.product_id=i.id
     WHERE p.sector=? AND ${publicGroupGuard} AND ${productKey}=lower(trim(?)) AND ${provinceKey}=lower(trim(?))
-    ORDER BY CASE WHEN i.availability='available' THEN 0 ELSE 1 END,i.updated_at DESC,i.id
-    LIMIT ? OFFSET ?`,[sector,today,product,province,String(industryGroupPageSize+1),String((page-1)*industryGroupPageSize)]));
+    ORDER BY CASE WHEN i.id=? THEN 0 ELSE 1 END,CASE WHEN i.availability='available' THEN 0 ELSE 1 END,i.updated_at DESC,i.id
+    LIMIT ? OFFSET ?`,[sector,today,product,province,listing,String(industryGroupPageSize+1),String((page-1)*industryGroupPageSize)]));
+}
+
+/** MeAcha discovery requires the independently approved Pro tier on the same producer verification. */
+export async function publicProIndustryProducts(city?:{country:string;pt:string;en:string}) {
+  if(city&&city.country!=='AO')return [];
+  await prepareIndustryProducts();
+  const today=new Date().toISOString().slice(0,10);
+  return sqlRows(await executePrivateSql(`SELECT ${fields},p.name AS producer_name,p.sector,p.province,p.municipality,
+    CASE WHEN ph.status='approved' THEN ph.photo_id END AS photo_id
+    FROM industry_products i JOIN industry_producers p ON p.id=i.producer_id
+    JOIN industry_producer_pro pr ON pr.producer_id=p.id AND pr.producer_verified_at=p.verified_at AND pr.status='active'
+    LEFT JOIN industry_product_photos ph ON ph.product_id=i.id
+    WHERE ${publicGroupGuard} ${city?"AND lower(trim(p.municipality)) IN (lower(trim(?)),lower(trim(?)))":""}
+    ORDER BY i.updated_at DESC,i.id LIMIT 100`,[today,...(city?[city.pt,city.en]:[])]));
 }

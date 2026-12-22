@@ -28,8 +28,7 @@ export async function reviewProducer(form: FormData) {
     result = write.affected_row_count === 1 ? 'saved' : 'stale';
   } catch {}
   for (const p of [path,'/pt/industria/registar','/en/industry-connection/register']) revalidatePath(p);
-  revalidatePath('/pt/industria/[sector]','page');
-  revalidatePath('/en/industry-connection/[sector]','page');
+  revalidatePath('/findme');
   revalidatePath('/pt/industria/[sector]','page');
   revalidatePath('/en/industry-connection/[sector]','page');
   revalidatePath('/pt/industria/[sector]/[id]','page');

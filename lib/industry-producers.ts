@@ -28,9 +28,18 @@ export async function prepareIndustryProducers() {
     verification_note TEXT,
     UNIQUE(owner_id,name,sector,province,municipality,address)
   )`);
+  await executePrivateSql(`CREATE TABLE IF NOT EXISTS industry_producer_pro (
+    producer_id TEXT PRIMARY KEY NOT NULL, producer_verified_at TEXT NOT NULL,
+    request_id TEXT NOT NULL UNIQUE, status TEXT NOT NULL CHECK(status IN ('pending','active','declined','revoked','withdrawn')),
+    requested_at TEXT NOT NULL, reviewed_at TEXT, review_note TEXT,
+    FOREIGN KEY(producer_id) REFERENCES industry_producers(id)
+  )`);
 }
 
-const publicFields = 'id, name, sector, province, municipality, verified_at';
+const currentPro="pr.producer_id=industry_producers.id AND pr.producer_verified_at=industry_producers.verified_at";
+const publicFields = "id, name, sector, province, municipality, verified_at, CASE WHEN verified_at IS NOT NULL AND EXISTS (SELECT 1 FROM industry_producer_pro pr WHERE "+currentPro+" AND pr.status='active') THEN '1' ELSE '0' END AS pro_active";
+const privatePro=",(SELECT pr.status FROM industry_producer_pro pr WHERE "+currentPro+") AS pro_status,(SELECT pr.request_id FROM industry_producer_pro pr WHERE "+currentPro+") AS pro_request_id";
+
 
 export async function publicProducers(sector: string) {
   await prepareIndustryProducers();
@@ -43,9 +52,9 @@ export async function publicProducer(sector: string, id: string) {
 }
 export async function ownerProducers(userId: string) {
   await prepareIndustryProducers();
-  return sqlRows(await executePrivateSql('SELECT id,name,sector,province,municipality,status,created_at,verification_requested_at,verified_at,verification_reviewed_at FROM industry_producers WHERE owner_id=? ORDER BY created_at DESC,id LIMIT 100',[userId]));
+  return sqlRows(await executePrivateSql('SELECT id,name,sector,province,municipality,status,created_at,verification_requested_at,verified_at,verification_reviewed_at'+privatePro+' FROM industry_producers WHERE owner_id=? ORDER BY created_at DESC,id LIMIT 100',[userId]));
 }
 export async function staffProducers() {
   await prepareIndustryProducers();
-  return sqlRows(await executePrivateSql("SELECT id,name,sector,province,municipality,address,representative,phone,email,status,created_at,consent_at,review_note,reviewed_at,verification_requested_at,verified_at,verification_reviewed_at,verification_note FROM industry_producers ORDER BY CASE WHEN status='pending' THEN 0 WHEN status='basic' AND verification_requested_at IS NOT NULL AND verified_at IS NULL THEN 1 ELSE 2 END,created_at DESC,id LIMIT 200"));
+  return sqlRows(await executePrivateSql("SELECT id,name,sector,province,municipality,address,representative,phone,email,status,created_at,consent_at,review_note,reviewed_at,verification_requested_at,verified_at,verification_reviewed_at,verification_note"+privatePro+" FROM industry_producers ORDER BY CASE WHEN status='pending' THEN 0 WHEN status='basic' AND verification_requested_at IS NOT NULL AND verified_at IS NULL THEN 1 WHEN status='basic' AND EXISTS (SELECT 1 FROM industry_producer_pro pr WHERE "+currentPro+" AND pr.status='pending') THEN 2 ELSE 3 END,created_at DESC,id LIMIT 200"));
 }

@@ -9,14 +9,15 @@ const pageNumber=(v:string|string[]|undefined)=>typeof v==='string'&&/^\d{1,5}$/
 const inputClass='mt-1 block w-full rounded-lg border border-[#d9d5c9] bg-white px-3 py-2 text-[#222]';
 export default async function IndustryRegionalCatalogue({language,sector,searchParams}:{language:IndustryLanguage;sector:IndustrySector;searchParams:IndustrySearchParams}){
  const pt=language==='pt',path=industryPath(language,sector),product=value(searchParams.product),province=value(searchParams.province),q=value(searchParams.q),region=value(searchParams.region),page=pageNumber(searchParams.page);
+ const listing=value(searchParams.listing);
  const single=Boolean(product&&province);
  let rows:ProductRow[]|null=null;
- try{rows=single?await publicRegionalProducts(sector.id,product,province,page):await publicProductGroups(sector.id,q,region,page);}catch{}
+ try{rows=single?await publicRegionalProducts(sector.id,product,province,page,listing):await publicProductGroups(sector.id,q,region,page);}catch{}
  const more=Boolean(rows&&rows.length>industryGroupPageSize),visible=rows?.slice(0,industryGroupPageSize)??[];
  const productName=single?(visible[0]?.name??product):sector.title[language],provinceName=visible[0]?.province??province;
  const pageHref=(number:number)=>{
   const params=new URLSearchParams();
-  if(single){params.set('product',product);params.set('province',province);}else{if(q)params.set('q',q);if(region)params.set('region',region);}
+  if(single){params.set('product',product);params.set('province',province);if(listing)params.set('listing',listing);}else{if(q)params.set('q',q);if(region)params.set('region',region);}
   if(number>1)params.set('page',String(number));
   const query=params.toString();return path+(query?'?'+query:'');
  };

@@ -14,6 +14,7 @@ import { executePrivateSql } from '@/lib/turso';
 function enabled() {return accountsConfigured()&&(process.env.STAFF_REVIEW_PASSWORD?.length??0)>=16;}
 function refresh() {
   for(const p of ['/pt/industria/registar','/en/industry-connection/register','/staff/review/industry']) revalidatePath(p);
+  revalidatePath('/findme');
   revalidatePath('/pt/industria/[sector]','page');
   revalidatePath('/en/industry-connection/[sector]','page');
   revalidatePath('/pt/industria/[sector]/[id]','page');

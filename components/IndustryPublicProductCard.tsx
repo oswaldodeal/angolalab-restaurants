@@ -11,7 +11,7 @@ export default function IndustryPublicProductCard({row,language}:{row:ProductRow
    <p className="mt-1 text-sm font-semibold text-emerald-800">{pt?'Produto Verificado':'Verified product'}</p>
    <IndustryProductDetails row={row} language={language}/>
    <div className="mt-4 border-t border-[#ded8c5] pt-4 text-sm">
-    <p className="font-semibold text-emerald-800">{pt?'Produtor Verificado':'Verified producer'}</p>
+    <p className="font-semibold text-emerald-800">{row.pro_active==='1'?(pt?'Produtor Pro Verificado':'Pro Verified producer'):(pt?'Produtor Verificado':'Verified producer')}</p>
     <p className="mt-2 font-semibold">{row.producer_name}</p>
     <p className="mt-1">{[row.public_address,row.municipality,row.province,'Angola'].filter(Boolean).join(', ')}</p>
     {row.public_phone&&<p className="mt-2"><span className="font-semibold">{pt?'Telefone comercial':'Business phone'}: </span><a href={'tel:'+row.public_phone.replace(/[^+0-9]/g,'')} className="font-semibold text-emerald-800 underline">{row.public_phone}</a></p>}
