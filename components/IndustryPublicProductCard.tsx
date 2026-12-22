@@ -1,0 +1,21 @@
+import type { ProductRow } from '@/lib/industry-products';
+import type { IndustryLanguage } from '@/lib/industry-sectors';
+import IndustryProductDetails from '@/components/IndustryProductDetails';
+
+export default function IndustryPublicProductCard({row,language}:{row:ProductRow;language:IndustryLanguage}){
+ const pt=language==='pt';
+ return <article id={row.id??undefined} className="scroll-mt-24 overflow-hidden rounded-xl border border-[#ded8c5] bg-white">
+  {row.photo_id&&<img src={'/api/industry/product-photo/'+row.photo_id} alt={row.name??''} className="aspect-video w-full object-cover" loading="lazy"/>}
+  <div className="p-5 sm:p-6">
+   <h3 className="text-xl font-semibold">{row.name}</h3>
+   <p className="mt-1 text-sm font-semibold text-emerald-800">{pt?'Produto Verificado':'Verified product'}</p>
+   <IndustryProductDetails row={row} language={language}/>
+   <div className="mt-4 border-t border-[#ded8c5] pt-4 text-sm">
+    <p className="font-semibold text-emerald-800">{pt?'Produtor Verificado':'Verified producer'}</p>
+    <p className="mt-2 font-semibold">{row.producer_name}</p>
+    <p className="mt-1">{[row.public_address,row.municipality,row.province,'Angola'].filter(Boolean).join(', ')}</p>
+    {row.public_phone&&<p className="mt-2"><span className="font-semibold">{pt?'Telefone comercial':'Business phone'}: </span><a href={'tel:'+row.public_phone.replace(/[^+0-9]/g,'')} className="font-semibold text-emerald-800 underline">{row.public_phone}</a></p>}
+   </div>
+  </div>
+ </article>
+}

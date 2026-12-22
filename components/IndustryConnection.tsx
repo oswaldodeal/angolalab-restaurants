@@ -21,6 +21,7 @@ export default async function IndustryConnection({ language, sector }: { languag
         {sector ? (
           <>
             <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-2xl font-bold">{pt ? 'Produtores' : 'Producers'}</h2><Link href={industryRegistrationPath(language)} className="rounded-lg border border-[#b18a23] px-4 py-3 text-sm font-semibold text-[#75570d] hover:bg-[#fff6df]">+ {pt?'Registar produtor':'Register producer'}</Link></div>
+            <Link href={industryPath(language,sector)} className="mt-3 inline-block text-sm font-semibold text-emerald-800 underline">{pt?'Explorar produtos por província':'Explore products by province'}</Link>
             {rows===null?<p role="alert" className="mt-5 rounded-xl border bg-white p-6">{pt?'Não foi possível carregar os produtores.':'Unable to load producers.'}</p>:rows.length===0?<p className="mt-5 rounded-xl border border-[#ded8c5] bg-white p-6">{pt?'Ainda não existem perfis de produtores publicados.':'No producer profiles have been published yet.'}</p>:<div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{rows.map(row=><Link key={row.id} href={industryPath(language,sector)+'/'+row.id} className="rounded-xl border border-[#c9ae72] bg-white p-5 hover:bg-[#fffcf4]"><h3 className="text-lg font-bold">{row.name}</h3><p className="mt-2 text-sm text-[#555]">{row.municipality}, {row.province}, Angola</p><p className="mt-3 text-sm font-semibold text-emerald-800">{row.verified_at?(pt?'Verificado':'Verified'):(pt?'Perfil Básico':'Basic profile')}</p></Link>)}</div>}
             <h2 className="mt-9 text-xl font-bold">{pt ? 'Outros sectores de produção' : 'Other production sectors'}</h2>
           </>
@@ -32,16 +33,16 @@ export default async function IndustryConnection({ language, sector }: { languag
                 <h3 className="text-lg font-bold">{item.title[language]}</h3>
                 <p className="mt-2 text-sm leading-6 text-[#555]">{item.examples[language]}</p>
               </div>
-              <span className="text-sm font-semibold text-emerald-700">{pt ? 'Explorar produtores' : 'Explore producers'} →</span>
+              <span className="text-sm font-semibold text-emerald-700">{pt ? 'Explorar produtos' : 'Explore products'} →</span>
             </Link>
           ))}
         </div>
         {!sector && <section className="mt-8 rounded-xl border border-[#ded8c5] bg-white p-6">
           <h2 className="text-xl font-bold">{pt ? 'Participação de produtores' : 'Producer participation'}</h2>
-          <p className="mt-3 text-sm leading-6 text-[#555]">{pt ? 'Registe o seu produtor para análise da equipa AngolaLab. A publicação de produção está em preparação.' : 'Register your producer for AngolaLab staff review. Production publishing is in development.'}</p>
+          <p className="mt-3 text-sm leading-6 text-[#555]">{pt ? 'Registe o seu produtor para análise da equipa AngolaLab. Após análise, pode publicar os seus produtos de acordo com o estado de verificação.' : 'Register your producer for AngolaLab staff review. After review, you can publish products according to verification status.'}</p>
           <Link href={industryRegistrationPath(language)} className="mt-4 inline-flex rounded-lg bg-emerald-800 px-5 py-3 text-sm font-semibold text-white hover:bg-emerald-900">{pt?'Registar produtor':'Register producer'} →</Link>
         </section>}
-        <p className="mt-6 text-sm leading-6 text-[#655e50]">{pt ? 'As previsões de produção serão distinguidas das quantidades disponíveis. A AngolaLab não confirma vendas ou disponibilidade de produtos sem dados adequados.' : 'Production forecasts will be distinguished from available quantities. AngolaLab does not confirm sales or product availability without adequate evidence.'}</p>
+        <p className="mt-6 text-sm leading-6 text-[#655e50]">{pt ? 'As previsões de produção são distinguidas das quantidades disponíveis. A AngolaLab não confirma vendas ou disponibilidade de produtos sem dados adequados.' : 'Production forecasts are distinguished from available quantities. AngolaLab does not confirm sales or product availability without adequate evidence.'}</p>
       </section>
     </div>
   );

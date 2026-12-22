@@ -44,3 +44,33 @@ export async function staffProducts() {
   await prepareIndustryProducts();
   return sqlRows(await executePrivateSql(`SELECT ${fields},ph.photo_id,ph.status AS photo_status,ph.updated_at AS photo_updated_at,p.name AS producer_name,p.sector,p.province,p.municipality,i.review_note,i.consent_at,CASE WHEN ${current} THEN '1' ELSE '0' END AS producer_current FROM industry_products i JOIN industry_producers p ON p.id=i.producer_id LEFT JOIN industry_product_photos ph ON ph.product_id=i.id ORDER BY CASE WHEN i.status='pending' OR ph.status='pending' THEN 0 ELSE 1 END,i.created_at DESC,i.id LIMIT 200`));
 }
+
+/** Public catalogue foundation: a product/place group is not a stock or demand total.
+ * Only approved, unexpired listings from the current verified producer are eligible.
+ * Keep source names intact; case-insensitive grouping is exact, not semantic matching.
+ */
+const publicGroupGuard=`${current} AND i.status='approved' AND i.expires_on>=?`;
+const productKey="lower(trim(i.name))";
+const provinceKey="lower(trim(p.province))";
+export const industryGroupPageSize=24;
+export async function publicProductGroups(sector:string,query:string,region:string,page:number) {
+  await prepareIndustryProducts();
+  const today=new Date().toISOString().slice(0,10);
+  return sqlRows(await executePrivateSql(`SELECT MIN(i.name) AS name, MIN(p.province) AS province,
+    ${productKey} AS product_key,${provinceKey} AS province_key,COUNT(*) AS listing_count
+    FROM industry_products i JOIN industry_producers p ON p.id=i.producer_id
+    WHERE p.sector=? AND ${publicGroupGuard} AND instr(${productKey},lower(trim(?)))>0 AND instr(${provinceKey},lower(trim(?)))>0
+    GROUP BY ${productKey},${provinceKey} ORDER BY ${productKey},${provinceKey} LIMIT ? OFFSET ?`,
+    [sector,today,query,region,String(industryGroupPageSize+1),String((page-1)*industryGroupPageSize)]));
+}
+export async function publicRegionalProducts(sector:string,product:string,province:string,page:number) {
+  await prepareIndustryProducts();
+  const today=new Date().toISOString().slice(0,10);
+  return sqlRows(await executePrivateSql(`SELECT ${fields},p.name AS producer_name,p.province,p.municipality,p.address AS public_address,p.phone AS public_phone,
+    CASE WHEN ph.status='approved' THEN ph.photo_id END AS photo_id
+    FROM industry_products i JOIN industry_producers p ON p.id=i.producer_id
+    LEFT JOIN industry_product_photos ph ON ph.product_id=i.id
+    WHERE p.sector=? AND ${publicGroupGuard} AND ${productKey}=lower(trim(?)) AND ${provinceKey}=lower(trim(?))
+    ORDER BY CASE WHEN i.availability='available' THEN 0 ELSE 1 END,i.updated_at DESC,i.id
+    LIMIT ? OFFSET ?`,[sector,today,product,province,String(industryGroupPageSize+1),String((page-1)*industryGroupPageSize)]));
+}

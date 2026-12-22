@@ -21,3 +21,8 @@ export function industrySectorForSlug(language: IndustryLanguage, slug: string) 
 export function industryRegistrationPath(language: IndustryLanguage) {
   return industryPath(language) + (language === 'pt' ? '/registar' : '/register');
 }
+
+export function industryGroupPath(language:IndustryLanguage,sector:IndustrySector,product:string,province:string) {
+  const params=new URLSearchParams({product,province});
+  return industryPath(language,sector)+'?'+params.toString();
+}

@@ -10,6 +10,8 @@ import { executePrivateSql } from '@/lib/turso';
 
 function refresh(){
   for(const path of ['/pt/industria/registar','/en/industry-connection/register','/staff/review/industry'])revalidatePath(path);
+  revalidatePath('/pt/industria/[sector]','page');
+  revalidatePath('/en/industry-connection/[sector]','page');
   revalidatePath('/pt/industria/[sector]/[id]','page');
   revalidatePath('/en/industry-connection/[sector]/[id]','page');
 }
