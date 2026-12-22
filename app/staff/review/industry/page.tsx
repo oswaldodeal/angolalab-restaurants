@@ -5,7 +5,7 @@ import { staffAuthorized } from '@/lib/staff-auth';
 import { staffProducers } from '@/lib/industry-producers';
 import { industrySectors, industryPath } from '@/lib/industry-sectors';
 import { reviewProducerPro } from './pro-actions';
-import { reviewProducer } from './actions';
+import { correctProducerName, reviewProducer } from './actions';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { robots: { index: false, follow: false } };
@@ -17,7 +17,7 @@ export default async function Page({searchParams}:{searchParams:Promise<{result?
   return <div className="min-h-screen bg-[#f3f2ef] text-[#222]"><section className="page-rail py-10">
     <h1 className="text-3xl font-bold">Industry Connection · Producer Review</h1>
     <p className="mt-3 text-sm leading-6 text-[#555]">Private pilot. Basic publication checks authority and consent; separate verification checks the producer identity and contact details. Do not enter personal documents in notes.</p>
-    {result&&<p role="status" className="mt-4 font-semibold">{result==='saved'?'Decision saved.':result==='stale'?'Record changed. Review the current state.':result==='invalid'?'Check the required evidence note and confirmation.':'Unable to save decision.'}</p>}
+    {result&&<p role="status" className="mt-4 font-semibold">{result==='name-corrected'?'Public producer name corrected.':result==='saved'?'Decision saved.':result==='stale'?'Record changed. Review the current state.':result==='invalid'?'Check the required evidence note and confirmation.':'Unable to save decision.'}</p>}
     {rows===null?<p role="alert" className="mt-6">Unable to load producer registrations.</p>:rows.length===0?<p className="mt-6 rounded-xl border bg-white p-6">No producer registrations yet.</p>:<div className="mt-6 space-y-4">{rows.map(row=>{
       const sector=industrySectors.find(item=>item.id===row.sector);
       const pending=row.status==='pending', rejected=row.status==='rejected', verified=Boolean(row.verified_at), requested=Boolean(row.verification_requested_at);
@@ -38,6 +38,14 @@ export default async function Page({searchParams}:{searchParams:Promise<{result?
           </div>
         </form>}
         {row.status==='basic'&&verified&&row.pro_request_id&&(row.pro_status==='pending'||row.pro_status==='active')&&<form action={reviewProducerPro} className="mt-5 space-y-3 border-t border-[#ded8c5] pt-5"><h3 className="font-semibold">Pro Verified · {row.pro_status==='active'?'Active':'Requested'}</h3><p className="text-sm text-[#555]">Pilot discovery only. This does not approve products, photographs or payments.</p><input type="hidden" name="id" value={row.id??''}/><input type="hidden" name="request_id" value={row.pro_request_id}/><label className="block text-sm font-semibold">Private decision note<textarea required name="note" minLength={20} maxLength={2000} rows={2} className="mt-2 block w-full rounded-lg border p-3 font-normal"/></label>{row.pro_status==='pending'?<><label className="flex gap-2 text-sm"><input type="checkbox" name="confirm"/> Producer verification and authorisation for MeAcha visibility checked.</label><div className="flex flex-wrap gap-3"><button name="decision" value="approve" className="rounded-lg bg-emerald-800 px-4 py-2 font-semibold text-white">Approve Pro Verified</button><button name="decision" value="decline" className="rounded-lg border border-red-700 px-4 py-2 text-red-700">Decline Pro</button></div></>:<button name="decision" value="revoke" className="rounded-lg border border-red-700 px-4 py-2 text-red-700">Revoke Pro Verified</button>}</form>}
+        {row.status==='basic'&&<details className="mt-5 space-y-3 border-t border-[#ded8c5] pt-5"><summary className="cursor-pointer font-semibold text-emerald-800">Correct public producer / farm name</summary>
+          <form action={correctProducerName} className="mt-3 space-y-3">
+            <input type="hidden" name="id" value={row.id??''}/><input type="hidden" name="previous" value={row.name??''}/><input type="hidden" name="expected" value={row.reviewed_at??row.created_at??''}/><input type="hidden" name="verified" value={row.verified_at??''}/>
+            <label className="block text-sm font-semibold">Public producer, farm or business name<input name="name" required maxLength={250} defaultValue={row.name??''} className="mt-2 block w-full rounded-lg border p-3 font-normal"/></label>
+            <label className="block text-sm font-semibold">Private correction evidence<textarea name="note" required minLength={20} maxLength={2000} rows={2} className="mt-2 block w-full rounded-lg border p-3 font-normal"/></label>
+            <label className="flex items-start gap-2 text-sm"><input type="checkbox" required name="confirm" className="mt-1"/> I checked that this is a correction for the same producer, that the corrected public name and consent are supported by evidence, and that any existing verification remains valid. Do not use this for a different producer.</label>
+            <button className="rounded-lg border border-[#b18d32] px-4 py-2 font-semibold text-[#76570f]">Save corrected name</button>
+          </form></details>}
         {row.status==='basic'&&<form action={reviewProducer} className="mt-5 space-y-3 border-t border-[#ded8c5] pt-5"><input type="hidden" name="id" value={row.id??''}/><input type="hidden" name="expected" value={row.reviewed_at??row.created_at??''}/><label className="block text-sm font-semibold">Private suspension reason<textarea name="note" required minLength={20} maxLength={2000} rows={2} className="mt-2 block w-full rounded-lg border p-3 font-normal"/></label><button name="decision" value="suspend" className="rounded-lg border border-red-700 px-4 py-2 text-red-700">Remove from public directory</button></form>}
         {row.status==='basic'&&sector&&<Link className="mt-4 inline-block font-semibold text-emerald-800 underline" href={industryPath('en',sector)+'/'+row.id}>View public profile →</Link>}
       </article>

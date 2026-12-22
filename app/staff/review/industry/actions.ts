@@ -35,3 +35,31 @@ export async function reviewProducer(form: FormData) {
   revalidatePath('/en/industry-connection/[sector]/[id]','page');
   redirect(path+'?result='+result);
 }
+
+/** Name-only correction of the same producer, after staff checks the evidence and public consent. */
+export async function correctProducerName(form: FormData) {
+  if (!await staffAuthorized()) redirect('/staff/review/login');
+  const id=form.get('id'), name=form.get('name'), previous=form.get('previous'), expected=form.get('expected'), verified=form.get('verified'), note=form.get('note');
+  if (!producerId(id) || typeof name!=='string' || !name.trim() || name.length>250 ||
+      typeof previous!=='string' || !previous.trim() || previous.length>250 || name.trim()===previous ||
+      typeof expected!=='string' || !expected || expected.length>64 ||
+      typeof verified!=='string' || verified.length>64 ||
+      typeof note!=='string' || note.trim().length<20 || note.length>2000 || form.get('confirm')!=='on') redirect(path+'?result=invalid');
+  let result='unavailable';
+  try {
+    await prepareIndustryProducers();
+    const now=new Date().toISOString();
+    const audit='Public name correction ('+now+'): '+previous+' → '+name.trim()+' | '+note.trim();
+    const write=await executePrivateSql(`UPDATE industry_producers
+      SET name=?,reviewed_at=?,review_note=CASE WHEN review_note IS NULL OR review_note='' THEN ? ELSE review_note||char(10)||? END
+      WHERE id=? AND status='basic' AND name COLLATE BINARY=? AND COALESCE(reviewed_at,created_at)=?
+      AND COALESCE(verified_at,'')=?`,[name.trim(),now,audit,audit,id,previous,expected,verified]);
+    result=write.affected_row_count===1?'name-corrected':'stale';
+  } catch {}
+  for (const p of [path,'/pt/industria/registar','/en/industry-connection/register','/findme']) revalidatePath(p);
+  revalidatePath('/pt/industria/[sector]','page');
+  revalidatePath('/en/industry-connection/[sector]','page');
+  revalidatePath('/pt/industria/[sector]/[id]','page');
+  revalidatePath('/en/industry-connection/[sector]/[id]','page');
+  redirect(path+'?result='+result);
+}

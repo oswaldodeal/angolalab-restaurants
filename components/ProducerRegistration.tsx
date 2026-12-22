@@ -12,7 +12,7 @@ export default function ProducerRegistration({language, rows, loadFailed, reques
   const pt=language==='pt';
   const [result,action,pending]=useActionState(submitProducer,null);
   const fields = [
-    ['name',pt?'Nome do produtor / empresa':'Producer / business name','text'],
+    ['name',pt?'Nome do produtor, fazenda ou empresa (público)':'Producer, farm or business name (public)','text'],
     ['representative',pt?'Nome do responsável (privado)':'Representative name (private)','text'],
     ['province',pt?'Província':'Province','text'],
     ['municipality',pt?'Município / localidade':'Municipality / locality','text'],
@@ -62,6 +62,7 @@ export default function ProducerRegistration({language, rows, loadFailed, reques
         <legend className="mb-4 text-xl font-semibold">{pt?'Dados do produtor':'Producer details'}</legend>
         <p className="text-sm text-[#555]">{pt?'País: Angola':'Country: Angola'}</p>
         <label className="block text-sm font-medium">{pt?'Sector de produção':'Production sector'}<select required name="sector" defaultValue="" className={inputClass}><option value="" disabled>{pt?'Seleccionar sector':'Select sector'}</option>{industrySectors.map(item=><option key={item.id} value={item.id}>{item.title[language]}</option>)}</select></label>
+        <p className="text-sm text-[#555]">{pt?'Indique o nome do produtor, da fazenda ou da empresa, não o nome do produto. Os produtos são registados separadamente.':'Enter the producer, farm or business name, not the product name. Products are registered separately.'}</p>
         <div className="grid gap-4 sm:grid-cols-2">{fields.map(([name,label,type])=><label key={name} className="block text-sm font-medium">{label}<input required type={type} name={name} maxLength={250} className={inputClass} placeholder={name==='phone'?'+244 …':undefined}/></label>)}</div>
         <label className="flex items-start gap-2 text-sm"><input required name="consent" type="checkbox" className="mt-1"/> {pt?'Confirmo que tenho autorização para registar este produtor, autorizo a análise privada dos dados pela equipa AngolaLab e a publicação do nome, sector e localidade após aprovação Básica.':'I confirm I am authorised to register this producer and consent to private staff review and publication of its name, sector and locality after Basic approval.'}</label>
         <button type="submit" className="rounded-lg bg-emerald-800 px-5 py-3 font-semibold text-white hover:bg-emerald-900 disabled:opacity-60">{pending?(pt?'A guardar…':'Saving…'):(pt?'Enviar para análise':'Submit for review')}</button>
