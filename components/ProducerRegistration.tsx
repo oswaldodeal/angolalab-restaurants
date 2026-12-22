@@ -1,12 +1,13 @@
 'use client';
 import Link from 'next/link';
+import type { ReactNode } from 'react';
 import { useActionState } from 'react';
 import { submitProducer, requestProducerVerification } from '@/app/industry/actions';
 import { industryPath, industrySectors, industryRegistrationPath, type IndustryLanguage } from '@/lib/industry-sectors';
 import type { ProducerRow } from '@/lib/industry-producers';
 
 const inputClass='mt-1 block w-full rounded-lg border border-[#d9d5c9] bg-white px-4 py-3 text-[#222] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b38b23]';
-export default function ProducerRegistration({language, rows, loadFailed, requestResult}:{language:IndustryLanguage;rows:ProducerRow[];loadFailed:boolean;requestResult?:string}) {
+export default function ProducerRegistration({language, rows, loadFailed, requestResult, children}:{language:IndustryLanguage;rows:ProducerRow[];loadFailed:boolean;requestResult?:string;children?:ReactNode}) {
   const pt=language==='pt';
   const [result,action,pending]=useActionState(submitProducer,null);
   const fields = [
@@ -24,6 +25,10 @@ export default function ProducerRegistration({language, rows, loadFailed, reques
     invalid:pt?'Verifique os dados, telefone, email e autorização.':'Check the details, phone, email and consent.',
     'sign-in':pt?'Entre com uma conta AngolaLab com contacto verificado.':'Sign in with an AngolaLab account with a verified contact.',
     'not-eligible':pt?'O registo já existe ou a conta não está elegível para esta acção.':'The registration already exists or the account is not eligible for this action.',
+    'product-withdrawn':pt?'Produto retirado.':'Product withdrawn.',
+    'product-invalid':pt?'Confirme a retirada do produto.':'Confirm product withdrawal.',
+    'product-not-eligible':pt?'Produto já alterado ou não elegível.':'Product already changed or not eligible.',
+    'product-sign-in':pt?'Entre na sua conta.':'Sign in to your account.',
     unavailable:pt?'Não foi possível guardar. Tente novamente mais tarde.':'Unable to save. Please try again later.',
   };
   return <div className="min-h-screen bg-[#f3f2ef] text-[#222]"><section className="page-rail py-10 sm:py-14">
@@ -46,6 +51,7 @@ export default function ProducerRegistration({language, rows, loadFailed, reques
         </li>
       })}</ul>}
     </section>
+    {children}
     <form action={action} className="mt-6 rounded-xl border border-[#ded8c5] bg-white p-5 sm:p-6">
       <fieldset disabled={pending||result==='saved'} className="space-y-4">
         <legend className="mb-4 text-xl font-semibold">{pt?'Dados do produtor':'Producer details'}</legend>

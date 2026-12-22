@@ -1,0 +1,36 @@
+import 'server-only';
+import { executePrivateSql, sqlRows } from '@/lib/turso';
+import { prepareIndustryProducers, producerId } from '@/lib/industry-producers';
+
+export type ProductRow = Record<string,string|null>;
+export async function prepareIndustryProducts() {
+  await prepareIndustryProducers();
+  await executePrivateSql(`CREATE TABLE IF NOT EXISTS industry_products (
+    id TEXT PRIMARY KEY NOT NULL, producer_id TEXT NOT NULL,
+    producer_verified_at TEXT NOT NULL, name TEXT NOT NULL,
+    availability TEXT NOT NULL CHECK(availability IN ('forecast','available')),
+    quantity REAL NOT NULL CHECK(quantity>0), unit TEXT NOT NULL CHECK(unit IN ('kg','tonne','unit','dozen','litre')),
+    available_on TEXT NOT NULL, expires_on TEXT NOT NULL CHECK(expires_on>=available_on),
+    price_aoa REAL CHECK(price_aoa>0),
+    consent_at TEXT NOT NULL, created_at TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','approved','rejected','withdrawn','revoked')),
+    updated_at TEXT NOT NULL, review_note TEXT,
+    FOREIGN KEY(producer_id) REFERENCES industry_producers(id)
+  )`);
+  await executePrivateSql('CREATE INDEX IF NOT EXISTS industry_products_producer_status ON industry_products(producer_id,status,expires_on)');
+}
+const fields='i.id,i.producer_id,i.name,i.availability,i.quantity,i.unit,i.available_on,i.expires_on,i.price_aoa,i.status,i.created_at,i.updated_at';
+const current="p.status='basic' AND p.verified_at IS NOT NULL AND p.verified_at=i.producer_verified_at";
+export async function publicProducts(id:string) {
+  if(!producerId(id)) return [];
+  await prepareIndustryProducts();
+  return sqlRows(await executePrivateSql(`SELECT ${fields} FROM industry_products i JOIN industry_producers p ON p.id=i.producer_id WHERE p.id=? AND ${current} AND i.status='approved' AND i.expires_on>=? ORDER BY i.updated_at DESC,i.id LIMIT 100`,[id,new Date().toISOString().slice(0,10)]));
+}
+export async function ownerProducts(userId:string) {
+  await prepareIndustryProducts();
+  return sqlRows(await executePrivateSql(`SELECT ${fields},p.name AS producer_name,CASE WHEN ${current} THEN '1' ELSE '0' END AS producer_current FROM industry_products i JOIN industry_producers p ON p.id=i.producer_id WHERE p.owner_id=? ORDER BY i.created_at DESC,i.id LIMIT 200`,[userId]));
+}
+export async function staffProducts() {
+  await prepareIndustryProducts();
+  return sqlRows(await executePrivateSql(`SELECT ${fields},p.name AS producer_name,p.sector,p.province,p.municipality,i.review_note,i.consent_at,CASE WHEN ${current} THEN '1' ELSE '0' END AS producer_current FROM industry_products i JOIN industry_producers p ON p.id=i.producer_id ORDER BY CASE WHEN i.status='pending' THEN 0 ELSE 1 END,i.created_at DESC,i.id LIMIT 200`));
+}

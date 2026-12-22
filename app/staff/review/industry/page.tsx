@@ -1,3 +1,4 @@
+import StaffProductionReview from '@/components/StaffProductionReview';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { staffAuthorized } from '@/lib/staff-auth';
@@ -39,5 +40,6 @@ export default async function Page({searchParams}:{searchParams:Promise<{result?
         {row.status==='basic'&&sector&&<Link className="mt-4 inline-block font-semibold text-emerald-800 underline" href={industryPath('en',sector)+'/'+row.id}>View public profile →</Link>}
       </article>
     })}</div>}
+    <StaffProductionReview/>
   </section></div>;
 }
