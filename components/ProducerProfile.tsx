@@ -16,7 +16,7 @@ export default async function ProducerProfile({language,sector,id}:{language:Ind
   </div></section><section className="page-rail py-10">
     <div className="rounded-xl border border-[#ded8c5] bg-white p-6">
       <p className="font-semibold text-emerald-800">{row.verified_at?(pt?'Produtor Verificado':'Verified producer'):(pt?'Perfil Básico':'Basic profile')}</p>
-      {row.verified_at&&<dl className="mt-4 space-y-3"><div><dt className="font-semibold">{pt?'Morada comercial':'Business address'}</dt><dd>{row.address}</dd></div><div><dt className="font-semibold">{pt?'Telefone comercial':'Business phone'}</dt><dd>{row.phone}</dd></div></dl>}
+      {row.verified_at&&<dl className="mt-4 space-y-3"><div><dt className="font-semibold">{pt?'Morada comercial':'Business address'}</dt><dd className="mt-1 space-y-1"><span className="block font-semibold">{row.name}</span><span className="block">{row.address}</span><span className="block">{pt?'Município':'Municipality'}: {row.municipality}</span><span className="block">{pt?'Província':'Province'}: {row.province}</span><span className="block">Angola</span></dd></div><div><dt className="font-semibold">{pt?'Telefone comercial':'Business phone'}</dt><dd>{row.phone}</dd></div></dl>}
       <p className="mt-4 text-sm text-[#555]">{pt?'A publicação de produtos e quantidades de produção está em preparação.':'Product and production quantity publishing is in development.'}</p>
     </div>
   </section></div>
