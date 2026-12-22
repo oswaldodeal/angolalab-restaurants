@@ -5,6 +5,7 @@ import type { ProductRow } from '@/lib/industry-products';
 import type { ProducerRow } from '@/lib/industry-producers';
 import type { IndustryLanguage } from '@/lib/industry-sectors';
 import { productionUnits,productState } from '@/lib/industry-product-labels';
+import OwnerProductPhoto from '@/components/OwnerProductPhoto';
 import IndustryProductDetails from '@/components/IndustryProductDetails';
 const input='mt-1 block w-full rounded-lg border border-[#d9d5c9] bg-white px-3 py-2 text-[#222]';
 export default function OwnerProduction({language,producers,products,failed}:{language:IndustryLanguage;producers:ProducerRow[];products:ProductRow[];failed:boolean}){
@@ -19,6 +20,7 @@ export default function OwnerProduction({language,producers,products,failed}:{la
      <h3 className="font-semibold">{row.name} · {row.producer_name}</h3>
      <p className="mt-1 text-sm font-semibold text-[#76570f]">{productState(row.status,language)}{row.producer_current!=='1'?(pt?' · Produtor não elegível nesta verificação':' · Producer verification no longer current'):row.expires_on&&row.expires_on<today?(pt?' · Expirado':' · Expired'):''}</p>
      <IndustryProductDetails row={row} language={language}/>
+     <OwnerProductPhoto row={row} language={language}/>
      {(row.status==='pending'||row.status==='approved')&&<form action={withdrawProduct} className="mt-4 space-y-2">
        <input type="hidden" name="id" value={row.id??''}/><input type="hidden" name="expected" value={row.updated_at??''}/><input type="hidden" name="lang" value={language}/>
        <label className="flex gap-2 text-sm"><input required name="confirm" type="checkbox"/>{pt?'Confirmo a retirada deste produto.':'I confirm withdrawal of this product.'}</label>

@@ -17,6 +17,16 @@ export async function prepareIndustryProducts() {
     updated_at TEXT NOT NULL, review_note TEXT,
     FOREIGN KEY(producer_id) REFERENCES industry_producers(id)
   )`);
+  await executePrivateSql(`CREATE TABLE IF NOT EXISTS industry_product_photos (
+    product_id TEXT PRIMARY KEY NOT NULL,
+    photo_id TEXT NOT NULL UNIQUE,
+    mime TEXT NOT NULL CHECK(mime IN ('image/jpeg','image/png','image/webp')),
+    data_base64 TEXT NOT NULL,
+    status TEXT NOT NULL CHECK(status IN ('pending','approved','rejected','withdrawn')),
+    submitted_at TEXT NOT NULL, updated_at TEXT NOT NULL,
+    review_note TEXT,
+    FOREIGN KEY(product_id) REFERENCES industry_products(id)
+  )`);
   await executePrivateSql('CREATE INDEX IF NOT EXISTS industry_products_producer_status ON industry_products(producer_id,status,expires_on)');
 }
 const fields='i.id,i.producer_id,i.name,i.availability,i.quantity,i.unit,i.available_on,i.expires_on,i.price_aoa,i.status,i.created_at,i.updated_at';
@@ -24,13 +34,13 @@ const current="p.status='basic' AND p.verified_at IS NOT NULL AND p.verified_at=
 export async function publicProducts(id:string) {
   if(!producerId(id)) return [];
   await prepareIndustryProducts();
-  return sqlRows(await executePrivateSql(`SELECT ${fields} FROM industry_products i JOIN industry_producers p ON p.id=i.producer_id WHERE p.id=? AND ${current} AND i.status='approved' AND i.expires_on>=? ORDER BY i.updated_at DESC,i.id LIMIT 100`,[id,new Date().toISOString().slice(0,10)]));
+  return sqlRows(await executePrivateSql(`SELECT ${fields}, CASE WHEN ph.status='approved' THEN ph.photo_id END AS photo_id FROM industry_products i JOIN industry_producers p ON p.id=i.producer_id LEFT JOIN industry_product_photos ph ON ph.product_id=i.id WHERE p.id=? AND ${current} AND i.status='approved' AND i.expires_on>=? ORDER BY i.updated_at DESC,i.id LIMIT 100`,[id,new Date().toISOString().slice(0,10)]));
 }
 export async function ownerProducts(userId:string) {
   await prepareIndustryProducts();
-  return sqlRows(await executePrivateSql(`SELECT ${fields},p.name AS producer_name,CASE WHEN ${current} THEN '1' ELSE '0' END AS producer_current FROM industry_products i JOIN industry_producers p ON p.id=i.producer_id WHERE p.owner_id=? ORDER BY i.created_at DESC,i.id LIMIT 200`,[userId]));
+  return sqlRows(await executePrivateSql(`SELECT ${fields},ph.photo_id,ph.status AS photo_status,ph.updated_at AS photo_updated_at,p.name AS producer_name,CASE WHEN ${current} THEN '1' ELSE '0' END AS producer_current FROM industry_products i JOIN industry_producers p ON p.id=i.producer_id LEFT JOIN industry_product_photos ph ON ph.product_id=i.id WHERE p.owner_id=? ORDER BY i.created_at DESC,i.id LIMIT 200`,[userId]));
 }
 export async function staffProducts() {
   await prepareIndustryProducts();
-  return sqlRows(await executePrivateSql(`SELECT ${fields},p.name AS producer_name,p.sector,p.province,p.municipality,i.review_note,i.consent_at,CASE WHEN ${current} THEN '1' ELSE '0' END AS producer_current FROM industry_products i JOIN industry_producers p ON p.id=i.producer_id ORDER BY CASE WHEN i.status='pending' THEN 0 ELSE 1 END,i.created_at DESC,i.id LIMIT 200`));
+  return sqlRows(await executePrivateSql(`SELECT ${fields},ph.photo_id,ph.status AS photo_status,ph.updated_at AS photo_updated_at,p.name AS producer_name,p.sector,p.province,p.municipality,i.review_note,i.consent_at,CASE WHEN ${current} THEN '1' ELSE '0' END AS producer_current FROM industry_products i JOIN industry_producers p ON p.id=i.producer_id LEFT JOIN industry_product_photos ph ON ph.product_id=i.id ORDER BY CASE WHEN i.status='pending' OR ph.status='pending' THEN 0 ELSE 1 END,i.created_at DESC,i.id LIMIT 200`));
 }
