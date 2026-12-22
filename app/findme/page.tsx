@@ -348,7 +348,7 @@ export default async function FindMe({ searchParams }: PageProps<'/findme'>) {
           <nav className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4" aria-label={pt?'O meu espaço':'My space'}>
             <Link className="rounded-lg border border-[#ded8c5] p-3 text-sm font-semibold hover:border-[#b18d32]" href={pt?'/pt/conta':'/en/account'}>{pt?'O meu perfil':'My profile'}</Link>
             <Link className="rounded-lg border border-[#ded8c5] p-3 text-sm font-semibold hover:border-[#b18d32]" href={'/findme?'+followingQuery.toString()}>{pt?'Negócios que sigo':'Businesses I follow'}</Link>
-            <Link className="rounded-lg border border-[#ded8c5] p-3 text-sm font-semibold hover:border-[#b18d32]" href={'/findme?'+discoveryQuery.toString()+'#findme-interests'}>{pt?'Os meus interesses':'My interests'}</Link>
+            <Link className="rounded-lg border border-[#ded8c5] p-3 text-sm font-semibold hover:border-[#b18d32] focus-visible:ring-2 focus-visible:ring-[#b18d32]" href={'/findme?'+new URLSearchParams({lang:language,category:'industry',following:'1'}).toString()+'#findme-results'} aria-current={producerFollowingOnly&&!selectedProducer&&!city?'page':undefined}>{pt?'Todos os produtos dos produtores que sigo':'All products from producers I follow'}</Link>
             <Link className="rounded-lg border border-[#ded8c5] p-3 text-sm font-semibold hover:border-[#b18d32]" href={pt?'/pt/profissionais':'/en/professionals'}>{pt?'A minha comunidade':'My community'}</Link>
           </nav>
         </section>}
@@ -371,7 +371,7 @@ export default async function FindMe({ searchParams }: PageProps<'/findme'>) {
           })}
         </ul>
         {all && <details id="findme-interests" className="mt-4 rounded-xl border border-[#ded8c5] bg-white p-4" open={interests.length>0 || undefined}>
-          <summary className="cursor-pointer font-semibold">{pt?'Os meus interesses':'My interests'}{interests.length>0?' · '+interests.length:''}</summary>
+          <summary className="cursor-pointer font-semibold">{pt?'Filtrar por interesses':'Filter by interests'}{interests.length>0?' · '+interests.length:''}</summary>
           <p className="mt-2 text-sm text-[#555]">{pt?'Escolha os conteúdos que pretende ver. Limpe os interesses para voltar a ver todos os conteúdos. As escolhas ficam neste endereço, sem histórico de atividade.':'Choose the content you want to see. Clear interests to show all content again. Choices stay in this URL, without activity history.'}</p>
           <form action="/findme" method="get" className="mt-3">
             <input type="hidden" name="lang" value={language}/>{followingOnly&&<input type="hidden" name="following" value="1"/>}{city&&<input type="hidden" name="city" value={city.id}/>}
@@ -387,7 +387,6 @@ export default async function FindMe({ searchParams }: PageProps<'/findme'>) {
             <h2 className="text-2xl font-semibold">{producerFollowingOnly?(pt?'Produtores que sigo':'Producers I follow'):followingOnly?(pt?'Conteúdos que sigo':'Content I follow'):all?(pt?'Descubra no MeAcha':'Discover on FindMe'):selected?.[language]}</h2>
             {typeof params.producerFollow==='string'&&Object.prototype.hasOwnProperty.call(producerFollowMessages,params.producerFollow)&&<p role="status" className="rounded-lg border border-[#ded8c5] bg-white p-3 text-sm font-semibold">{producerFollowMessages[params.producerFollow]}</p>}
             {industryFollowUnavailable&&<p role="status" className="text-sm text-[#555]">{pt?'Não foi possível carregar os produtores que segue.':'Unable to load the producers you follow.'}</p>}
-            {followingOnly&&<Link href={industryFollowingQuery()} className="inline-flex rounded-lg border border-[#b18d32] bg-white px-4 py-2 text-sm font-semibold text-emerald-800">{pt?'Todos os produtos dos produtores que sigo':'All products from producers I follow'} →</Link>}
             {signedIn&&selected?.id==='industry'&&!producerFollowingOnly&&<Link href={industryFollowingQuery()} className="inline-flex rounded-lg border border-[#b18d32] bg-white px-4 py-2 text-sm font-semibold text-emerald-800">{pt?'Produtores que sigo':'Producers I follow'} →</Link>}
             {producerFollowingOnly&&<div className="space-y-3"><Link href={'/findme?lang='+language+'&category=industry'} className="inline-block text-sm font-semibold text-emerald-800 underline">{pt?'Explorar todos os produtos':'Explore all products'}</Link>
               {industryFollows.length>0&&<details className="rounded-xl border border-[#ded8c5] bg-white p-4" open={Boolean(selectedProducer)||undefined}><summary className="cursor-pointer font-semibold">{pt?'Gerir produtores que sigo':'Manage followed producers'} · {industryFollows.length}</summary>
