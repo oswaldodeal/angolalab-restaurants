@@ -1,0 +1,62 @@
+'use client';
+import Link from 'next/link';
+import { useActionState } from 'react';
+import { submitProducer, requestProducerVerification } from '@/app/industry/actions';
+import { industryPath, industrySectors, industryRegistrationPath, type IndustryLanguage } from '@/lib/industry-sectors';
+import type { ProducerRow } from '@/lib/industry-producers';
+
+const inputClass='mt-1 block w-full rounded-lg border border-[#d9d5c9] bg-white px-4 py-3 text-[#222] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b38b23]';
+export default function ProducerRegistration({language, rows, loadFailed, requestResult}:{language:IndustryLanguage;rows:ProducerRow[];loadFailed:boolean;requestResult?:string}) {
+  const pt=language==='pt';
+  const [result,action,pending]=useActionState(submitProducer,null);
+  const fields = [
+    ['name',pt?'Nome do produtor / empresa':'Producer / business name','text'],
+    ['representative',pt?'Nome do responsável (privado)':'Representative name (private)','text'],
+    ['province',pt?'Província':'Province','text'],
+    ['municipality',pt?'Município / localidade':'Municipality / locality','text'],
+    ['address',pt?'Morada ou localização da exploração (privada até verificação)':'Business or farm address (private until verification)','text'],
+    ['phone',pt?'Telefone comercial':'Business phone','tel'],
+    ['email',pt?'Email comercial (privado)':'Business email (private)','email'],
+  ];
+  const messages:Record<string,string>={
+    saved:pt?'Registo guardado. Aguarda análise da equipa AngolaLab.':'Registration saved. Awaiting AngolaLab staff review.',
+    'verification-requested':pt?'Pedido de verificação enviado.':'Verification request submitted.',
+    invalid:pt?'Verifique os dados, telefone, email e autorização.':'Check the details, phone, email and consent.',
+    'sign-in':pt?'Entre com uma conta AngolaLab com contacto verificado.':'Sign in with an AngolaLab account with a verified contact.',
+    'not-eligible':pt?'O registo já existe ou a conta não está elegível para esta acção.':'The registration already exists or the account is not eligible for this action.',
+    unavailable:pt?'Não foi possível guardar. Tente novamente mais tarde.':'Unable to save. Please try again later.',
+  };
+  return <div className="min-h-screen bg-[#f3f2ef] text-[#222]"><section className="page-rail py-10 sm:py-14">
+    <h1 className="text-3xl font-bold">{pt?'Registar produtor':'Register producer'}</h1>
+    <p className="mt-3 max-w-3xl text-[#555]">{pt?'Registe uma exploração ou empresa em Angola. O registo é privado até à aprovação do perfil Básico; a verificação é uma etapa separada.':'Register a farm or business in Angola. The registration remains private until Basic profile approval; verification is a separate step.'}</p>
+    <section className="mt-6 rounded-xl border border-[#ded8c5] bg-white p-5 sm:p-6">
+      <h2 className="text-xl font-semibold">{pt?'Os meus produtores':'My producers'}</h2>
+      {requestResult&&<p role="status" className="mt-3 font-semibold">{messages[requestResult]??messages.unavailable}</p>}
+      {loadFailed?<p role="alert" className="mt-3">{pt?'Não foi possível carregar os seus registos.':'Unable to load your registrations.'}</p>:rows.length===0?<p className="mt-3 text-sm text-[#555]">{pt?'Ainda não tem produtores registados.':'You have no producer registrations yet.'}</p>:<ul className="mt-3 divide-y divide-[#ded8c5]">{rows.map(row=>{
+        const sector=industrySectors.find(item=>item.id===row.sector);
+        return <li key={row.id} className="py-4">
+          <p className="font-semibold">{row.name}</p><p className="mt-1 text-sm text-[#555]">{sector?.title[language]} · {row.municipality}, {row.province}</p>
+          <p className="mt-1 text-sm font-semibold text-[#76570f]">{row.status==='pending'?(pt?'Aguarda análise da equipa AngolaLab':'Awaiting AngolaLab staff review'):row.status==='rejected'?(pt?'Registo não aprovado':'Registration not approved'):row.verified_at?(pt?'Verificado':'Verified'):row.verification_requested_at?(pt?'Verificação a aguardar análise':'Verification awaiting review'):(pt?'Perfil Básico publicado':'Basic profile published')}</p>
+          {row.status==='basic'&&sector&&<Link href={industryPath(language,sector)+'/'+row.id} className="mt-3 inline-block text-sm font-semibold text-emerald-800 underline">{pt?'Ver perfil':'View profile'} →</Link>}
+          {row.status==='basic'&&!row.verified_at&&!row.verification_requested_at&&<form action={requestProducerVerification} className="mt-4 space-y-3 rounded-lg border border-[#ded8c5] p-4">
+            <input type="hidden" name="id" value={row.id??''}/><input type="hidden" name="lang" value={language}/>
+            <label className="flex items-start gap-2 text-sm"><input required type="checkbox" name="confirm" className="mt-1"/> {pt?'Autorizo a análise da identidade e a publicação da morada comercial e do telefone se a verificação for aprovada.':'I consent to identity review and publication of the business address and phone if verification is approved.'}</label>
+            <button type="submit" className="rounded-lg border border-[#b18a23] px-4 py-2 font-semibold text-[#75570d] hover:bg-[#fff6df]">{pt?'Pedir verificação':'Request verification'}</button>
+          </form>}
+        </li>
+      })}</ul>}
+    </section>
+    <form action={action} className="mt-6 rounded-xl border border-[#ded8c5] bg-white p-5 sm:p-6">
+      <fieldset disabled={pending||result==='saved'} className="space-y-4">
+        <legend className="mb-4 text-xl font-semibold">{pt?'Dados do produtor':'Producer details'}</legend>
+        <p className="text-sm text-[#555]">{pt?'País: Angola':'Country: Angola'}</p>
+        <label className="block text-sm font-medium">{pt?'Sector de produção':'Production sector'}<select required name="sector" defaultValue="" className={inputClass}><option value="" disabled>{pt?'Seleccionar sector':'Select sector'}</option>{industrySectors.map(item=><option key={item.id} value={item.id}>{item.title[language]}</option>)}</select></label>
+        <div className="grid gap-4 sm:grid-cols-2">{fields.map(([name,label,type])=><label key={name} className="block text-sm font-medium">{label}<input required type={type} name={name} maxLength={250} className={inputClass} placeholder={name==='phone'?'+244 …':undefined}/></label>)}</div>
+        <label className="flex items-start gap-2 text-sm"><input required name="consent" type="checkbox" className="mt-1"/> {pt?'Confirmo que tenho autorização para registar este produtor, autorizo a análise privada dos dados pela equipa AngolaLab e a publicação do nome, sector e localidade após aprovação Básica.':'I confirm I am authorised to register this producer and consent to private staff review and publication of its name, sector and locality after Basic approval.'}</label>
+        <button type="submit" className="rounded-lg bg-emerald-800 px-5 py-3 font-semibold text-white hover:bg-emerald-900 disabled:opacity-60">{pending?(pt?'A guardar…':'Saving…'):(pt?'Enviar para análise':'Submit for review')}</button>
+      </fieldset>
+      {result&&<p role="status" className="mt-4 font-semibold">{messages[result]??messages.unavailable}</p>}
+      {result==='saved'&&<Link href={industryRegistrationPath(language)} onClick={event=>{event.preventDefault();window.location.reload()}} className="mt-4 inline-block font-semibold text-emerald-800 underline">{pt?'Actualizar os meus registos':'Refresh my registrations'} →</Link>}
+    </form>
+  </section></div>
+}

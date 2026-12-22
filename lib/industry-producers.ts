@@ -1,0 +1,51 @@
+import 'server-only';
+import { executePrivateSql, sqlRows } from '@/lib/turso';
+
+export type ProducerRow = Record<string, string | null>;
+export const producerId = (value: unknown): value is string => typeof value === 'string' && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(value);
+
+// Isolated from existing business tables. No payment or production records in IC02.
+export async function prepareIndustryProducers() {
+  await executePrivateSql(`CREATE TABLE IF NOT EXISTS industry_producers (
+    id TEXT PRIMARY KEY NOT NULL,
+    owner_id TEXT NOT NULL,
+    name TEXT NOT NULL COLLATE NOCASE,
+    sector TEXT NOT NULL CHECK(sector IN ('agriculture','fisheries','poultry','livestock')),
+    province TEXT NOT NULL COLLATE NOCASE,
+    municipality TEXT NOT NULL COLLATE NOCASE,
+    address TEXT NOT NULL COLLATE NOCASE,
+    representative TEXT NOT NULL,
+    phone TEXT NOT NULL,
+    email TEXT NOT NULL,
+    consent_at TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','basic','rejected')),
+    created_at TEXT NOT NULL,
+    reviewed_at TEXT,
+    review_note TEXT,
+    verification_requested_at TEXT,
+    verified_at TEXT,
+    verification_reviewed_at TEXT,
+    verification_note TEXT,
+    UNIQUE(owner_id,name,sector,province,municipality,address)
+  )`);
+}
+
+const publicFields = 'id, name, sector, province, municipality, verified_at';
+
+export async function publicProducers(sector: string) {
+  await prepareIndustryProducers();
+  return sqlRows(await executePrivateSql("SELECT "+publicFields+" FROM industry_producers WHERE sector=? AND status='basic' ORDER BY name, id LIMIT 200", [sector]));
+}
+export async function publicProducer(sector: string, id: string) {
+  if (!producerId(id)) return null;
+  await prepareIndustryProducers();
+  return sqlRows(await executePrivateSql("SELECT "+publicFields+", CASE WHEN verified_at IS NOT NULL THEN address ELSE NULL END AS address, CASE WHEN verified_at IS NOT NULL THEN phone ELSE NULL END AS phone FROM industry_producers WHERE id=? AND sector=? AND status='basic' LIMIT 1", [id,sector]))[0] ?? null;
+}
+export async function ownerProducers(userId: string) {
+  await prepareIndustryProducers();
+  return sqlRows(await executePrivateSql('SELECT id,name,sector,province,municipality,status,created_at,verification_requested_at,verified_at,verification_reviewed_at FROM industry_producers WHERE owner_id=? ORDER BY created_at DESC,id LIMIT 100',[userId]));
+}
+export async function staffProducers() {
+  await prepareIndustryProducers();
+  return sqlRows(await executePrivateSql("SELECT id,name,sector,province,municipality,address,representative,phone,email,status,created_at,consent_at,review_note,reviewed_at,verification_requested_at,verified_at,verification_reviewed_at,verification_note FROM industry_producers ORDER BY CASE WHEN status='pending' THEN 0 WHEN status='basic' AND verification_requested_at IS NOT NULL AND verified_at IS NULL THEN 1 ELSE 2 END,created_at DESC,id LIMIT 200"));
+}

@@ -17,6 +17,7 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import AccountUnavailable from './AccountUnavailable';
 import { accountsConfigured } from '@/lib/account-auth';
+import { industryRegistrationPath } from '@/lib/industry-sectors';
 
 type Props = {
   language: 'en' | 'pt';
@@ -24,13 +25,14 @@ type Props = {
   agencyId?: string;
   travelRegistration?: boolean;
   accommodationRegistration?: boolean;
+  industryRegistration?: boolean;
   findmeReturn?: string | string[];
   accommodationJob?: string | string[];
   accommodationReturn?: string | string[];
   mode: 'sign-in' | 'sign-up' | 'account';
 };
 
-export default async function PilotAccountPage({ language, mode, restaurantId, agencyId, travelRegistration, accommodationRegistration, findmeReturn, accommodationReturn, accommodationJob }: Props) {
+export default async function PilotAccountPage({ language, mode, restaurantId, agencyId, travelRegistration, accommodationRegistration, industryRegistration, findmeReturn, accommodationReturn, accommodationJob }: Props) {
   if (!accountsConfigured()) return <AccountUnavailable language={language} />;
 
   const pt = language === 'pt';
@@ -48,10 +50,11 @@ export default async function PilotAccountPage({ language, mode, restaurantId, a
   const withPropertyReturn = (url:string) => propertyId ? url+(url.includes('?')?'&':'?')+'accommodationReturn='+encodeURIComponent(propertyId) : url;
   const jobId=accommodationRecruitmentReferral(accommodationJob);
   const withJob=(url:string)=>jobId?url+(url.includes('?')?'&':'?')+'accommodationJob='+encodeURIComponent(jobId):url;
-  const signInUrl = withJob( withPropertyReturn(withAccommodation(withReturn(addAgency(withRestaurantReferral(pt ? '/pt/entrar' : '/en/signin', restaurantId))))));
-  const signUpUrl = withJob( withPropertyReturn(withAccommodation(withReturn(addAgency(withRestaurantReferral(pt ? '/pt/registar' : '/en/signup', restaurantId))))));
+  const withIndustry = (url:string) => industryRegistration ? url+(url.includes('?')?'&':'?')+'industryRegistration=1' : url;
+  const signInUrl = withIndustry(withJob( withPropertyReturn(withAccommodation(withReturn(addAgency(withRestaurantReferral(pt ? '/pt/entrar' : '/en/signin', restaurantId)))))));
+  const signUpUrl = withIndustry(withJob( withPropertyReturn(withAccommodation(withReturn(addAgency(withRestaurantReferral(pt ? '/pt/registar' : '/en/signup', restaurantId)))))));
   const accountUrl = withJob(addAgency(withRestaurantReferral(pt ? '/pt/conta' : '/en/account', restaurantId)))+(jobId?'#accommodation-recruitment':'');
-  const destination = accommodationRegistration ? (pt ? '/pt/alojamentos/registar' : '/en/accommodation/register') : travelRegistration ? (pt ? '/pt/viagens/registar' : '/en/travelling/register') : (propertyReturn ?? returnPath ?? accountUrl);
+  const destination = industryRegistration ? industryRegistrationPath(language) : accommodationRegistration ? (pt ? '/pt/alojamentos/registar' : '/en/accommodation/register') : travelRegistration ? (pt ? '/pt/viagens/registar' : '/en/travelling/register') : (propertyReturn ?? returnPath ?? accountUrl);
   const { userId } = await auth();
 
   if (mode === 'account' && !userId) redirect(signInUrl);
@@ -92,6 +95,7 @@ export default async function PilotAccountPage({ language, mode, restaurantId, a
             {userId && <CustomerTravelOrders userId={userId} language={language} />}
             {userId && <OwnerTravelAgencies userId={userId} language={language} />}
             <Link href={pt?'/pt/alojamentos/registar':'/en/accommodation/register'} className="mt-5 block rounded-xl border border-[#ded8c5] p-4 font-semibold text-emerald-800">{pt?'Os meus alojamentos':'My accommodation'} →</Link>
+            <Link href={industryRegistrationPath(language)} className="mt-5 block rounded-xl border border-[#ded8c5] p-4 font-semibold text-emerald-800">{pt?'Os meus produtores':'My producers'} →</Link>
             {userId && <AccountComments userId={userId} language={language} restaurantId={restaurantId} />}
             {userId && <details className="mt-6 text-sm">
               <summary className="cursor-pointer text-emerald-700">{pt ? 'ID da minha conta' : 'My account ID'}</summary>

@@ -17,3 +17,7 @@ export function industryPath(language: IndustryLanguage, sector?: IndustrySector
 export function industrySectorForSlug(language: IndustryLanguage, slug: string) {
   return industrySectors.find(sector => sector.slug[language] === slug);
 }
+
+export function industryRegistrationPath(language: IndustryLanguage) {
+  return industryPath(language) + (language === 'pt' ? '/registar' : '/register');
+}

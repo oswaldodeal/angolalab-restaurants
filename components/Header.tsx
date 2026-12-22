@@ -3,7 +3,7 @@ import Image from "next/image";
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useRef } from 'react';
-import { industryPath, industrySectorForSlug } from '@/lib/industry-sectors';
+import { industryPath, industryRegistrationPath, industrySectorForSlug } from '@/lib/industry-sectors';
 
 const staffDemandPath = '/staff/review/meacha-demand';
 const personalDemandPath = '/findme/demand';
@@ -39,13 +39,15 @@ function HeaderNavigation({ path, lang, findMeQuery, internationalReturn = false
   const logoReturnsToCommunity = Boolean(visitorProfile) || isPeopleDirectory;
   const communityPath = lang === 'pt' ? '/pt/profissionais' : '/en/professionals';
   const nationalPath = `/${lang}#aeis-business`;
-  const industryRoute = /^\/(?:pt\/industria|en\/industry-connection)(?:\/([^/]+))?\/?$/.exec(path);
+  const industryRoute = /^\/(?:pt\/industria|en\/industry-connection)(?:\/([^/]+))?(?:\/([a-f0-9-]{36}))?\/?$/.exec(path);
+  const industryRegistration = industryRoute?.[1] === (lang === 'pt' ? 'registar' : 'register');
+  const industryProfile = industryRoute?.[2];
   const industrySector = industryRoute?.[1] ? industrySectorForSlug(lang, industryRoute[1]) : undefined;
   const internationalPath = lang === 'pt' ? '/pt/negocios-internacionais' : '/en/international-business';
   const languageRef = useRef<HTMLDetailsElement>(null);
   const mobileRef = useRef<HTMLDetailsElement>(null);
   const baseLanguagePath = (target: 'pt' | 'en') => {
-    if (industryRoute) return industryPath(target, industrySector);
+    if (industryRoute) return industryRegistration ? industryRegistrationPath(target) : industryPath(target, industrySector) + (industryProfile ? '/' + industryProfile : '');
     if (isFindMe || path === '/findme/opportunities' || isStaffDemand || isPersonalDemand) {
       const params = new URLSearchParams(findMeQuery);
       params.set('lang', target);
@@ -172,9 +174,9 @@ function HeaderNavigation({ path, lang, findMeQuery, internationalReturn = false
 <header className={`sticky top-0 z-50 w-full max-w-full bg-[#22262D] shadow-sm`}>   
       <div className="page-rail flex min-w-0 items-center justify-between gap-3 py-3">
        <Link
-  href={industryRoute ? (industrySector ? industryPath(lang) : nationalPath) : isStaffDemand ? '/staff/review' : isPersonalDemand ? communityPath : researchReturn ? `/${lang}/aeis#meacha-plus` : meachaReturn ? findMeHref : nationalReturn ? nationalPath : internationalReturn ? internationalPath : logoReturnsToAeis ? `/${lang}/aeis#research-streams` : logoReturnsToAccommodation ? accommodationPath : logoReturnsToTravel ? travelPath : logoReturnsToCommunity ? communityPath : `/${lang}`}
+  href={path === '/staff/review/industry' ? '/staff/review' : industryRoute ? (industryProfile && industrySector ? industryPath(lang,industrySector) : industrySector || industryRegistration ? industryPath(lang) : nationalPath) : isStaffDemand ? '/staff/review' : isPersonalDemand ? communityPath : researchReturn ? `/${lang}/aeis#meacha-plus` : meachaReturn ? findMeHref : nationalReturn ? nationalPath : internationalReturn ? internationalPath : logoReturnsToAeis ? `/${lang}/aeis#research-streams` : logoReturnsToAccommodation ? accommodationPath : logoReturnsToTravel ? travelPath : logoReturnsToCommunity ? communityPath : `/${lang}`}
   className="inline-flex min-w-0 shrink-0 items-center gap-2 rounded-md text-lg font-bold sm:gap-3 sm:text-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F2C94C]"
-  aria-label={industryRoute ? (industrySector ? (lang === 'pt' ? 'Voltar à Ligação Industrial' : 'Return to Industry Connection') : (lang === 'pt' ? 'Voltar aos Negócios Nacionais' : 'Return to National Business')) : isStaffDemand ? (lang === 'pt' ? 'Voltar à análise da equipa' : 'Return to Staff Review') : isPersonalDemand ? (lang === 'pt' ? 'Voltar à Comunidade' : 'Return to Community') : researchReturn ? (lang === 'pt' ? 'Voltar à investigação AngolaLab' : 'Return to AngolaLab Research') : meachaReturn ? (lang === 'pt' ? 'Voltar ao MeAcha' : 'Return to FindMe') : nationalReturn ? (lang === 'pt' ? 'Voltar aos Negócios Nacionais' : 'Return to National Business') : internationalReturn ? (lang === 'pt' ? 'Voltar aos Negócios Internacionais' : 'Return to International Business') : logoReturnsToAeis ? (lang === 'pt' ? 'Áreas de investigação' : 'Research streams') : logoReturnsToAccommodation ? (lang === 'pt' ? 'Alojamentos AngolaLab' : 'AngolaLab Accommodation') : logoReturnsToTravel ? (lang === 'pt' ? 'Viagens AngolaLab' : 'AngolaLab Travelling') : logoReturnsToCommunity
+  aria-label={path === '/staff/review/industry' ? 'Return to Staff Review' : industryRoute ? (industryProfile && industrySector ? (lang === 'pt' ? 'Voltar aos produtores' : 'Return to producers') : industrySector || industryRegistration ? (lang === 'pt' ? 'Voltar à Ligação Industrial' : 'Return to Industry Connection') : (lang === 'pt' ? 'Voltar aos Negócios Nacionais' : 'Return to National Business')) : isStaffDemand ? (lang === 'pt' ? 'Voltar à análise da equipa' : 'Return to Staff Review') : isPersonalDemand ? (lang === 'pt' ? 'Voltar à Comunidade' : 'Return to Community') : researchReturn ? (lang === 'pt' ? 'Voltar à investigação AngolaLab' : 'Return to AngolaLab Research') : meachaReturn ? (lang === 'pt' ? 'Voltar ao MeAcha' : 'Return to FindMe') : nationalReturn ? (lang === 'pt' ? 'Voltar aos Negócios Nacionais' : 'Return to National Business') : internationalReturn ? (lang === 'pt' ? 'Voltar aos Negócios Internacionais' : 'Return to International Business') : logoReturnsToAeis ? (lang === 'pt' ? 'Áreas de investigação' : 'Research streams') : logoReturnsToAccommodation ? (lang === 'pt' ? 'Alojamentos AngolaLab' : 'AngolaLab Accommodation') : logoReturnsToTravel ? (lang === 'pt' ? 'Viagens AngolaLab' : 'AngolaLab Travelling') : logoReturnsToCommunity
     ? (lang === 'pt' ? 'Comunidade da AngolaLab' : 'AngolaLab Community')
     : (lang === 'pt' ? 'Página inicial da AngolaLab' : 'AngolaLab home')}
 >

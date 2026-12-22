@@ -5,7 +5,7 @@ import PilotAccountPage from '@/components/PilotAccountPage';
 export const dynamic = 'force-dynamic';
 export const metadata = { robots: { index: false, follow: false } };
 
-export default async function Page({ searchParams }: { searchParams: Promise<{ restaurant?: string | string[]; agency?: string | string[]; accommodationJob?: string | string[]; findmeReturn?: string | string[]; accommodationRegistration?: string | string[]; accommodationReturn?: string | string[] }> }) {
+export default async function Page({ searchParams }: { searchParams: Promise<{ restaurant?: string | string[]; agency?: string | string[]; accommodationJob?: string | string[]; findmeReturn?: string | string[]; industryRegistration?: string | string[]; accommodationRegistration?: string | string[]; accommodationReturn?: string | string[] }> }) {
   const restaurantId = restaurantReferral((await searchParams).restaurant);
-  return <PilotAccountPage accommodationJob={(await searchParams).accommodationJob} accommodationReturn={(await searchParams).accommodationReturn} accommodationRegistration={(await searchParams).accommodationRegistration === '1'} findmeReturn={(await searchParams).findmeReturn} agencyId={travelReferral((await searchParams).agency)} restaurantId={restaurantId} language="pt" mode="sign-in" />;
+  return <PilotAccountPage industryRegistration={(await searchParams).industryRegistration === '1'} accommodationJob={(await searchParams).accommodationJob} accommodationReturn={(await searchParams).accommodationReturn} accommodationRegistration={(await searchParams).accommodationRegistration === '1'} findmeReturn={(await searchParams).findmeReturn} agencyId={travelReferral((await searchParams).agency)} restaurantId={restaurantId} language="pt" mode="sign-in" />;
 }

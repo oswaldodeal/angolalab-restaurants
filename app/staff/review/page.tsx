@@ -38,6 +38,7 @@ export default async function StaffReview({ searchParams }: { searchParams: Prom
         <Link href="/staff/review/fpp" className="mt-4 inline-block font-semibold text-emerald-800 underline">FPP admin</Link>
         <Link href="/staff/review/travel" className="inline-block font-semibold text-emerald-800 underline">Travel agencies</Link>
         <Link href="/staff/review/accommodation" className="inline-block font-semibold text-emerald-800 underline">Accommodation registrations</Link>
+        <Link href="/staff/review/industry" className="inline-block font-semibold text-emerald-800 underline">Producer registrations</Link>
         <Link href="/staff/review/meacha-demand" className="inline-block font-semibold text-emerald-800 underline">MeAcha Plus</Link>
         <Link href="/staff/review/fpp/research" className="mt-4 inline-block font-semibold text-emerald-800 underline">IT Intelligence Research</Link>
         <Link href="/staff/review/aeis" className="font-semibold text-emerald-800 underline">AEIS Research Publishing</Link>
@@ -60,6 +61,7 @@ export default async function StaffReview({ searchParams }: { searchParams: Prom
         <Link href="/staff/review/fpp" className="font-semibold text-emerald-800 underline underline-offset-4">FPP admin</Link>
         <Link href="/staff/review/travel" className="inline-block font-semibold text-emerald-800 underline">Travel agencies</Link>
         <Link href="/staff/review/accommodation" className="inline-block font-semibold text-emerald-800 underline">Accommodation registrations</Link>
+        <Link href="/staff/review/industry" className="inline-block font-semibold text-emerald-800 underline">Producer registrations</Link>
         <Link href="/staff/review/fpp/research" className="font-semibold text-emerald-800 underline underline-offset-4">IT Intelligence Research</Link>
         <Link href="/staff/review/aeis" className="font-semibold text-emerald-800 underline">AEIS Research Publishing</Link>
         <Link href="/staff/review/meacha-demand" className="font-semibold text-emerald-800 underline">MeAcha Plus</Link>
