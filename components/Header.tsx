@@ -138,22 +138,6 @@ function HeaderNavigation({ path, lang, findMeQuery, internationalReturn = false
   };
 
   const navLinkClass = 'rounded-md text-[#F2C94C] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F2C94C]';
-  const isHome = path === '/pt' || path === '/en';
-  const isRestaurantDirectory = path === '/pt/restaurantes' || path === '/en/restaurants';
-  const isRestaurantProfile = /^\/(?:en\/restaurants\/(?!submit$)|pt\/restaurantes\/(?!registar$))[^/]+$/.test(path);
-  const isAccommodationDirectory = path === '/pt/alojamentos' || path === '/en/accommodation';
-  const isPropertyDirectory = path === '/pt/imoveis' || path === '/en/property';
-  const isCarRentalDirectory = path === '/pt/aluguer-de-viaturas' || path === '/en/car-rental';
-  const isWholesaleDirectory = path === '/pt/comercio-grossista' || path === '/en/wholesale';
-  const isEducationDirectory = path === '/pt/educacao' || path === '/en/education';
-  const isUniversityDirectory = path === '/pt/universidades' || path === '/en/universities';
-  const isBankDirectory = path === '/pt/bancos' || path === '/en/banks';
-  const isCarDealerDirectory = path === '/pt/concessionarios-automoveis' || path === '/en/car-dealers';
-  const isOtherBusinessDirectory = path === '/pt/negocios' || path === '/en/businesses';
-  const isHealthBeautyDirectory = path === '/pt/saude-beleza' || path === '/en/health-beauty';
-  const headerWidth = isHome ? 'page-rail' : path === internationalPath || isRestaurantDirectory || isRestaurantProfile || isAccommodationDirectory || isPropertyDirectory || isCarRentalDirectory || isWholesaleDirectory || isUniversityDirectory || isEducationDirectory || isBankDirectory || isCarDealerDirectory || isOtherBusinessDirectory || isHealthBeautyDirectory || logoReturnsToTravel || logoReturnsToAccommodation
-    ? 'w-full max-w-[90rem] px-5 sm:px-8' : 'w-full max-w-[90rem] px-4 sm:px-6 lg:pl-8 lg:pr-12';
-
   const languageOptionClass = (target: 'pt' | 'en') =>
     `flex min-h-11 items-center justify-center rounded-lg border px-3 py-2 font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F2C94C] ${lang === target ? 'border-[#d4af37] bg-[#d4af37] text-[#171717]' : 'border-[#b28b29] text-[#F2C94C] hover:bg-white/10'}`;
 
@@ -182,7 +166,7 @@ function HeaderNavigation({ path, lang, findMeQuery, internationalReturn = false
 
   return (
 <header className={`sticky top-0 z-50 w-full max-w-full bg-[#22262D] shadow-sm`}>   
-      <div className={`mx-auto flex min-w-0 items-center justify-between gap-3 py-3 ${headerWidth}`}>
+      <div className="page-rail flex min-w-0 items-center justify-between gap-3 py-3">
        <Link
   href={isStaffDemand ? '/staff/review' : isPersonalDemand ? communityPath : researchReturn ? `/${lang}/aeis#meacha-plus` : meachaReturn ? findMeHref : nationalReturn ? nationalPath : internationalReturn ? internationalPath : logoReturnsToAeis ? `/${lang}/aeis#research-streams` : logoReturnsToAccommodation ? accommodationPath : logoReturnsToTravel ? travelPath : logoReturnsToCommunity ? communityPath : `/${lang}`}
   className="inline-flex min-w-0 shrink-0 items-center gap-2 rounded-md text-lg font-bold sm:gap-3 sm:text-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F2C94C]"
@@ -204,7 +188,7 @@ function HeaderNavigation({ path, lang, findMeQuery, internationalReturn = false
     <span className="text-[#F2C94C]">Lab</span>
   </span>
 </Link>
-        <nav aria-label="Main navigation" className={`hidden min-w-0 items-center justify-end gap-x-4 text-sm xl:ml-auto xl:flex ${isHome ? 'whitespace-nowrap' : '2xl:gap-x-6'}`}>
+        <nav aria-label="Main navigation" className="hidden min-w-0 items-center justify-end gap-x-4 whitespace-nowrap text-sm xl:ml-auto xl:flex">
           {lang === 'pt' ? (
             <>
               <Link href={findMeHref} className={navLinkClass} aria-current={isFindMe ? 'page' : undefined}>MeAcha</Link>

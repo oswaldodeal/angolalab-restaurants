@@ -43,8 +43,8 @@ export default async function FppCommunity({ language, restaurantId, postId, pos
   const account = withRestaurantReferral(pt ? '/pt/conta' : '/en/account', restaurantId);
 
   return (
-    <section className="min-h-[65vh] bg-white px-5 py-12 text-[#222]">
-      <div className="mx-auto max-w-5xl">
+    <section className="min-h-[65vh] bg-white py-12 text-[#222]">
+      <div className="page-rail">
         <h1 className={pt ? 'text-[clamp(1rem,5.5vw,1.875rem)] leading-tight font-semibold sm:text-3xl' : 'text-3xl font-semibold'}>
           {pt ? 'Comunidade da AngolaLab' : 'AngolaLab Community'}
         </h1>
