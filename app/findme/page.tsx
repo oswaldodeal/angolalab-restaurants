@@ -22,7 +22,10 @@ import { prepareFppBusinessProfiles } from '@/lib/fpp-business-profile';
 import { executePrivateSql, sqlRows } from '@/lib/turso';
 import { getRestaurantDirectory, getSavedMenu, prepareRestaurantDatabase, getPublishedRestaurant } from '@/lib/restaurant-data';
 import { prepareTravelAgencies } from '@/lib/travel-agencies';
-import { publicProIndustryProducts } from '@/lib/industry-products';
+import { publicProIndustryProducts,publicFollowedIndustryProducts,followedIndustryPageSize } from '@/lib/industry-products';
+import { followedIndustryProducers } from '@/lib/industry-follows';
+import { changeIndustryFollow } from '@/app/industry/follow-actions';
+import { producerId } from '@/lib/industry-producers';
 import { industryGroupPath,industrySectors } from '@/lib/industry-sectors';
 import { numberLabel,unitLabel } from '@/lib/industry-product-labels';
 import { publicProAccommodations } from '@/lib/accommodations';
@@ -132,24 +135,12 @@ export default async function FindMe({ searchParams }: PageProps<'/findme'>) {
   })() : [];
   const accommodations = (all || selected?.id === 'hotels' || selected?.id === 'jobs') ? await publicProAccommodations(city).catch(() => { discoveryUnavailable = true; return []; }) : [];
   const accommodationOffers=(all||selected?.id==='offers'||selected?.id==='hotels')?await publicAccommodationOffers(undefined,city).catch(()=>{discoveryUnavailable=true;return [];}):[];
-  const industryProducts=(all||selected?.id==='industry')&&!postId?await publicProIndustryProducts(city).catch(()=>{discoveryUnavailable=true;return [];}):[];
   const accommodationPath = pt ? '/pt/alojamentos' : '/en/accommodation';
   const restaurantPath = pt ? '/pt/restaurantes' : '/en/restaurants';
 
   const agencyPath = pt ? '/pt/viagens' : '/en/travelling';
   const cards: {id:string;href:string;title:string;label:string;detail:string;image?:string|null;price?:string;destination?:string;extra?:string;restaurantImage?:boolean;hotelImage?:boolean;industryProducerId?:string;industrySummary?:string;industryDate?:string}[] = [];
   const money = (value: string | number, country: string) => new Intl.NumberFormat(pt?'pt-PT':'en-GB',{style:'currency',currency:country==='GB'?'GBP':country==='PT'?'EUR':'AOA'}).format(Number(value));
-  for(const item of industryProducts){
-    const sector=industrySectors.find(s=>s.id===item.sector);
-    if(!sector||!item.id||!item.producer_id||!item.name||!item.province)continue;
-    const url=industryGroupPath(language,sector,item.name,item.province)+'&listing='+encodeURIComponent(item.id)+'#'+encodeURIComponent(item.id);
-    const forecast=item.availability==='forecast';
-    cards.push({id:'industry-'+item.id,href:url,title:item.name,label:sector.title[language]+' · '+(forecast?(pt?'Previsão':'Forecast'):(pt?'Disponibilidade declarada':'Reported supply')),
-      detail:[item.producer_name,item.municipality,item.province].filter(Boolean).join(' · '),image:item.photo_id?'/api/industry/product-photo/'+item.photo_id:null,
-      price:item.price_aoa?numberLabel(item.price_aoa,language)+' AOA / '+unitLabel(item.unit,language):undefined,
-      industryProducerId:item.producer_id,industrySummary:(forecast?(pt?'Quantidade prevista: ':'Forecast quantity: '):(pt?'Quantidade declarada: ':'Reported quantity: '))+numberLabel(item.quantity,language)+' '+unitLabel(item.unit,language),
-      industryDate:(forecast?(pt?'Data prevista: ':'Expected date: '):(pt?'Disponível desde: ':'Available since: '))+(item.available_on?.split('-').reverse().join('/')??'')+' · '+(pt?'Válido até: ':'Valid until: ')+(item.expires_on?.split('-').reverse().join('/')??'')});
-  }
   for (const p of publicProfiles) {
     if (!p) continue;
     const href = restaurantPath+'/'+encodeURIComponent(p.id);
@@ -201,6 +192,7 @@ export default async function FindMe({ searchParams }: PageProps<'/findme'>) {
  let researchFollowUnavailable = false;
   let followingUnavailable = false;
   let signedIn = false;
+  let currentUserId:string|undefined;
   let identityName = '';
   let identityPhoto = '';
   let personalRoute: string | undefined;
@@ -209,6 +201,7 @@ export default async function FindMe({ searchParams }: PageProps<'/findme'>) {
     try {
       const {userId} = await auth();
       signedIn = Boolean(userId);
+      currentUserId=userId??undefined;
  if(userId) { try { await prepareResearchFollows(); for(const row of sqlRows(await executePrivateSql('SELECT stream FROM aeis_stream_follows WHERE user_id=?',[userId]))) if(row.stream) researchFollowed.add(row.stream); } catch { researchFollowUnavailable=true; } }
       if (userId) {
         const [profile, settings, account] = await Promise.all([getProfessionalProfile(userId).catch(()=>null),getFppVisitorSettings(userId).catch(()=>null),currentUser().catch(()=>null)]);
@@ -227,6 +220,34 @@ export default async function FindMe({ searchParams }: PageProps<'/findme'>) {
       }
     } catch { followingUnavailable = true; followed.clear(); }
   }
+  let industryFollows:Awaited<ReturnType<typeof followedIndustryProducers>>=[];
+  let industryFollowUnavailable=false;
+  if(currentUserId){
+    try{industryFollows=await followedIndustryProducers(currentUserId);for(const row of industryFollows)if(row.producer_id)followed.add('industry:'+row.producer_id);}catch{industryFollowUnavailable=true;}
+  }
+  const producerFollowingOnly=signedIn&&selected?.id==='industry'&&params.following==='1';
+  const allFollowing=signedIn&&all&&params.following==='1';
+  const industryPage=producerFollowingOnly&&typeof params.industryPage==='string'&&/^\d{1,5}$/.test(params.industryPage)?Math.max(1,Number(params.industryPage)):1;
+  const selectedProducer=producerFollowingOnly&&producerId(params.producer)?params.producer:undefined;
+  const industryProducts=(all||selected?.id==='industry')&&!postId?await (async()=>{
+    try{
+      if((producerFollowingOnly||allFollowing)&&currentUserId)return await publicFollowedIndustryProducts(currentUserId,city,industryPage,selectedProducer);
+      return await publicProIndustryProducts(city);
+    }catch{discoveryUnavailable=true;return [];}
+  })():[];
+  const moreIndustry=(producerFollowingOnly||allFollowing)&&industryProducts.length>followedIndustryPageSize;
+  if(moreIndustry)industryProducts.length=followedIndustryPageSize;
+  for(const item of industryProducts){
+    const sector=industrySectors.find(s=>s.id===item.sector);
+    if(!sector||!item.id||!item.producer_id||!item.name||!item.province)continue;
+    const url=industryGroupPath(language,sector,item.name,item.province)+'&listing='+encodeURIComponent(item.id)+'#'+encodeURIComponent(item.id);
+    const forecast=item.availability==='forecast';
+    cards.push({id:'industry-'+item.id,href:url,title:item.name,label:sector.title[language]+' · '+(forecast?(pt?'Previsão':'Forecast'):(pt?'Disponibilidade declarada':'Reported supply')),
+      detail:[item.producer_name,item.municipality,item.province].filter(Boolean).join(' · '),image:item.photo_id?'/api/industry/product-photo/'+item.photo_id:null,
+      price:item.price_aoa?numberLabel(item.price_aoa,language)+' AOA / '+unitLabel(item.unit,language):undefined,
+      industryProducerId:item.producer_id,industrySummary:(forecast?(pt?'Quantidade prevista: ':'Forecast quantity: '):(pt?'Quantidade declarada: ':'Reported quantity: '))+numberLabel(item.quantity,language)+' '+unitLabel(item.unit,language),
+      industryDate:(forecast?(pt?'Data prevista: ':'Expected date: '):(pt?'Disponível desde: ':'Available since: '))+(item.available_on?.split('-').reverse().join('/')??'')+' · '+(pt?'Válido até: ':'Valid until: ')+(item.expires_on?.split('-').reverse().join('/')??'')});
+  }
   const businessKey = (card: typeof cards[number]) => {
     if(card.industryProducerId)return 'industry:'+card.industryProducerId;
     const href = card.href.split('#')[0];
@@ -238,6 +259,26 @@ export default async function FindMe({ searchParams }: PageProps<'/findme'>) {
   const discoveryQuery = new URLSearchParams([['lang',language],...(city?[['city',city.id]]:[]),...interests.map(i=>['interest',i.id])]);
   const followingQuery = new URLSearchParams(discoveryQuery);
   followingQuery.set('following','1');
+  const industryFollowingQuery=(producer?:string,page=1)=>{
+    const q=new URLSearchParams({lang:language,category:'industry',following:'1'});
+    if(city)q.set('city',city.id);
+    if(producer)q.set('producer',producer);
+    if(page>1)q.set('industryPage',String(page));
+    return '/findme?'+q.toString()+'#findme-results';
+  };
+  const industryReturn=new URLSearchParams(discoveryQuery);
+  if(selected?.id==='industry')industryReturn.set('category','industry');
+  if(producerFollowingOnly||allFollowing)industryReturn.set('following','1');
+  if(selectedProducer)industryReturn.set('producer',selectedProducer);
+  if(producerFollowingOnly&&industryPage>1)industryReturn.set('industryPage',String(industryPage));
+  const producerFollowMessages:Record<string,string>={
+    followed:pt?'Agora segue este produtor.':'You are now following this producer.',
+    unfollowed:pt?'Deixou de seguir este produtor.':'You unfollowed this producer.',
+    'not-eligible':pt?'Produtor já seguido ou não elegível para seguir.':'Producer already followed or no longer eligible.',
+    'sign-in':pt?'Entre com uma conta com contacto verificado.':'Sign in with a verified contact.',
+    invalid:pt?'Pedido inválido.':'Invalid request.',
+    unavailable:pt?'Não foi possível actualizar a relação.':'Unable to update this relationship.'
+  };
   // V1: deterministic diversity, not behavioural tracking. Only rank already eligible cards.
   const rankedCards = (() => {
     if (!all) return cards;
@@ -246,7 +287,7 @@ export default async function FindMe({ searchParams }: PageProps<'/findme'>) {
     const kind = (card: typeof cards[number]) => card.id.startsWith('hotel-offer-') ? 'hotel-offer' : card.id.startsWith('hotel-job-') || card.id.startsWith('agency-job-') || card.id.startsWith('job-') ? 'job' : card.id.split('-')[0];
     const preferred = (card: typeof cards[number]) => interests.some(option=>option.kinds.includes(kind(card)) || (option.id==='offers' && (card.label==='Promoção'||card.label==='Offer')));
     for (const card of cards) {
-      if (followingOnly && !followsBusiness(card)) continue;
+      if (followingOnly && !followsBusiness(card) && !card.industryProducerId) continue;
       if (interests.length && !preferred(card)) continue;
       const key = business(card);
       const group = groups.get(key) ?? [];
@@ -343,7 +384,18 @@ export default async function FindMe({ searchParams }: PageProps<'/findme'>) {
         {followingUnavailable && <p role="status" className="mt-3 text-sm text-[#555]">{pt?'A prioridade dos negócios que segue está temporariamente indisponível.':'Followed business priority is temporarily unavailable.'}</p>}
         {(discovery || selected?.id==='research') && (
           <section id="findme-results" className="mt-6 space-y-6 scroll-mt-28">
-            <h2 className="text-2xl font-semibold">{followingOnly?(pt?'Conteúdos que sigo':'Content I follow'):all?(pt?'Descubra no MeAcha':'Discover on FindMe'):selected?.[language]}</h2>
+            <h2 className="text-2xl font-semibold">{producerFollowingOnly?(pt?'Produtores que sigo':'Producers I follow'):followingOnly?(pt?'Conteúdos que sigo':'Content I follow'):all?(pt?'Descubra no MeAcha':'Discover on FindMe'):selected?.[language]}</h2>
+            {typeof params.producerFollow==='string'&&Object.prototype.hasOwnProperty.call(producerFollowMessages,params.producerFollow)&&<p role="status" className="rounded-lg border border-[#ded8c5] bg-white p-3 text-sm font-semibold">{producerFollowMessages[params.producerFollow]}</p>}
+            {industryFollowUnavailable&&<p role="status" className="text-sm text-[#555]">{pt?'Não foi possível carregar os produtores que segue.':'Unable to load the producers you follow.'}</p>}
+            {followingOnly&&<Link href={industryFollowingQuery()} className="inline-flex rounded-lg border border-[#b18d32] bg-white px-4 py-2 text-sm font-semibold text-emerald-800">{pt?'Todos os produtos dos produtores que sigo':'All products from producers I follow'} →</Link>}
+            {signedIn&&selected?.id==='industry'&&!producerFollowingOnly&&<Link href={industryFollowingQuery()} className="inline-flex rounded-lg border border-[#b18d32] bg-white px-4 py-2 text-sm font-semibold text-emerald-800">{pt?'Produtores que sigo':'Producers I follow'} →</Link>}
+            {producerFollowingOnly&&<div className="space-y-3"><Link href={'/findme?lang='+language+'&category=industry'} className="inline-block text-sm font-semibold text-emerald-800 underline">{pt?'Explorar todos os produtos':'Explore all products'}</Link>
+              {industryFollows.length>0&&<details className="rounded-xl border border-[#ded8c5] bg-white p-4" open={Boolean(selectedProducer)||undefined}><summary className="cursor-pointer font-semibold">{pt?'Gerir produtores que sigo':'Manage followed producers'} · {industryFollows.length}</summary>
+                {selectedProducer&&<Link href={industryFollowingQuery()} className="mt-3 inline-block text-sm font-semibold text-emerald-800 underline">{pt?'Ver todos os produtores que sigo':'Show all followed producers'}</Link>}
+                <ul className="mt-3 divide-y divide-[#ded8c5]">{industryFollows.map(row=><li key={row.producer_id} className="flex flex-wrap items-center justify-between gap-3 py-3"><div><p className="font-semibold">{row.producer_name??(pt?'Produtor indisponível':'Producer unavailable')}</p><p className="text-xs text-[#555]">{row.pro_active==='1'?(row.province??''):(pt?'Sem participação Pro activa':'No active Pro participation')}</p>{row.pro_active==='1'&&row.producer_id&&<Link href={industryFollowingQuery(row.producer_id)} className="mt-1 inline-block text-sm font-semibold text-emerald-800 underline">{pt?'Ver todos os produtos deste produtor':'View all products from this producer'}</Link>}</div>
+                <form action={changeIndustryFollow}><input type="hidden" name="id" value={row.producer_id??''}/><input type="hidden" name="lang" value={language}/><input type="hidden" name="decision" value="unfollow"/><input type="hidden" name="returnQuery" value={industryReturn.toString()}/><button className="rounded-lg border border-[#b18d32] px-3 py-2 text-sm font-semibold text-[#76570f]">{pt?'Deixar de seguir':'Unfollow'}</button></form></li>)}</ul>
+              </details>}
+            </div>}
             {(directory?.unavailable || travelUnavailable || discoveryUnavailable || offersUnavailable) && <p role="status" className="text-sm text-[#555]">{pt?'Alguns registos estão temporariamente indisponíveis.':'Some listings are temporarily unavailable.'}</p>}
             {bankingTopic && <article className="rounded-xl border border-[#ded8c5] bg-white p-5">
               <p className="text-xs font-semibold text-[#76570f]">ANGOLALAB · AEIS</p>
@@ -357,11 +409,13 @@ export default async function FindMe({ searchParams }: PageProps<'/findme'>) {
               {selected?.id!=='research' && rankedCards.map((c,index)=><ResearchFragment key={c.id}><article key={c.id} className="flex h-full min-w-0 flex-col overflow-hidden rounded-xl border border-[#ded8c5] bg-white hover:border-[#b18d32]"><Link href={c.href} className="block">
                 {c.destination && travel?<div className="aspect-video overflow-hidden [&>div]:!aspect-video"><DestinationImage destination={c.destination} language={language} records={travel.records}/></div>:c.image?<div className="group/image relative aspect-video overflow-hidden"><img src={c.image} alt={c.restaurantImage||c.hotelImage?c.detail:c.title} loading="lazy" className="h-full w-full object-cover transition-transform duration-300 motion-safe:group-hover/image:scale-105"/>{(c.restaurantImage||c.hotelImage)&&<span className="absolute bottom-2 left-2 rounded bg-black/75 px-2 py-1 text-xs text-white">{c.hotelImage?(pt?"Imagem do hotel":"Hotel image"):(pt?"Imagem do restaurante":"Restaurant image")}</span>}</div>:<div className="flex aspect-video items-center justify-center bg-[#e9e5db] text-[#76570f]">{c.label}</div>}
                 <div className={"flex flex-col p-4 "+(c.industryProducerId?"min-h-56":"h-40")}><p className="text-xs font-semibold text-[#76570f]">{c.label}</p><h3 title={c.title} className="mt-1 line-clamp-2 min-h-12 font-semibold leading-6">{c.title}</h3><p className={c.industryProducerId?"text-sm text-[#555]":"truncate text-sm text-[#555]"}>{c.detail}</p>{c.industrySummary&&<p className="mt-2 text-sm">{c.industrySummary}</p>}{c.industryDate&&<p className="mt-1 text-xs text-[#555]">{c.industryDate}</p>}<p className="mt-1 min-h-6 truncate font-semibold text-emerald-800">{c.price}{c.extra&&<span className="ml-1 text-xs font-normal text-[#555]">{c.extra}</span>}</p><p className="mt-auto text-xs text-emerald-800">{pt?'Pro Verificado':'Pro Verified'}{followsBusiness(c)&&<span className="ml-2 text-[#76570f]">· {pt?'Segue':'Following'}</span>}</p></div>
-              </Link><div className="mt-auto px-4 pb-4">{c.industryProducerId?<Link href={c.href} className="block w-full rounded-lg border border-[#b18d32] px-3 py-2 text-center text-sm font-semibold text-[#76570f] hover:bg-[#fbf7ed]">{pt?'Ver produto':'View product'}</Link>:businessKey(c).startsWith('accommodation:')?null:!signedIn?<Link href={(pt?"/pt/entrar":"/en/signin")+"?findmeReturn="+encodeURIComponent(new URLSearchParams([["lang",language],...(city?[["city",city.id]]:[]),...(selected?[["category",selected.id]]:[]),...interests.map(i=>["interest",i.id])]).toString())} className="block w-full rounded-lg border border-[#b18d32] px-3 py-2 text-center text-sm font-semibold text-[#76570f] hover:bg-[#fbf7ed]">{pt?"Seguir":"Follow"}</Link>:personalRoute&&targetRoutes.has(businessKey(c))?<DirectoryFollowButton source={personalRoute} target={targetRoutes.get(businessKey(c))!} following={followsBusiness(c)} back={false} language={language}/>:<Link href={pt?"/pt/profissionais/diretorio":"/en/professionals/directory"} className="block w-full rounded-lg border border-[#b18d32] px-3 py-2 text-center text-sm font-semibold text-[#76570f] hover:bg-[#fbf7ed]">{pt?"Seguir na Comunidade":"Follow in Community"}</Link>}</div></article>{showResearch && index===0 && research.map(p=><article key={p.id} className="flex h-full min-w-0 flex-col overflow-hidden rounded-xl border border-[#ded8c5] bg-white hover:border-[#b18d32]"><Link href={'/'+language+'/aeis/'+p.stream} className="block"><div className="group/image flex aspect-video flex-col justify-between overflow-hidden bg-[#252a32] p-5 text-white"><p className="text-xs font-bold tracking-widest text-[#e4be58]">ANGOLALAB · AEIS</p><svg viewBox="0 0 120 65" aria-hidden="true" className="mx-auto h-16 w-28 text-[#e4be58] transition-transform group-hover/image:scale-105" fill="none" stroke="currentColor" strokeWidth="2"><path d="M10 22L60 3 110 22ZM15 26H105M22 30V54M47 30V54M73 30V54M98 30V54M15 57H105M10 62H110"/></svg><p className="font-semibold">{pt?'Compreender antes de decidir.':'Understand before you decide.'}</p></div><div className="p-4"><p className="text-xs font-semibold text-[#76570f]">{pt?'Inteligência Bancária · Teste interno':'Banking Intelligence · Internal test'}</p><h3 className="mt-2 font-semibold">{pt?'Como abrir uma conta bancária em Angola?':'How do you open a bank account in Angola?'}</h3><p className="mt-2 text-sm text-[#555]">{pt?'Banco BIC Angola · Verificação pendente':'Banco BIC Angola · Verification pending'}</p><p className="mt-2 text-xs">{p.reference}</p><p className="mt-3 font-semibold text-emerald-800">{pt?'Explorar investigação':'Explore research'} →</p></div></Link><div className="mt-auto px-4 pb-4">{signedIn ? researchFollowUnavailable ? <p className="text-xs">{pt?'Temporariamente indisponível':'Temporarily unavailable'}</p> : <form action={changeResearchFollow}><input type="hidden" name="lang" value={language}/><input type="hidden" name="category" value={typeof params.category==='string'?params.category:''}/><input type="hidden" name="following" value={followingOnly?'1':'0'}/><input type="hidden" name="stream" value={p.stream}/><input type="hidden" name="follow" value={researchFollowed.has(p.stream)?'0':'1'}/><button className="w-full rounded-lg border border-[#b18d32] px-3 py-2 text-sm font-semibold text-[#76570f] hover:bg-[#fbf7ed] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#b18d32] focus-visible:ring-offset-2">{researchFollowed.has(p.stream)?(pt?'A seguir · Deixar de seguir':'Following · Unfollow'):(pt?'Seguir':'Follow')}</button></form> : <Link href={(pt?'/pt/entrar':'/en/signin')+'?findmeReturn='+encodeURIComponent(new URLSearchParams({lang:language,...(typeof params.category==='string'?{category:params.category}:{})}).toString())} className="block w-full rounded-lg border border-[#b18d32] px-3 py-2 text-center text-sm font-semibold text-[#76570f] hover:bg-[#fbf7ed]">{pt?'Seguir':'Follow'}</Link>}</div></article>)}</ResearchFragment>)}
+              </Link><div className="mt-auto px-4 pb-4">{c.industryProducerId?<div className="space-y-2">{signedIn?industryFollowUnavailable?<p className="text-xs text-[#555]">{pt?'Seguimento temporariamente indisponível':'Following temporarily unavailable'}</p>:<form action={changeIndustryFollow}><input type="hidden" name="id" value={c.industryProducerId}/><input type="hidden" name="lang" value={language}/><input type="hidden" name="returnQuery" value={industryReturn.toString()}/><input type="hidden" name="decision" value={followsBusiness(c)?'unfollow':'follow'}/><button className="w-full rounded-lg border border-[#b18d32] px-3 py-2 text-sm font-semibold text-[#76570f] hover:bg-[#fbf7ed]">{followsBusiness(c)?(pt?'A seguir · Deixar de seguir':'Following · Unfollow'):(pt?'Seguir produtor':'Follow producer')}</button></form>:<Link href={(pt?'/pt/entrar':'/en/signin')+'?findmeReturn='+encodeURIComponent(new URLSearchParams({lang:language,category:'industry',...(city?{city:city.id}:{})}).toString())} className="block w-full rounded-lg border border-[#b18d32] px-3 py-2 text-center text-sm font-semibold text-[#76570f] hover:bg-[#fbf7ed]">{pt?'Seguir produtor':'Follow producer'}</Link>}
+                {signedIn&&followsBusiness(c)&&<Link href={industryFollowingQuery(c.industryProducerId)} className="block text-center text-sm font-semibold text-emerald-800 underline">{pt?'Ver produtos do produtor':'View producer products'}</Link>}</div>:businessKey(c).startsWith('accommodation:')?null:!signedIn?<Link href={(pt?"/pt/entrar":"/en/signin")+"?findmeReturn="+encodeURIComponent(new URLSearchParams([["lang",language],...(city?[["city",city.id]]:[]),...(selected?[["category",selected.id]]:[]),...interests.map(i=>["interest",i.id])]).toString())} className="block w-full rounded-lg border border-[#b18d32] px-3 py-2 text-center text-sm font-semibold text-[#76570f] hover:bg-[#fbf7ed]">{pt?"Seguir":"Follow"}</Link>:personalRoute&&targetRoutes.has(businessKey(c))?<DirectoryFollowButton source={personalRoute} target={targetRoutes.get(businessKey(c))!} following={followsBusiness(c)} back={false} language={language}/>:<Link href={pt?"/pt/profissionais/diretorio":"/en/professionals/directory"} className="block w-full rounded-lg border border-[#b18d32] px-3 py-2 text-center text-sm font-semibold text-[#76570f] hover:bg-[#fbf7ed]">{pt?"Seguir na Comunidade":"Follow in Community"}</Link>}</div></article>{showResearch && index===0 && research.map(p=><article key={p.id} className="flex h-full min-w-0 flex-col overflow-hidden rounded-xl border border-[#ded8c5] bg-white hover:border-[#b18d32]"><Link href={'/'+language+'/aeis/'+p.stream} className="block"><div className="group/image flex aspect-video flex-col justify-between overflow-hidden bg-[#252a32] p-5 text-white"><p className="text-xs font-bold tracking-widest text-[#e4be58]">ANGOLALAB · AEIS</p><svg viewBox="0 0 120 65" aria-hidden="true" className="mx-auto h-16 w-28 text-[#e4be58] transition-transform group-hover/image:scale-105" fill="none" stroke="currentColor" strokeWidth="2"><path d="M10 22L60 3 110 22ZM15 26H105M22 30V54M47 30V54M73 30V54M98 30V54M15 57H105M10 62H110"/></svg><p className="font-semibold">{pt?'Compreender antes de decidir.':'Understand before you decide.'}</p></div><div className="p-4"><p className="text-xs font-semibold text-[#76570f]">{pt?'Inteligência Bancária · Teste interno':'Banking Intelligence · Internal test'}</p><h3 className="mt-2 font-semibold">{pt?'Como abrir uma conta bancária em Angola?':'How do you open a bank account in Angola?'}</h3><p className="mt-2 text-sm text-[#555]">{pt?'Banco BIC Angola · Verificação pendente':'Banco BIC Angola · Verification pending'}</p><p className="mt-2 text-xs">{p.reference}</p><p className="mt-3 font-semibold text-emerald-800">{pt?'Explorar investigação':'Explore research'} →</p></div></Link><div className="mt-auto px-4 pb-4">{signedIn ? researchFollowUnavailable ? <p className="text-xs">{pt?'Temporariamente indisponível':'Temporarily unavailable'}</p> : <form action={changeResearchFollow}><input type="hidden" name="lang" value={language}/><input type="hidden" name="category" value={typeof params.category==='string'?params.category:''}/><input type="hidden" name="following" value={followingOnly?'1':'0'}/><input type="hidden" name="stream" value={p.stream}/><input type="hidden" name="follow" value={researchFollowed.has(p.stream)?'0':'1'}/><button className="w-full rounded-lg border border-[#b18d32] px-3 py-2 text-sm font-semibold text-[#76570f] hover:bg-[#fbf7ed] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#b18d32] focus-visible:ring-offset-2">{researchFollowed.has(p.stream)?(pt?'A seguir · Deixar de seguir':'Following · Unfollow'):(pt?'Seguir':'Follow')}</button></form> : <Link href={(pt?'/pt/entrar':'/en/signin')+'?findmeReturn='+encodeURIComponent(new URLSearchParams({lang:language,...(typeof params.category==='string'?{category:params.category}:{})}).toString())} className="block w-full rounded-lg border border-[#b18d32] px-3 py-2 text-center text-sm font-semibold text-[#76570f] hover:bg-[#fbf7ed]">{pt?'Seguir':'Follow'}</Link>}</div></article>)}</ResearchFragment>)}
               {all && !rankedCards.length && research.map(p=><article key={p.id} className="flex h-full min-w-0 flex-col overflow-hidden rounded-xl border border-[#ded8c5] bg-white hover:border-[#b18d32]"><Link href={'/'+language+'/aeis/'+p.stream} className="block"><div className="group/image flex aspect-video flex-col justify-between overflow-hidden bg-[#252a32] p-5 text-white"><p className="text-xs font-bold tracking-widest text-[#e4be58]">ANGOLALAB · AEIS</p><svg viewBox="0 0 120 65" aria-hidden="true" className="mx-auto h-16 w-28 text-[#e4be58] transition-transform group-hover/image:scale-105" fill="none" stroke="currentColor" strokeWidth="2"><path d="M10 22L60 3 110 22ZM15 26H105M22 30V54M47 30V54M73 30V54M98 30V54M15 57H105M10 62H110"/></svg><p className="font-semibold">{pt?'Compreender antes de decidir.':'Understand before you decide.'}</p></div><div className="p-4"><p className="text-xs font-semibold text-[#76570f]">{pt?'Inteligência Bancária · Teste interno':'Banking Intelligence · Internal test'}</p><h3 className="mt-2 font-semibold">{pt?'Como abrir uma conta bancária em Angola?':'How do you open a bank account in Angola?'}</h3><p className="mt-2 text-sm text-[#555]">{pt?'Banco BIC Angola · Verificação pendente':'Banco BIC Angola · Verification pending'}</p><p className="mt-2 text-xs">{p.reference}</p><p className="mt-3 font-semibold text-emerald-800">{pt?'Explorar investigação':'Explore research'} →</p></div></Link><div className="mt-auto px-4 pb-4">{signedIn ? researchFollowUnavailable ? <p className="text-xs">{pt?'Temporariamente indisponível':'Temporarily unavailable'}</p> : <form action={changeResearchFollow}><input type="hidden" name="lang" value={language}/><input type="hidden" name="category" value={typeof params.category==='string'?params.category:''}/><input type="hidden" name="following" value={followingOnly?'1':'0'}/><input type="hidden" name="stream" value={p.stream}/><input type="hidden" name="follow" value={researchFollowed.has(p.stream)?'0':'1'}/><button className="w-full rounded-lg border border-[#b18d32] px-3 py-2 text-sm font-semibold text-[#76570f] hover:bg-[#fbf7ed] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#b18d32] focus-visible:ring-offset-2">{researchFollowed.has(p.stream)?(pt?'A seguir · Deixar de seguir':'Following · Unfollow'):(pt?'Seguir':'Follow')}</button></form> : <Link href={(pt?'/pt/entrar':'/en/signin')+'?findmeReturn='+encodeURIComponent(new URLSearchParams({lang:language,...(typeof params.category==='string'?{category:params.category}:{})}).toString())} className="block w-full rounded-lg border border-[#b18d32] px-3 py-2 text-center text-sm font-semibold text-[#76570f] hover:bg-[#fbf7ed]">{pt?'Seguir':'Follow'}</Link>}</div></article>)}
             </div>
             {!bankingTopic && !(selected?.id==='research'?research.length:rankedCards.length+research.length) && <p className="text-[#555]">{pt?'Não há registos disponíveis nesta seleção.':'No listings available for this selection.'}</p>}
-            {city && <Link href={`/findme?lang=${language}${selected?'&category='+selected.id:''}`} className="font-semibold text-emerald-700 underline">{pt?'Ver em todas as cidades':'Show in all cities'}</Link>}
+            {producerFollowingOnly&&(industryPage>1||moreIndustry)&&<nav aria-label={pt?'Paginação dos produtos':'Product pages'} className="flex flex-wrap items-center gap-3">{industryPage>1&&<Link href={industryFollowingQuery(selectedProducer,industryPage-1)} className="rounded-lg border px-3 py-2 text-sm font-semibold">{pt?'Anterior':'Previous'}</Link>}<span className="text-sm">{pt?'Página':'Page'} {industryPage}</span>{moreIndustry&&<Link href={industryFollowingQuery(selectedProducer,industryPage+1)} className="rounded-lg border px-3 py-2 text-sm font-semibold">{pt?'Seguinte':'Next'}</Link>}</nav>}
+            {city && <Link href={producerFollowingOnly?'/findme?'+new URLSearchParams({lang:language,category:'industry',following:'1',...(selectedProducer?{producer:selectedProducer}:{})}).toString():`/findme?lang=${language}${selected?'&category='+selected.id:''}`} className="font-semibold text-emerald-700 underline">{pt?'Ver em todas as cidades':'Show in all cities'}</Link>}
           </section>
         )}
         {selected && !discovery && selected.id!=='research' && (

@@ -1,4 +1,5 @@
 import 'server-only';
+import { prepareIndustryFollows } from '@/lib/industry-follows';
 import { executePrivateSql, sqlRows } from '@/lib/turso';
 import { prepareIndustryProducers, producerId } from '@/lib/industry-producers';
 
@@ -88,4 +89,23 @@ export async function publicProIndustryProducts(city?:{country:string;pt:string;
     LEFT JOIN industry_product_photos ph ON ph.product_id=i.id
     WHERE ${publicGroupGuard} ${city?"AND lower(trim(p.municipality)) IN (lower(trim(?)),lower(trim(?)))":""}
     ORDER BY i.updated_at DESC,i.id LIMIT 100`,[today,...(city?[city.pt,city.en]:[])]));
+}
+
+export const followedIndustryPageSize=24;
+// Filter in SQL before pagination; a followed producer is not limited by the public discovery cap.
+export async function publicFollowedIndustryProducts(userId:string,city:{country:string;pt:string;en:string}|undefined,page:number,producer?:string) {
+ if(city&&city.country!=='AO')return [];
+ await prepareIndustryFollows();
+ await prepareIndustryProducts();
+ const today=new Date().toISOString().slice(0,10);
+ return sqlRows(await executePrivateSql(`SELECT ${fields},p.name AS producer_name,p.sector,p.province,p.municipality,
+  CASE WHEN ph.status='approved' THEN ph.photo_id END AS photo_id
+  FROM industry_producer_follows f JOIN industry_producers p ON p.id=f.producer_id
+  JOIN industry_producer_pro pr ON pr.producer_id=p.id AND pr.producer_verified_at=p.verified_at AND pr.status='active'
+  JOIN industry_products i ON i.producer_id=p.id
+  LEFT JOIN industry_product_photos ph ON ph.product_id=i.id
+  WHERE f.user_id=? AND ${publicGroupGuard}
+  ${city?"AND lower(trim(p.municipality)) IN (lower(trim(?)),lower(trim(?)))":""}
+  ${producer?"AND p.id=?":""}
+  ORDER BY i.updated_at DESC,i.id LIMIT ? OFFSET ?`,[userId,today,...(city?[city.pt,city.en]:[]),...(producer?[producer]:[]),String(followedIndustryPageSize+1),String((page-1)*followedIndustryPageSize)]));
 }
