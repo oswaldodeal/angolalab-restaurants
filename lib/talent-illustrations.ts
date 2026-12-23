@@ -33,7 +33,8 @@ export const illustrationCategories={
  "livestock": {"pt":"Pecuária","en":"Livestock"},
  "property": {"pt":"Imóveis","en":"Property"},
  "construction": {"pt":"Construção e Engenharia","en":"Construction & Engineering"},
- "mobility": {"pt":"Mobilidade e Transportes","en":"Mobility & Transport"}
+ "mobility": {"pt":"Mobilidade e Transportes","en":"Mobility & Transport"},
+ "manufacturing": {"pt":"Indústria e Fabrico","en":"Industry & Manufacturing"}
 } as const;
 export const talentIllustrations=[
  {
@@ -167,6 +168,30 @@ export const talentIllustrations=[
  "category": "mobility",
  "pt": "Motociclo eléctrico",
  "en": "Electric motorbike"
+},
+{
+ "id": "robotics",
+ "category": "technology",
+ "pt": "Robótica e automação",
+ "en": "Robotics and automation"
+},
+{
+ "id": "ceramics",
+ "category": "manufacturing",
+ "pt": "Fabrico de cerâmica",
+ "en": "Ceramics production"
+},
+{
+ "id": "woodworking",
+ "category": "manufacturing",
+ "pt": "Carpintaria e transformação de madeira",
+ "en": "Carpentry and woodworking"
+},
+{
+ "id": "charcoal",
+ "category": "manufacturing",
+ "pt": "Carvão vegetal",
+ "en": "Wood charcoal"
 }
 ] as const;
 export const galleryPath=(language:TalentLanguage)=>language==='pt'?'/pt/ia/galeria':'/en/ai/gallery';
