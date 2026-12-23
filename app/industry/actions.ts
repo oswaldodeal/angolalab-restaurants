@@ -28,12 +28,14 @@ export async function submitProducer(_previous: string | null, form: FormData): 
     if (!JSON.parse(keys).length) return 'sign-in';
     await prepareIndustryProducers();
     const now = new Date().toISOString();
-    const result = await executePrivateSql(`INSERT INTO industry_producers (id,owner_id,name,sector,province,municipality,address,representative,phone,email,consent_at,created_at)
-      SELECT ?,?,?,?,?,?,?,?,?,?,?,? WHERE NOT (${pilotContactBlocked})
+    const result = await executePrivateSql(`INSERT INTO industry_producers (id,owner_id,name,sector,province,municipality,address,representative,phone,email,consent_at,created_at,status)
+      SELECT ?,?,?,?,?,?,?,?,?,?,?,?,'basic' WHERE NOT (${pilotContactBlocked})
       ON CONFLICT(owner_id,name,sector,province,municipality,address) DO NOTHING`,
       [randomUUID(),userId,name,sector,province,municipality,address,representative,phone,email,now,now,keys]);
     if (result.affected_row_count !== 1) return 'not-eligible';
-    for (const path of ['/pt/industria/registar','/en/industry-connection/register','/staff/review/industry']) revalidatePath(path);
+    for (const path of ['/pt/industria/registar','/en/industry-connection/register','/staff/review/industry','/pt/industria','/en/industry-connection']) revalidatePath(path);
+    revalidatePath('/pt/industria/[sector]','page');
+    revalidatePath('/en/industry-connection/[sector]','page');
     return 'saved';
   } catch { return 'unavailable'; }
 }

@@ -39,7 +39,7 @@ export default async function IndustryConnection({ language, sector }: { languag
         </div>
         {!sector && <section className="mt-8 rounded-xl border border-[#ded8c5] bg-white p-6">
           <h2 className="text-xl font-bold">{pt ? 'Participação de produtores' : 'Producer participation'}</h2>
-          <p className="mt-3 text-sm leading-6 text-[#555]">{pt ? 'Registe o seu produtor para análise da equipa AngolaLab. Após análise, pode publicar os seus produtos de acordo com o estado de verificação.' : 'Register your producer for AngolaLab staff review. After review, you can publish products according to verification status.'}</p>
+          <p className="mt-3 text-sm leading-6 text-[#555]">{pt ? 'Regista o teu produtor com um perfil Básico sem análise manual. Pede verificação para publicar produtos.' : 'Register your producer with a Basic profile without manual review. Request verification to publish products.'}</p>
           <Link href={industryRegistrationPath(language)} className="mt-4 inline-flex rounded-lg bg-emerald-800 px-5 py-3 text-sm font-semibold text-white hover:bg-emerald-900">{pt?'Registar produtor':'Register producer'} →</Link>
         </section>}
         <p className="mt-6 text-sm leading-6 text-[#655e50]">{pt ? 'As previsões de produção são distinguidas das quantidades disponíveis. A AngolaLab não confirma vendas ou disponibilidade de produtos sem dados adequados.' : 'Production forecasts are distinguished from available quantities. AngolaLab does not confirm sales or product availability without adequate evidence.'}</p>

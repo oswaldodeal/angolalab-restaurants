@@ -16,7 +16,7 @@ export default async function Page({searchParams}:{searchParams:Promise<{result?
   try { rows=await staffProducers(); } catch {}
   return <div className="min-h-screen bg-[#f3f2ef] text-[#222]"><section className="page-rail py-10">
     <h1 className="text-3xl font-bold">Industry Connection · Producer Review</h1>
-    <p className="mt-3 text-sm leading-6 text-[#555]">Private pilot. Basic publication checks authority and consent; separate verification checks the producer identity and contact details. Do not enter personal documents in notes.</p>
+    <p className="mt-3 text-sm leading-6 text-[#555]">Private pilot. New Basic profiles publish after account, data and consent checks without manual approval. Review legacy pending applications and exceptions here. Separate verification checks producer identity and contact details. Do not enter personal documents in notes.</p>
     {result&&<p role="status" className="mt-4 font-semibold">{result==='name-corrected'?'Public producer name corrected.':result==='saved'?'Decision saved.':result==='stale'?'Record changed. Review the current state.':result==='invalid'?'Check the required evidence note and confirmation.':'Unable to save decision.'}</p>}
     {rows===null?<p role="alert" className="mt-6">Unable to load producer registrations.</p>:rows.length===0?<p className="mt-6 rounded-xl border bg-white p-6">No producer registrations yet.</p>:<div className="mt-6 space-y-4">{rows.map(row=>{
       const sector=industrySectors.find(item=>item.id===row.sector);

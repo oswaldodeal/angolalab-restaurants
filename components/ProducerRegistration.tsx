@@ -21,7 +21,7 @@ export default function ProducerRegistration({language, rows, loadFailed, reques
     ['email',pt?'Email comercial (privado)':'Business email (private)','email'],
   ];
   const messages:Record<string,string>={
-    saved:pt?'Registo guardado. Aguarda análise da equipa AngolaLab.':'Registration saved. Awaiting AngolaLab staff review.',
+    saved:pt?'Perfil Básico publicado. Pode pedir verificação quando estiver preparado.':'Basic profile published. Request verification when you are ready.',
     'pro-requested':pt?'Pedido Pro Verificado enviado.':'Pro Verified request submitted.',
     'pro-withdrawn':pt?'Participação Pro retirada.':'Pro participation withdrawn.',
     'pro-invalid':pt?'Confirme a autorização.':'Confirm consent.',
@@ -37,7 +37,7 @@ export default function ProducerRegistration({language, rows, loadFailed, reques
   };
   return <div className="min-h-screen bg-[#f3f2ef] text-[#222]"><section className="page-rail py-10 sm:py-14">
     <h1 className="text-3xl font-bold">{pt?'Registar produtor':'Register producer'}</h1>
-    <p className="mt-3 max-w-3xl text-[#555]">{pt?'Registe uma exploração ou empresa em Angola. O registo é privado até à aprovação do perfil Básico; a verificação é uma etapa separada.':'Register a farm or business in Angola. The registration remains private until Basic profile approval; verification is a separate step.'}</p>
+    <p className="mt-3 max-w-3xl text-[#555]">{pt?'Regista uma exploração ou empresa em Angola. O perfil Básico é publicado após validação dos dados e autorização, sem análise manual. A verificação é uma etapa separada.':'Register a farm or business in Angola. Basic profiles are published after data and consent checks, without manual review. Verification is a separate step.'}</p>
     <section className="mt-6 rounded-xl border border-[#ded8c5] bg-white p-5 sm:p-6">
       <h2 className="text-xl font-semibold">{pt?'Os meus produtores':'My producers'}</h2>
       {requestResult&&<p role="status" className="mt-3 font-semibold">{messages[requestResult]??messages.unavailable}</p>}
@@ -64,8 +64,8 @@ export default function ProducerRegistration({language, rows, loadFailed, reques
         <label className="block text-sm font-medium">{pt?'Sector de produção':'Production sector'}<select required name="sector" defaultValue="" className={inputClass}><option value="" disabled>{pt?'Seleccionar sector':'Select sector'}</option>{industrySectors.map(item=><option key={item.id} value={item.id}>{item.title[language]}</option>)}</select></label>
         <p className="text-sm text-[#555]">{pt?'Indique o nome do produtor, da fazenda ou da empresa, não o nome do produto. Os produtos são registados separadamente.':'Enter the producer, farm or business name, not the product name. Products are registered separately.'}</p>
         <div className="grid gap-4 sm:grid-cols-2">{fields.map(([name,label,type])=><label key={name} className="block text-sm font-medium">{label}<input required type={type} name={name} maxLength={250} className={inputClass} placeholder={name==='phone'?'+244 …':undefined}/></label>)}</div>
-        <label className="flex items-start gap-2 text-sm"><input required name="consent" type="checkbox" className="mt-1"/> {pt?'Confirmo que tenho autorização para registar este produtor, autorizo a análise privada dos dados pela equipa AngolaLab e a publicação do nome, sector e localidade após aprovação Básica.':'I confirm I am authorised to register this producer and consent to private staff review and publication of its name, sector and locality after Basic approval.'}</label>
-        <button type="submit" className="rounded-lg bg-emerald-800 px-5 py-3 font-semibold text-white hover:bg-emerald-900 disabled:opacity-60">{pending?(pt?'A guardar…':'Saving…'):(pt?'Enviar para análise':'Submit for review')}</button>
+        <label className="flex items-start gap-2 text-sm"><input required name="consent" type="checkbox" className="mt-1"/> {pt?'Confirmo que tenho autorização para registar este produtor e publicar imediatamente o nome, sector e localidade. Os restantes dados ficam privados até à verificação, conforme aplicável.':'I confirm I am authorised to register this producer and publish its name, sector and location immediately. Other details remain private until verification, where applicable.'}</label>
+        <button type="submit" className="rounded-lg bg-emerald-800 px-5 py-3 font-semibold text-white hover:bg-emerald-900 disabled:opacity-60">{pending?(pt?'A guardar…':'Saving…'):(pt?'Publicar perfil Básico':'Publish Basic profile')}</button>
       </fieldset>
       {result&&<p role="status" className="mt-4 font-semibold">{messages[result]??messages.unavailable}</p>}
       {result==='saved'&&<Link href={industryRegistrationPath(language)} onClick={event=>{event.preventDefault();window.location.reload()}} className="mt-4 inline-block font-semibold text-emerald-800 underline">{pt?'Actualizar os meus registos':'Refresh my registrations'} →</Link>}
