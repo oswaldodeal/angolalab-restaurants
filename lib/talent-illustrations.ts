@@ -30,7 +30,8 @@ export const illustrationCategories={
  },
  "fisheries": {"pt":"Pescas e aquicultura","en":"Fisheries & aquaculture"},
  "poultry": {"pt":"Avicultura","en":"Poultry"},
- "livestock": {"pt":"Pecuária","en":"Livestock"}
+ "livestock": {"pt":"Pecuária","en":"Livestock"},
+ "property": {"pt":"Imóveis","en":"Property"}
 } as const;
 export const talentIllustrations=[
  {
@@ -134,6 +135,18 @@ export const talentIllustrations=[
  "category": "livestock",
  "pt": "Produção de queijo",
  "en": "Cheese production"
+},
+{
+ "id": "family-housing",
+ "category": "property",
+ "pt": "Habitação acessível para famílias",
+ "en": "Affordable family housing"
+},
+{
+ "id": "student-housing",
+ "category": "property",
+ "pt": "Alojamento acessível para estudantes",
+ "en": "Affordable student accommodation"
 }
 ] as const;
 export const galleryPath=(language:TalentLanguage)=>language==='pt'?'/pt/ia/galeria':'/en/ai/gallery';
