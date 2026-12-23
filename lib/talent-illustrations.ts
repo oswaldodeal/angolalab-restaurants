@@ -77,7 +77,19 @@ export const talentIllustrations=[
   "category": "hobbies",
   "pt": "Arte e interesses criativos",
   "en": "Art and creative interests"
- }
+ },
+{
+ "id": "computer-network",
+ "category": "technology",
+ "pt": "Redes de computadores",
+ "en": "Computer networking"
+},
+{
+ "id": "food-processor",
+ "category": "agriculture",
+ "pt": "Processador de alimentos",
+ "en": "Food processor"
+}
 ] as const;
 export const galleryPath=(language:TalentLanguage)=>language==='pt'?'/pt/ia/galeria':'/en/ai/gallery';
 export const illustrationId=(v:unknown):v is typeof talentIllustrations[number]['id']=>typeof v==='string'&&talentIllustrations.some(item=>item.id===v);
