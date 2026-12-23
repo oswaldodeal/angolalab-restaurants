@@ -22,10 +22,10 @@ export default async function IndustryRegionalCatalogue({language,sector,searchP
   const query=params.toString();return path+(query?'?'+query:'');
  };
  return <div className="min-h-screen bg-[#f3f2ef] text-[#252525]">
-  <section className="lab-dark-section py-10 sm:py-14"><div className="page-rail">
-   <p className="mb-2 text-sm font-semibold text-[#f2c94c]">{single?sector.title[language]:pt?'Ligação Industrial':'Industry Connection'}</p>
-   <h1 className="text-3xl font-bold text-white sm:text-5xl">{productName}</h1>
-   <p className="mt-3 text-slate-200">{single?provinceName+', Angola':sector.examples[language]}</p>
+  <section className="lab-dark-section py-10 sm:py-14"><div className="page-rail text-center">
+   <p className="mb-3 text-xl font-bold text-[#f2c94c] sm:text-3xl">{single?sector.title[language]:pt?'Ligação Industrial':'Industry Connection'}</p>
+   <h1 className="mx-auto max-w-5xl break-words text-4xl font-bold leading-tight text-white sm:text-6xl">{productName}</h1>
+   <p className="mx-auto mt-3 max-w-3xl text-base text-slate-200 sm:text-lg">{single?provinceName+', Angola':sector.examples[language]}</p>
   </div></section>
   <section className="page-rail py-8 sm:py-10">
    {single?<div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-2xl font-semibold">{pt?'Produtos Verificados':'Verified Products'}</h2><Link href={path} className="rounded-lg border border-[#b18a23] px-4 py-2 text-sm font-semibold text-[#75570d]">{pt?'Explorar outros produtos':'Explore other products'}</Link></div>:<>
