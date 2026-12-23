@@ -66,3 +66,31 @@ export async function changeTalentProject(form:FormData){
  }catch{}
  refresh();redirect(path+'&result='+result);
 }
+
+export async function changeTalentFolder(form:FormData){
+ const lang=form.get('lang')==='pt'?'pt':'en',path=talentPath(lang)+'?view=mine';
+ const id=form.get('id'),decision=form.get('decision');
+ if(!enabled()||!talentId(id)||(decision!=='activate'&&decision!=='deactivate'))redirect(path+'&result=invalid');
+ let result='unavailable';
+ try{
+  const {userId}=await auth();
+  if(!userId)result='sign-in';
+  else{
+   await prepareTalentProjects();
+   if(decision==='activate'){
+    const keys=await verifiedContactKeys(userId);
+    if(!JSON.parse(keys).length)result='sign-in';
+    else{
+     const write=await executePrivateSql(`INSERT INTO talent_project_folders(project_id,activated_at)
+      SELECT id,? FROM talent_projects WHERE id=? AND owner_id=? AND status='published' AND consent_at IS NOT NULL AND NOT ${pilotContactBlocked}
+      ON CONFLICT(project_id) DO UPDATE SET activated_at=excluded.activated_at`,[new Date().toISOString(),id,userId,keys]);
+     result=write.affected_row_count===1?'folder-activated':'not-eligible';
+    }
+   }else{
+    const write=await executePrivateSql("DELETE FROM talent_project_folders WHERE project_id=? AND EXISTS (SELECT 1 FROM talent_projects WHERE id=talent_project_folders.project_id AND owner_id=? AND status='published')",[id,userId]);
+    result=write.affected_row_count===1?'folder-deactivated':'stale';
+   }
+  }
+ }catch{}
+ refresh();redirect(path+'&result='+result);
+}

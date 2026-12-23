@@ -21,12 +21,16 @@ export function prepareTalentProjects(){
    CHECK((image_source='none' AND image_data IS NULL AND image_mime IS NULL) OR
      (image_source<>'none' AND image_data IS NOT NULL AND image_mime IN ('image/jpeg','image/png','image/webp')))
   )`);
+  await executePrivateSql(`CREATE TABLE IF NOT EXISTS talent_project_folders (
+   project_id TEXT PRIMARY KEY NOT NULL REFERENCES talent_projects(id) ON DELETE CASCADE,
+   activated_at TEXT NOT NULL
+  )`);
   await executePrivateSql('CREATE INDEX IF NOT EXISTS talent_projects_public ON talent_projects(status,updated_at DESC)');
   await executePrivateSql('CREATE INDEX IF NOT EXISTS talent_projects_owner ON talent_projects(owner_id,updated_at DESC)');
  })().catch(error=>{ready=undefined;throw error});
  return ready;
 }
-const fields='id,author_name,kind,stage,title,description,collaboration,image_source,status,created_at,updated_at';
+const fields='id,author_name,kind,stage,title,description,collaboration,image_source,status,created_at,updated_at,CASE WHEN EXISTS (SELECT 1 FROM talent_project_folders f WHERE f.project_id=talent_projects.id) THEN \'1\' ELSE \'0\' END AS folder_active';
 export async function publicTalentProjects(id?:string,page=1,collaboration?:TalentCollaborationFilter){
  await prepareTalentProjects();
  if(id&&!talentId(id))return [];

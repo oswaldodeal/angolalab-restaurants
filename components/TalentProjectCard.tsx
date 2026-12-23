@@ -17,6 +17,7 @@ export default function TalentProjectCard({row,language,share=false,staffPreview
    <p className="whitespace-pre-wrap break-words text-sm leading-6">{row.description}</p>
    {row.collaboration!=='none'&&<p className="text-sm font-semibold text-emerald-800">{collaborationLabels[row.collaboration??'']?.[language]}</p>}
    {share&&<Link href={talentPath(language)+'?project='+row.id} className="inline-block text-sm font-semibold text-emerald-800 underline">{pt?'Ver e partilhar projecto':'View and share project'} →</Link>}
+   {row.status==='published'&&row.folder_active==='1'&&<div className="mt-4 flex items-start gap-2 border-t border-[#ded8c5] pt-3 text-sm"><span aria-hidden="true" className="text-lg">📁</span><div><p className="font-semibold text-[#76570f]">{pt?'Ficheiros do projecto':'Project files'}</p><p className="text-xs text-[#555]">{pt?'Disponibilidade declarada pelo autor. Sem descarga nesta fase.':'Availability declared by the author. Downloads not available yet.'}</p></div></div>}
    {children}
   </div>
  </article>;
