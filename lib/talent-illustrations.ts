@@ -27,7 +27,10 @@ export const illustrationCategories={
  "hobbies": {
   "pt": "Hobbies e criatividade",
   "en": "Hobbies and creativity"
- }
+ },
+ "fisheries": {"pt":"Pescas e aquicultura","en":"Fisheries & aquaculture"},
+ "poultry": {"pt":"Avicultura","en":"Poultry"},
+ "livestock": {"pt":"Pecuária","en":"Livestock"}
 } as const;
 export const talentIllustrations=[
  {
@@ -89,6 +92,48 @@ export const talentIllustrations=[
  "category": "agriculture",
  "pt": "Processador de alimentos",
  "en": "Food processor"
+},
+{
+ "id": "fishery",
+ "category": "fisheries",
+ "pt": "Pesca marítima",
+ "en": "Marine fisheries"
+},
+{
+ "id": "aquaculture",
+ "category": "fisheries",
+ "pt": "Aquicultura · criação de peixe",
+ "en": "Aquaculture · fish farming"
+},
+{
+ "id": "poultry",
+ "category": "poultry",
+ "pt": "Avicultura",
+ "en": "Poultry farming"
+},
+{
+ "id": "livestock",
+ "category": "livestock",
+ "pt": "Pecuária",
+ "en": "Livestock farming"
+},
+{
+ "id": "meat-processor",
+ "category": "livestock",
+ "pt": "Processamento de carne",
+ "en": "Meat processing"
+},
+{
+ "id": "milk",
+ "category": "livestock",
+ "pt": "Produção de leite",
+ "en": "Milk production"
+},
+{
+ "id": "cheese",
+ "category": "livestock",
+ "pt": "Produção de queijo",
+ "en": "Cheese production"
 }
 ] as const;
 export const galleryPath=(language:TalentLanguage)=>language==='pt'?'/pt/ia/galeria':'/en/ai/gallery';
