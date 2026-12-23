@@ -198,6 +198,12 @@ export const talentIllustrations=[
  "category": "tourism",
  "pt": "Edifício hoteleiro",
  "en": "Hotel building"
+},
+{
+ "id": "market-intelligence",
+ "category": "research",
+ "pt": "Economia e Inteligência dos Mercados",
+ "en": "Economics & Market Intelligence"
 }
 ] as const;
 export const galleryPath=(language:TalentLanguage)=>language==='pt'?'/pt/ia/galeria':'/en/ai/gallery';
