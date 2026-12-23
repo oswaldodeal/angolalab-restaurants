@@ -32,7 +32,8 @@ export const illustrationCategories={
  "poultry": {"pt":"Avicultura","en":"Poultry"},
  "livestock": {"pt":"Pecuária","en":"Livestock"},
  "property": {"pt":"Imóveis","en":"Property"},
- "construction": {"pt":"Construção e Engenharia","en":"Construction & Engineering"}
+ "construction": {"pt":"Construção e Engenharia","en":"Construction & Engineering"},
+ "mobility": {"pt":"Mobilidade e Transportes","en":"Mobility & Transport"}
 } as const;
 export const talentIllustrations=[
  {
@@ -160,6 +161,12 @@ export const talentIllustrations=[
  "category": "construction",
  "pt": "Sistemas de elevadores",
  "en": "Lift systems"
+},
+{
+ "id": "electric-motorbike",
+ "category": "mobility",
+ "pt": "Motociclo eléctrico",
+ "en": "Electric motorbike"
 }
 ] as const;
 export const galleryPath=(language:TalentLanguage)=>language==='pt'?'/pt/ia/galeria':'/en/ai/gallery';
