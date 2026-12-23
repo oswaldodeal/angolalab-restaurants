@@ -5,13 +5,15 @@ import { usePathname, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useRef } from 'react';
 import { industryPath, industryRegistrationPath, industrySectorForSlug } from '@/lib/industry-sectors';
 
+import { galleryPath,illustrationCategory } from '@/lib/talent-illustrations';
+const isGallery=(path:string)=>path==='/pt/ia/galeria'||path==='/en/ai/gallery';
 const staffDemandPath = '/staff/review/meacha-demand';
 const personalDemandPath = '/findme/demand';
 
 export default function Header() {
   const path = usePathname();
   const lang = path.startsWith('/en') || path === staffDemandPath || path === personalDemandPath ? 'en' : 'pt';
-  const supportsInternationalReturn = path === '/findme' || path === '/findme/opportunities' || path === staffDemandPath || path === personalDemandPath || /^\/(?:en|pt)(?:\/(?:aeis|professionals|profissionais|signup|registar))?\/?$/.test(path);
+  const supportsInternationalReturn = isGallery(path) || path === '/findme' || path === '/findme/opportunities' || path === staffDemandPath || path === personalDemandPath || /^\/(?:en|pt)(?:\/(?:aeis|professionals|profissionais|signup|registar))?\/?$/.test(path);
   return supportsInternationalReturn
     ? <Suspense fallback={<HeaderNavigation path={path} lang={lang} />}><ContextHeader path={path} /></Suspense>
     : <HeaderNavigation path={path} lang={lang} />;
@@ -21,7 +23,7 @@ function ContextHeader({ path }: { path: string }) {
   const params = useSearchParams();
   const isFindMeContext = path === '/findme' || path === '/findme/opportunities' || path === staffDemandPath || path === personalDemandPath;
   const lang = isFindMeContext ? (params.get('lang') === 'pt' ? 'pt' : 'en') : (path.startsWith('/en') ? 'en' : 'pt');
-  return <HeaderNavigation path={path} lang={lang} findMeQuery={isFindMeContext ? params.toString() : undefined} researchReturn={path === '/findme/opportunities' && params.get('from') === 'research'} meachaReturn={path === '/findme/opportunities' && !['research', 'international', 'national'].includes(params.get('from') ?? '')} internationalReturn={params.get('from') === 'international-business'} nationalReturn={params.get('from') === 'national-business'} />;
+  return <HeaderNavigation path={path} lang={lang} findMeQuery={isFindMeContext || isGallery(path) ? params.toString() : undefined} researchReturn={path === '/findme/opportunities' && params.get('from') === 'research'} meachaReturn={path === '/findme/opportunities' && !['research', 'international', 'national'].includes(params.get('from') ?? '')} internationalReturn={params.get('from') === 'international-business'} nationalReturn={params.get('from') === 'national-business'} />;
 }
 
 function HeaderNavigation({ path, lang, findMeQuery, internationalReturn = false, nationalReturn = false, researchReturn = false, meachaReturn = false }: { path: string; lang: 'pt' | 'en'; findMeQuery?: string; internationalReturn?: boolean; nationalReturn?: boolean; researchReturn?: boolean; meachaReturn?: boolean }) {
@@ -47,6 +49,7 @@ function HeaderNavigation({ path, lang, findMeQuery, internationalReturn = false
   const languageRef = useRef<HTMLDetailsElement>(null);
   const mobileRef = useRef<HTMLDetailsElement>(null);
   const baseLanguagePath = (target: 'pt' | 'en') => {
+    if(isGallery(path)){const category=new URLSearchParams(findMeQuery).get('category');return galleryPath(target)+(illustrationCategory(category)?'?category='+category:'');}
     if (industryRoute) return industryRegistration ? industryRegistrationPath(target) : industryPath(target, industrySector) + (industryProfile ? '/' + industryProfile : '');
     if (isFindMe || path === '/findme/opportunities' || isStaffDemand || isPersonalDemand) {
       const params = new URLSearchParams(findMeQuery);

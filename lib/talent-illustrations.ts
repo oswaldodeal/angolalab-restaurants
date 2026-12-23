@@ -1,22 +1,84 @@
+import type { TalentLanguage } from './talent-project-fields';
+export const illustrationCategories={
+ "technology": {
+  "pt": "Tecnologia",
+  "en": "Technology"
+ },
+ "research": {
+  "pt": "Investigação",
+  "en": "Research"
+ },
+ "education": {
+  "pt": "Educação",
+  "en": "Education"
+ },
+ "agriculture": {
+  "pt": "Agricultura",
+  "en": "Agriculture"
+ },
+ "tourism": {
+  "pt": "Turismo",
+  "en": "Tourism"
+ },
+ "business": {
+  "pt": "Negócios",
+  "en": "Business"
+ },
+ "hobbies": {
+  "pt": "Hobbies e criatividade",
+  "en": "Hobbies and creativity"
+ }
+} as const;
 export const talentIllustrations=[
  {
   "id": "technology",
+  "category": "technology",
   "pt": "Tecnologia e engenharia",
   "en": "Technology and engineering"
  },
  {
   "id": "research",
+  "category": "research",
   "pt": "Investigação académica",
   "en": "Academic research"
  },
  {
   "id": "teamwork",
+  "category": "education",
   "pt": "Trabalho em equipa",
   "en": "Teamwork"
  },
  {
   "id": "agriculture",
+  "category": "agriculture",
   "pt": "Agricultura e inovação",
   "en": "Agriculture and innovation"
+ },
+ {
+  "id": "tourism",
+  "category": "tourism",
+  "pt": "Turismo e hospitalidade",
+  "en": "Tourism and hospitality"
+ },
+ {
+  "id": "business",
+  "category": "business",
+  "pt": "Comércio e empreendedorismo",
+  "en": "Commerce and entrepreneurship"
+ },
+ {
+  "id": "education",
+  "category": "education",
+  "pt": "Sala de aprendizagem",
+  "en": "Learning studio"
+ },
+ {
+  "id": "hobbies",
+  "category": "hobbies",
+  "pt": "Arte e interesses criativos",
+  "en": "Art and creative interests"
  }
 ] as const;
+export const galleryPath=(language:TalentLanguage)=>language==='pt'?'/pt/ia/galeria':'/en/ai/gallery';
+export const illustrationId=(v:unknown):v is typeof talentIllustrations[number]['id']=>typeof v==='string'&&talentIllustrations.some(item=>item.id===v);
+export const illustrationCategory=(v:unknown):v is keyof typeof illustrationCategories=>typeof v==='string'&&Object.hasOwn(illustrationCategories,v);
