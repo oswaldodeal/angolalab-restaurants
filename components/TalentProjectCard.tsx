@@ -8,7 +8,7 @@ const collaborationLabels:Record<string,{pt:string;en:string}>={
 export default function TalentProjectCard({row,language,share=false,staffPreview=false,children}:{row:TalentRow;language:TalentLanguage;share?:boolean;staffPreview?:boolean;children?:ReactNode}){
  const pt=language==='pt';
  return <article className="min-w-0 overflow-hidden rounded-xl border border-[#ded8c5] bg-white">
-  {row.image_source!=='none'&&<div className="relative"><img src={(staffPreview?'/staff/review/talent/image/':'/api/talent/image/')+row.id} alt={row.title??''} className="aspect-video w-full object-cover" loading="lazy"/>{row.image_source==='angolalab-ai'&&<span className="absolute bottom-2 right-2 rounded bg-black/80 px-2 py-1 text-xs text-white">{pt?'Imagem ilustrativa · AngolaLab IA':'Illustrative image · AngolaLab AI'}</span>}</div>}
+  {row.image_source!=='none'&&<div><img src={(staffPreview?'/staff/review/talent/image/':'/api/talent/image/')+row.id} alt={row.title??''} className="block aspect-video w-full object-cover" loading="lazy"/>{row.image_source==='angolalab-ai'&&<span className="block border-b border-[#ded8c5] bg-[#f8f7f4] px-3 py-1.5 text-right text-xs leading-relaxed text-[#555]">{pt?'Imagem ilustrativa · AngolaLab IA':'Illustrative image · AngolaLab AI'}</span>}</div>}
   <div className="space-y-2 p-5">
    <p className="text-sm font-semibold text-[#76570f]">{talentType(row.kind)?talentTypes[row.kind][language]:''}</p>
    <h2 className="break-words text-xl font-semibold">{row.title}</h2>
