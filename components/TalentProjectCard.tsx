@@ -1,0 +1,23 @@
+import Link from 'next/link';
+import type { ReactNode } from 'react';
+import { talentTypes,talentStages,talentType,talentStage,talentPath,type TalentLanguage } from '@/lib/talent-project-fields';
+import type { TalentRow } from '@/lib/talent-projects';
+const collaborationLabels:Record<string,{pt:string;en:string}>={
+ none:{pt:'',en:''},employment:{pt:'Aberto a oportunidades de emprego',en:'Open to employment opportunities'},university:{pt:'Aberto a colaboração universitária',en:'Open to university collaboration'},research:{pt:'Aberto a colaboração em investigação',en:'Open to research collaboration'},general:{pt:'Aberto a colaboração',en:'Open to collaboration'},
+};
+export default function TalentProjectCard({row,language,share=false,children}:{row:TalentRow;language:TalentLanguage;share?:boolean;children?:ReactNode}){
+ const pt=language==='pt';
+ return <article className="min-w-0 overflow-hidden rounded-xl border border-[#ded8c5] bg-white">
+  {row.image_source!=='none'&&<div className="relative"><img src={'/api/talent/image/'+row.id} alt={row.title??''} className="aspect-video w-full object-cover" loading="lazy"/>{row.image_source==='angolalab-ai'&&<span className="absolute bottom-2 right-2 rounded bg-black/80 px-2 py-1 text-xs text-white">{pt?'Imagem ilustrativa · AngolaLab IA':'Illustrative image · AngolaLab AI'}</span>}</div>}
+  <div className="space-y-2 p-5">
+   <p className="text-sm font-semibold text-[#76570f]">{talentType(row.kind)?talentTypes[row.kind][language]:''}</p>
+   <h2 className="break-words text-xl font-semibold">{row.title}</h2>
+   <p className="break-words text-sm text-emerald-800">{row.author_name}</p>
+   <p className="text-sm font-semibold">{talentStage(row.stage)?talentStages[row.stage][language]:''}</p>
+   <p className="whitespace-pre-wrap break-words text-sm leading-6">{row.description}</p>
+   {row.collaboration!=='none'&&<p className="text-sm font-semibold text-emerald-800">{collaborationLabels[row.collaboration??'']?.[language]}</p>}
+   {share&&<Link href={talentPath(language)+'?project='+row.id} className="inline-block text-sm font-semibold text-emerald-800 underline">{pt?'Ver e partilhar projecto':'View and share project'} →</Link>}
+   {children}
+  </div>
+ </article>;
+}

@@ -19,11 +19,12 @@ export default function FppCommunityActions({ language, accountHref, canOpenComp
 
   return (
     <>
-      <div className="mt-5 grid grid-cols-3 gap-2 border-b border-[#D2AC37] pb-6 sm:gap-3">
+      <div className="mt-5 grid grid-cols-2 gap-2 border-b border-[#D2AC37] pb-6 sm:grid-cols-4 sm:gap-3">
         <Link href={accountHref} className={card}>{pt ? 'A minha conta' : 'My account'}</Link>
         <Link href={pt ? '/pt/profissionais/diretorio' : '/en/professionals/directory'} className={card}>
           {pt ? 'Diretório de pessoas' : 'People directory'}
         </Link>
+        <Link href={pt?'/pt/profissionais/projectos':'/en/professionals/projects'} className={card}>{pt?'Talentos e Projectos':'Talent & Projects'}</Link>
         {canOpenComposer
           ? <button type="button" className={card + ' aria-expanded:bg-[#fffaf0] aria-expanded:text-[#76570f]'} aria-expanded={open} aria-controls={composerId} onClick={() => setOpen(value => !value)}>
               {createPostLabel}

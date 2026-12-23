@@ -87,6 +87,7 @@ export default async function PilotAccountPage({ language, mode, restaurantId, a
             <Link href={'/'+language+'/aeis/investors'} className="mt-5 block rounded-xl border border-[#ded8c5] p-4 font-semibold text-emerald-800">{pt?'Conta de Investidor':'Investors Account'} →</Link>
             {userId && <RestaurantOrders userId={userId} language={language} restaurantId={restaurantId} />}
             {userId && <AccountProfessionalProfile userId={userId} language={language} />}
+            <Link href={(pt?'/pt/profissionais/projectos':'/en/professionals/projects')+'?view=mine'} className="mt-5 block rounded-xl border border-[#ded8c5] p-4 font-semibold text-emerald-800">{pt?'Os meus projectos':'My projects'} →</Link>
             {userId && <OwnerRestaurants userId={userId} language={language} />}
             {userId && <FollowedTravelAgencies userId={userId} language={language}/>}
             {userId && <RecruitmentInbox language={language} restaurantId={restaurantId}/>}

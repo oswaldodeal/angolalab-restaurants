@@ -1,0 +1,42 @@
+import Link from 'next/link';
+import { auth } from '@clerk/nextjs/server';
+import { accountsConfigured } from '@/lib/account-auth';
+import { getProfessionalProfile } from '@/lib/professional-profile';
+import { publicTalentProjects,ownerTalentProjects } from '@/lib/talent-projects';
+import { talentId,talentPath,type TalentLanguage } from '@/lib/talent-project-fields';
+import { changeTalentProject } from '@/app/talent/actions';
+import TalentProjectCard from './TalentProjectCard';
+import TalentProjectForm from './TalentProjectForm';
+export type TalentQuery={view?:string;project?:string;page?:string;result?:string};
+const statuses:Record<string,{pt:string;en:string}>={draft:{pt:'Rascunho privado',en:'Private draft'},pending:{pt:'A aguardar análise',en:'Awaiting review'},published:{pt:'Publicado',en:'Published'},declined:{pt:'Não aprovado',en:'Declined'},withdrawn:{pt:'Retirado',en:'Withdrawn'},removed:{pt:'Removido',en:'Removed'}};
+export default async function TalentProjectsPage({language,query}:{language:TalentLanguage;query:TalentQuery}){
+ const pt=language==='pt',path=talentPath(language),mine=query.view==='mine',configured=accountsConfigured();
+ const userId=configured?(await auth()).userId:null;
+ const profile=mine&&userId?await getProfessionalProfile(userId).catch(()=>null):null;
+ const id=talentId(query.project)?query.project:undefined;
+ const page=!id&&typeof query.page==='string'&&/^\d{1,5}$/.test(query.page)?Math.max(1,Number(query.page)):1;
+ const rows=configured?(mine?(userId?await ownerTalentProjects(userId).catch(()=>null):[]):await publicTalentProjects(id,page).catch(()=>null)):null;
+ const message:Record<string,string>={submitted:pt?'Projecto enviado para análise.':'Project submitted for review.',withdrawn:pt?'Projecto retirado.':'Project withdrawn.',invalid:pt?'Confirma a acção.':'Confirm the action.',stale:pt?'O projecto foi alterado.':'The project has changed.', 'not-eligible':pt?'Projecto ou conta não elegível.':'Project or account not eligible.'};
+ return <main className="min-h-[65vh] bg-[#f3f2ef] text-[#222]">
+  <section className="lab-dark-section py-10 sm:py-14"><div className="page-rail text-center"><h1 className="text-3xl font-bold text-white sm:text-5xl">{pt?'Talentos e Projectos':'Talent & Projects'}</h1><p className="mx-auto mt-4 max-w-3xl text-slate-200">{pt?'Partilha o que sabes fazer. Descobre projectos e oportunidades de colaboração.':'Share what you can do. Discover projects and collaboration opportunities.'}</p></div></section>
+  <section className="page-rail py-8">
+   <nav className="flex flex-wrap gap-3" aria-label={pt?'Projectos':'Projects'}><Link href={path} aria-current={!mine?'page':undefined} className={'rounded-lg border px-4 py-3 font-semibold '+(!mine?'bg-[#252a32] text-white':'bg-white border-[#ded8c5]')}>{pt?'Explorar projectos':'Explore projects'}</Link><Link href={path+'?view=mine'} aria-current={mine?'page':undefined} className={'rounded-lg border px-4 py-3 font-semibold '+(mine?'bg-[#252a32] text-white':'bg-white border-[#ded8c5]')}>{pt?'Os meus projectos':'My projects'}</Link></nav>
+   {mine&&!userId&&configured?<p className="mt-5 rounded-xl border bg-white p-5">{pt?'Entra na tua conta AngolaLab para criar o teu portefólio.':'Sign in to your AngolaLab account to create your portfolio.'} <Link className="font-semibold text-emerald-800 underline" href={pt?'/pt/entrar':'/en/signin'}>{pt?'Entrar':'Sign in'}</Link></p>:null}
+   {mine&&userId&&!profile&&<p className="mt-5 rounded-xl border bg-white p-5">{pt?'Configura primeiro o teu perfil profissional.':'Set up your professional profile first.'} <Link href={(pt?'/pt/conta':'/en/account')+'#professional-profile'} className="font-semibold text-emerald-800 underline">{pt?'A minha conta':'My account'}</Link></p>}
+   {mine&&profile&&<TalentProjectForm language={language}/>}
+   {query.result&&mine&&<p role="status" className="mt-4 font-semibold">{message[query.result]??(pt?'Não foi possível concluir a acção.':'Unable to complete the action.')}</p>}
+   {rows===null?<p role="status" className="mt-6">{pt?'Projectos temporariamente indisponíveis.':'Projects temporarily unavailable.'}</p>:rows.length===0?(!mine||userId)&&<p className="mt-6 rounded-xl border bg-white p-5">{pt?(mine?'Ainda não tens projectos.':'Ainda não existem projectos publicados.'):mine?'You have no projects yet.':'No published projects yet.'}</p>:<div className={'mt-6 grid gap-5 '+(id&&!mine?'max-w-3xl':'sm:grid-cols-2 lg:grid-cols-3')}>{rows.slice(0,mine?100:24).map(row=><TalentProjectCard key={row.id} row={row} language={language} share={!mine&&!id}>
+    {mine&&<div className="mt-3 border-t pt-3"><p className="text-sm font-semibold text-[#76570f]">{statuses[row.status??'']?.[language]}</p>
+     {['draft','pending','published','declined'].includes(row.status??'')&&<form action={changeTalentProject} className="mt-3 space-y-3">
+      <input type="hidden" name="id" value={row.id??''}/><input type="hidden" name="expected" value={row.updated_at??''}/><input type="hidden" name="lang" value={language}/>
+      <label className="flex gap-2 text-sm"><input type="checkbox" name="confirm" required/>{pt?(row.status==='draft'?'Confirmo a acção; autorizo a publicação se enviar para análise.':'Confirmo a retirada deste projecto.'):(row.status==='draft'?'Confirm the action; authorise publication if submitted.':'Confirm withdrawal of this project.')}</label>
+      <div className="flex flex-wrap gap-2">{row.status==='draft'&&<button name="decision" value="submit" className="rounded-lg bg-emerald-800 px-3 py-2 text-sm font-semibold text-white">{pt?'Enviar para análise':'Submit for review'}</button>}<button name="decision" value="withdraw" className="rounded-lg border border-red-700 px-3 py-2 text-sm text-red-700">{pt?'Retirar':'Withdraw'}</button></div>
+     </form>}
+    </div>}
+   </TalentProjectCard>)}</div>}
+   {!mine&&!id&&(page>1||Boolean(rows&&rows.length>24))&&<nav className="mt-6 flex gap-4">{page>1&&<Link href={path+'?page='+(page-1)} className="underline">{pt?'Anterior':'Previous'}</Link>}{rows&&rows.length>24&&<Link href={path+'?page='+(page+1)} className="underline">{pt?'Seguinte':'Next'}</Link>}</nav>}
+   <p className="mt-6 text-sm text-[#555]">{pt?'Os projectos e competências são declarados pelos autores. Uma publicação não certifica qualificações ou resultados.':'Projects and skills are declared by their authors. Publication does not certify qualifications or outcomes.'}</p>
+   <Link href={pt?'/pt/profissionais':'/en/professionals'} className="mt-4 inline-block font-semibold text-emerald-800 underline">{pt?'Comunidade':'Community'} →</Link>
+  </section>
+ </main>;
+}
