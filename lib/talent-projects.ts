@@ -1,7 +1,7 @@
 import 'server-only';
 import { executePrivateSql,sqlRows } from '@/lib/turso';
 import { prepareProfessionalProfiles } from '@/lib/professional-profile';
-import { talentId } from '@/lib/talent-project-fields';
+import { talentId,talentCollaborationFilter,type TalentCollaborationFilter } from '@/lib/talent-project-fields';
 
 export type TalentRow=Record<string,string|null>;
 let ready:Promise<void>|undefined;
@@ -27,10 +27,12 @@ export function prepareTalentProjects(){
  return ready;
 }
 const fields='id,author_name,kind,stage,title,description,collaboration,image_source,status,created_at,updated_at';
-export async function publicTalentProjects(id?:string,page=1){
+export async function publicTalentProjects(id?:string,page=1,collaboration?:TalentCollaborationFilter){
  await prepareTalentProjects();
  if(id&&!talentId(id))return [];
- return sqlRows(await executePrivateSql('SELECT '+fields+' FROM talent_projects WHERE status=\'published\''+(id?' AND id=?':'')+' ORDER BY updated_at DESC,id LIMIT 25 OFFSET ?',id?[id,String((page-1)*24)]:[String((page-1)*24)]));
+ const filter=!id&&talentCollaborationFilter(collaboration)?collaboration:undefined;
+ const sql='SELECT '+fields+" FROM talent_projects WHERE status='published'"+(id?' AND id=?':filter==='open'?" AND collaboration<>'none'":filter?' AND collaboration=?':'')+' ORDER BY updated_at DESC,id LIMIT 25 OFFSET ?';
+ return sqlRows(await executePrivateSql(sql,[...(id?[id]:filter&&filter!=='open'?[filter]:[]),String((page-1)*24)]));
 }
 export async function ownerTalentProjects(userId:string){
  await prepareTalentProjects();

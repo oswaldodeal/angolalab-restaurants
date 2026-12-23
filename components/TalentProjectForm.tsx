@@ -2,6 +2,7 @@
 import { useActionState,useState } from 'react';
 import { createTalentProject } from '@/app/talent/actions';
 import { talentTypes,talentStages,type TalentLanguage } from '@/lib/talent-project-fields';
+import { talentIllustrations } from '@/lib/talent-illustrations';
 const field='mt-1 block w-full rounded-lg border border-[#ded8c5] bg-white p-3 font-normal';
 export default function TalentProjectForm({language}:{language:TalentLanguage}){
  const pt=language==='pt',[result,action,pending]=useActionState(createTalentProject,null),[source,setSource]=useState('none');
@@ -11,7 +12,7 @@ export default function TalentProjectForm({language}:{language:TalentLanguage}){
  submitted:pt?'Projecto enviado para análise.':'Project submitted for review.',
  invalid:pt?'Verifica os dados do projecto.':'Check the project details.',
  consent:pt?'Confirma a autorização de publicação.':'Confirm permission to publish.',
- image:pt?'Selecciona uma imagem JPEG, PNG ou WebP até 250 KB e confirma a autorização.':'Select a JPEG, PNG or WebP image up to 250 KB and confirm permission.',
+ image:pt?'Selecciona uma ilustração ou uma imagem JPEG, PNG ou WebP até 250 KB e confirma a autorização.':'Select an illustration or a JPEG, PNG or WebP image up to 250 KB and confirm permission.',
  'not-eligible':pt?'Conta não elegível, perfil em falta ou limite de 30 projectos activos.':'Account not eligible, profile missing or 30 active project limit.',
  'sign-in':pt?'Entra com um contacto verificado.':'Sign in with a verified contact.',
  unavailable:pt?'Não foi possível guardar.':'Unable to save.'
@@ -26,9 +27,9 @@ export default function TalentProjectForm({language}:{language:TalentLanguage}){
    <label className="block text-sm font-semibold">{pt?'Título':'Title'}<input name="title" required minLength={3} maxLength={120} className={field}/></label>
    <label className="block text-sm font-semibold">{pt?'Descrição e objectivos':'Description and objectives'}<textarea name="description" required minLength={10} maxLength={3000} rows={5} className={field}/></label>
    <label className="block text-sm font-semibold">{pt?'Interesse em colaboração':'Collaboration interest'}<select name="collaboration" className={field}><option value="none">{pt?'Não indicado':'Not specified'}</option><option value="employment">{pt?'Emprego':'Employment'}</option><option value="university">{pt?'Universidades':'Universities'}</option><option value="research">{pt?'Investigação':'Research'}</option><option value="general">{pt?'Colaboração geral':'General collaboration'}</option></select></label>
-   <label className="block text-sm font-semibold">{pt?'Imagem de apresentação (opcional)':'Presentation image (optional)'}<select name="image_source" value={source} onChange={e=>setSource(e.target.value)} className={field}><option value="none">{pt?'Sem imagem':'No image'}</option><option value="own">{pt?'Imagem própria':'My own image'}</option><option value="angolalab-ai">{pt?'Imagem ilustrativa AngolaLab IA':'AngolaLab AI illustrative image'}</option></select></label>
+   <label className="block text-sm font-semibold">{pt?'Imagem de apresentação (opcional)':'Presentation image (optional)'}<select name="image_source" value={source} onChange={e=>setSource(e.target.value)} className={field}><option value="none">{pt?'Sem imagem':'No image'}</option><option value="catalogue">{pt?'Escolher ilustração AngolaLab IA':'Choose AngolaLab AI illustration'}</option><option value="own">{pt?'Imagem própria':'My own image'}</option><option value="angolalab-ai">{pt?'Imagem ilustrativa AngolaLab IA':'AngolaLab AI illustrative image'}</option></select></label>
    {source!=='none'&&<div className="space-y-3 rounded-lg border border-[#ded8c5] p-4">
-    <label className="block text-sm font-semibold">{pt?'Carregar imagem (até 250 KB)':'Upload image (up to 250 KB)'}<input name="image" type="file" accept="image/jpeg,image/png,image/webp" required className={field}/></label>
+    {source==='catalogue'?<fieldset className="space-y-3"><legend className="font-semibold">{pt?'Escolhe uma ilustração':'Choose an illustration'}</legend><div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{talentIllustrations.map(item=><label key={item.id} className="cursor-pointer overflow-hidden rounded-lg border border-[#ded8c5] hover:border-[#b18d32]"><img src={'/api/talent/illustrations/'+item.id} alt="" className="aspect-video w-full object-cover"/><span className="flex items-center gap-2 p-3 text-sm font-semibold"><input type="radio" name="illustration_id" value={item.id} required/>{item[language]}</span></label>)}</div><p className="text-sm text-[#555]">{pt?'Imagem ilustrativa · AngolaLab IA. Não comprova a execução do projecto.':'Illustrative image · AngolaLab AI. Not evidence of project completion.'}</p></fieldset>:<label className="block text-sm font-semibold">{pt?'Carregar imagem (até 250 KB)':'Upload image (up to 250 KB)'}<input name="image" type="file" accept="image/jpeg,image/png,image/webp" required className={field}/></label>}
     {source==='angolalab-ai'&&<p className="text-sm text-[#555]">{pt?'Carrega uma ilustração fornecida pela AngolaLab. Será identificada como imagem ilustrativa, não como prova da execução do projecto.':'Upload an illustration supplied by AngolaLab. It will be identified as illustrative, not proof of project completion.'}</p>}
     <label className="flex gap-2 text-sm"><input type="checkbox" name="image_permission" required/>{pt?'Tenho autorização para usar esta imagem; não contém dados pessoais nem metadados de localização.':'I have permission to use this image; it contains no personal information or location metadata.'}</label>
    </div>}

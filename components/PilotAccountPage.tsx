@@ -85,6 +85,7 @@ export default async function PilotAccountPage({ language, mode, restaurantId, a
             <h1 className="text-3xl font-semibold">{pt ? 'A sua conta AngolaLab' : 'Your AngolaLab account'}</h1>
             <p className="mt-4">{pt ? 'Sessão iniciada no piloto privado.' : 'You are signed in to the private pilot.'}</p>
             <Link href={'/'+language+'/aeis/investors'} className="mt-5 block rounded-xl border border-[#ded8c5] p-4 font-semibold text-emerald-800">{pt?'Conta de Investidor':'Investors Account'} →</Link>
+            <Link href={(pt?'/pt/profissionais/projectos':'/en/professionals/projects')+'?collaboration=open'} className="mt-5 block rounded-xl border border-[#b18d32] bg-[#fffdf8] p-4 hover:bg-[#fbf7ed]"><span className="block font-semibold text-emerald-800">{pt?'Descobre talentos e projectos':'Discover talent and projects'} →</span><span className="mt-1 block text-sm text-[#555]">{pt?'Para empresas e instituições: emprego, investigação e colaboração.':'For businesses and institutions: employment, research and collaboration.'}</span></Link>
             {userId && <RestaurantOrders userId={userId} language={language} restaurantId={restaurantId} />}
             {userId && <AccountProfessionalProfile userId={userId} language={language} />}
             <Link href={(pt?'/pt/profissionais/projectos':'/en/professionals/projects')+'?view=mine'} className="mt-5 block rounded-xl border border-[#ded8c5] p-4 font-semibold text-emerald-800">{pt?'Os meus projectos':'My projects'} →</Link>

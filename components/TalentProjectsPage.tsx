@@ -3,11 +3,11 @@ import { auth } from '@clerk/nextjs/server';
 import { accountsConfigured } from '@/lib/account-auth';
 import { getProfessionalProfile } from '@/lib/professional-profile';
 import { publicTalentProjects,ownerTalentProjects } from '@/lib/talent-projects';
-import { talentId,talentPath,type TalentLanguage } from '@/lib/talent-project-fields';
+import { talentId,talentPath,talentCollaborationFilter,talentCollaborationFilters,type TalentLanguage } from '@/lib/talent-project-fields';
 import { changeTalentProject } from '@/app/talent/actions';
 import TalentProjectCard from './TalentProjectCard';
 import TalentProjectForm from './TalentProjectForm';
-export type TalentQuery={view?:string;project?:string;page?:string;result?:string};
+export type TalentQuery={view?:string;project?:string;page?:string;result?:string;collaboration?:string};
 const statuses:Record<string,{pt:string;en:string}>={draft:{pt:'Rascunho privado',en:'Private draft'},pending:{pt:'A aguardar análise',en:'Awaiting review'},published:{pt:'Publicado',en:'Published'},declined:{pt:'Não aprovado',en:'Declined'},withdrawn:{pt:'Retirado',en:'Withdrawn'},removed:{pt:'Removido',en:'Removed'}};
 export default async function TalentProjectsPage({language,query}:{language:TalentLanguage;query:TalentQuery}){
  const pt=language==='pt',path=talentPath(language),mine=query.view==='mine',configured=accountsConfigured();
@@ -15,12 +15,15 @@ export default async function TalentProjectsPage({language,query}:{language:Tale
  const profile=mine&&userId?await getProfessionalProfile(userId).catch(()=>null):null;
  const id=talentId(query.project)?query.project:undefined;
  const page=!id&&typeof query.page==='string'&&/^\d{1,5}$/.test(query.page)?Math.max(1,Number(query.page)):1;
- const rows=configured?(mine?(userId?await ownerTalentProjects(userId).catch(()=>null):[]):await publicTalentProjects(id,page).catch(()=>null)):null;
+ const filter=!mine&&!id&&talentCollaborationFilter(query.collaboration)?query.collaboration:undefined;
+ const paging=(n:number)=>path+'?'+new URLSearchParams({...(filter?{collaboration:filter}:{}),page:String(n)}).toString();
+ const rows=configured?(mine?(userId?await ownerTalentProjects(userId).catch(()=>null):[]):await publicTalentProjects(id,page,filter).catch(()=>null)):null;
  const message:Record<string,string>={submitted:pt?'Projecto enviado para análise.':'Project submitted for review.',withdrawn:pt?'Projecto retirado.':'Project withdrawn.',invalid:pt?'Confirma a acção.':'Confirm the action.',stale:pt?'O projecto foi alterado.':'The project has changed.', 'not-eligible':pt?'Projecto ou conta não elegível.':'Project or account not eligible.'};
  return <main className="min-h-[65vh] bg-[#f3f2ef] text-[#222]">
   <section className="lab-dark-section py-10 sm:py-14"><div className="page-rail text-center"><h1 className="text-3xl font-bold text-white sm:text-5xl">{pt?'Talentos e Projectos':'Talent & Projects'}</h1><p className="mx-auto mt-4 max-w-3xl text-slate-200">{pt?'Partilha o que sabes fazer. Descobre projectos e oportunidades de colaboração.':'Share what you can do. Discover projects and collaboration opportunities.'}</p></div></section>
   <section className="page-rail py-8">
    <nav className="flex flex-wrap gap-3" aria-label={pt?'Projectos':'Projects'}><Link href={path} aria-current={!mine?'page':undefined} className={'rounded-lg border px-4 py-3 font-semibold '+(!mine?'bg-[#252a32] text-white':'bg-white border-[#ded8c5]')}>{pt?'Explorar projectos':'Explore projects'}</Link><Link href={path+'?view=mine'} aria-current={mine?'page':undefined} className={'rounded-lg border px-4 py-3 font-semibold '+(mine?'bg-[#252a32] text-white':'bg-white border-[#ded8c5]')}>{pt?'Os meus projectos':'My projects'}</Link></nav>
+   {!mine&&!id&&<div className="mt-5 rounded-xl border border-[#b18d32] bg-white p-5"><h2 className="text-xl font-semibold">{pt?'Para empresas e instituições':'For businesses and institutions'}</h2><p className="mt-2 text-sm text-[#555]">{pt?'Descobre competências e projectos de pessoas interessadas em trabalhar ou colaborar.':'Discover skills and projects from people interested in employment or collaboration.'}</p><nav aria-label={pt?'Filtrar por colaboração':'Filter by collaboration'} className="mt-4 flex flex-wrap gap-2"><Link href={path} aria-current={!filter?'page':undefined} className={'rounded-lg border px-3 py-2 text-sm font-semibold '+(!filter?'bg-[#252a32] text-white':'border-[#ded8c5]')}>{pt?'Todos':'All'}</Link>{Object.entries(talentCollaborationFilters).map(([key,label])=><Link key={key} href={path+'?collaboration='+key} aria-current={filter===key?'page':undefined} className={'rounded-lg border px-3 py-2 text-sm font-semibold '+(filter===key?'bg-[#252a32] text-white':'border-[#ded8c5]')}>{label[language]}</Link>)}</nav></div>}
    {mine&&!userId&&configured?<p className="mt-5 rounded-xl border bg-white p-5">{pt?'Entra na tua conta AngolaLab para criar o teu portefólio.':'Sign in to your AngolaLab account to create your portfolio.'} <Link className="font-semibold text-emerald-800 underline" href={pt?'/pt/entrar':'/en/signin'}>{pt?'Entrar':'Sign in'}</Link></p>:null}
    {mine&&userId&&!profile&&<p className="mt-5 rounded-xl border bg-white p-5">{pt?'Configura primeiro o teu perfil profissional.':'Set up your professional profile first.'} <Link href={(pt?'/pt/conta':'/en/account')+'#professional-profile'} className="font-semibold text-emerald-800 underline">{pt?'A minha conta':'My account'}</Link></p>}
    {mine&&profile&&<TalentProjectForm language={language}/>}
@@ -34,7 +37,7 @@ export default async function TalentProjectsPage({language,query}:{language:Tale
      </form>}
     </div>}
    </TalentProjectCard>)}</div>}
-   {!mine&&!id&&(page>1||Boolean(rows&&rows.length>24))&&<nav className="mt-6 flex gap-4">{page>1&&<Link href={path+'?page='+(page-1)} className="underline">{pt?'Anterior':'Previous'}</Link>}{rows&&rows.length>24&&<Link href={path+'?page='+(page+1)} className="underline">{pt?'Seguinte':'Next'}</Link>}</nav>}
+   {!mine&&!id&&(page>1||Boolean(rows&&rows.length>24))&&<nav className="mt-6 flex gap-4">{page>1&&<Link href={paging(page-1)} className="underline">{pt?'Anterior':'Previous'}</Link>}{rows&&rows.length>24&&<Link href={paging(page+1)} className="underline">{pt?'Seguinte':'Next'}</Link>}</nav>}
    <p className="mt-6 text-sm text-[#555]">{pt?'Os projectos e competências são declarados pelos autores. Uma publicação não certifica qualificações ou resultados.':'Projects and skills are declared by their authors. Publication does not certify qualifications or outcomes.'}</p>
    <Link href={pt?'/pt/profissionais':'/en/professionals'} className="mt-4 inline-block font-semibold text-emerald-800 underline">{pt?'Comunidade':'Community'} →</Link>
   </section>

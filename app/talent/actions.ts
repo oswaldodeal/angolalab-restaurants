@@ -9,16 +9,22 @@ import { executePrivateSql } from '@/lib/turso';
 import { prepareTalentProjects } from '@/lib/talent-projects';
 import { talentId,talentType,talentStage,talentPath } from '@/lib/talent-project-fields';
 
+import { catalogueImage } from '@/lib/talent-illustration-images';
+
 const choices=['none','employment','university','research','general'];
 function refresh(){for(const p of [talentPath('pt'),talentPath('en'),'/staff/review/talent'])revalidatePath(p);}
 function enabled(){return accountsConfigured()&&(process.env.STAFF_REVIEW_PASSWORD?.length??0)>=16;}
 export async function createTalentProject(_previous:string|null,form:FormData):Promise<string>{
  if(!enabled())return 'unavailable';
  const title=form.get('title'),description=form.get('description'),kind=form.get('kind'),stage=form.get('stage'),collaboration=form.get('collaboration'),source=form.get('image_source'),photo=form.get('image'),decision=form.get('decision');
- if(typeof title!=='string'||title.trim().length<3||title.length>120||typeof description!=='string'||description.trim().length<10||description.length>3000||!talentType(kind)||!talentStage(stage)||typeof collaboration!=='string'||!choices.includes(collaboration)||!['none','own','angolalab-ai'].includes(String(source))||!['draft','pending'].includes(String(decision)))return 'invalid';
+ if(typeof title!=='string'||title.trim().length<3||title.length>120||typeof description!=='string'||description.trim().length<10||description.length>3000||!talentType(kind)||!talentStage(stage)||typeof collaboration!=='string'||!choices.includes(collaboration)||!['none','own','angolalab-ai','catalogue'].includes(String(source))||!['draft','pending'].includes(String(decision)))return 'invalid';
  if(decision==='pending'&&form.get('consent')!=='on')return 'consent';
  let data:string|null=null,mime:string|null=null;
- if(source!=='none'){
+ if(source==='catalogue'){
+  const illustration=catalogueImage(form.get('illustration_id'));
+  if(!illustration||form.get('image_permission')!=='on'||(photo instanceof File&&photo.size>0))return 'image';
+  data=illustration;mime='image/jpeg';
+ }else if(source!=='none'){
   if(!(photo instanceof File)||photo.size<12||photo.size>250*1024||form.get('image_permission')!=='on')return 'image';
   const b=Buffer.from(await photo.arrayBuffer());
   mime=b[0]===255&&b[1]===216&&b[2]===255&&b[b.length-2]===255&&b[b.length-1]===217?'image/jpeg':b.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10]))?'image/png':b.toString('ascii',0,4)==='RIFF'&&b.toString('ascii',8,12)==='WEBP'?'image/webp':null;
@@ -33,7 +39,7 @@ export async function createTalentProject(_previous:string|null,form:FormData):P
   const result=await executePrivateSql(`INSERT INTO talent_projects(id,owner_id,author_name,kind,stage,title,description,collaboration,image_source,image_mime,image_data,status,created_at,updated_at,consent_at)
    SELECT ?,p.user_id,p.display_name,?,?,?,?,?,?,?,?,?,?,?,? FROM professional_profiles p WHERE p.user_id=? AND NOT ${pilotContactBlocked}
    AND (SELECT COUNT(*) FROM talent_projects t WHERE t.owner_id=p.user_id AND t.status IN ('draft','pending','published'))<30`,
-   [randomUUID(),kind,stage,title.trim(),description.trim(),collaboration,String(source),mime,data,String(decision),now,now,decision==='pending'?now:null,userId,keys]);
+   [randomUUID(),kind,stage,title.trim(),description.trim(),collaboration,source==='catalogue'?'angolalab-ai':String(source),mime,data,String(decision),now,now,decision==='pending'?now:null,userId,keys]);
   if(result.affected_row_count!==1)return 'not-eligible';
   refresh();return decision==='pending'?'submitted':'saved';
  }catch{return 'unavailable';}

@@ -14,3 +14,7 @@ export const talentPath=(lang:TalentLanguage)=>lang==='pt'?'/pt/profissionais/pr
 export const talentId=(v:unknown):v is string=>typeof v==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(v);
 export const talentType=(v:unknown):v is keyof typeof talentTypes=>typeof v==='string'&&Object.hasOwn(talentTypes,v);
 export const talentStage=(v:unknown):v is keyof typeof talentStages=>typeof v==='string'&&Object.hasOwn(talentStages,v);
+
+export const talentCollaborationFilters={open:{pt:'Abertos a colaboração',en:'Open to collaboration'},employment:{pt:'Emprego',en:'Employment'},university:{pt:'Universidades',en:'Universities'},research:{pt:'Investigação',en:'Research'},general:{pt:'Colaboração geral',en:'General collaboration'}} as const;
+export type TalentCollaborationFilter=keyof typeof talentCollaborationFilters;
+export const talentCollaborationFilter=(value:unknown):value is TalentCollaborationFilter=>typeof value==='string'&&Object.hasOwn(talentCollaborationFilters,value);
