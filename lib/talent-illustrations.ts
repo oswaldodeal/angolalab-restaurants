@@ -192,6 +192,12 @@ export const talentIllustrations=[
  "category": "manufacturing",
  "pt": "Carvão vegetal",
  "en": "Wood charcoal"
+},
+{
+ "id": "hotel-building",
+ "category": "tourism",
+ "pt": "Edifício hoteleiro",
+ "en": "Hotel building"
 }
 ] as const;
 export const galleryPath=(language:TalentLanguage)=>language==='pt'?'/pt/ia/galeria':'/en/ai/gallery';
