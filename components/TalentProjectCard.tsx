@@ -5,10 +5,10 @@ import type { TalentRow } from '@/lib/talent-projects';
 const collaborationLabels:Record<string,{pt:string;en:string}>={
  none:{pt:'',en:''},employment:{pt:'Aberto a oportunidades de emprego',en:'Open to employment opportunities'},university:{pt:'Aberto a colaboração universitária',en:'Open to university collaboration'},research:{pt:'Aberto a colaboração em investigação',en:'Open to research collaboration'},general:{pt:'Aberto a colaboração',en:'Open to collaboration'},
 };
-export default function TalentProjectCard({row,language,share=false,children}:{row:TalentRow;language:TalentLanguage;share?:boolean;children?:ReactNode}){
+export default function TalentProjectCard({row,language,share=false,staffPreview=false,children}:{row:TalentRow;language:TalentLanguage;share?:boolean;staffPreview?:boolean;children?:ReactNode}){
  const pt=language==='pt';
  return <article className="min-w-0 overflow-hidden rounded-xl border border-[#ded8c5] bg-white">
-  {row.image_source!=='none'&&<div className="relative"><img src={'/api/talent/image/'+row.id} alt={row.title??''} className="aspect-video w-full object-cover" loading="lazy"/>{row.image_source==='angolalab-ai'&&<span className="absolute bottom-2 right-2 rounded bg-black/80 px-2 py-1 text-xs text-white">{pt?'Imagem ilustrativa · AngolaLab IA':'Illustrative image · AngolaLab AI'}</span>}</div>}
+  {row.image_source!=='none'&&<div className="relative"><img src={(staffPreview?'/staff/review/talent/image/':'/api/talent/image/')+row.id} alt={row.title??''} className="aspect-video w-full object-cover" loading="lazy"/>{row.image_source==='angolalab-ai'&&<span className="absolute bottom-2 right-2 rounded bg-black/80 px-2 py-1 text-xs text-white">{pt?'Imagem ilustrativa · AngolaLab IA':'Illustrative image · AngolaLab AI'}</span>}</div>}
   <div className="space-y-2 p-5">
    <p className="text-sm font-semibold text-[#76570f]">{talentType(row.kind)?talentTypes[row.kind][language]:''}</p>
    <h2 className="break-words text-xl font-semibold">{row.title}</h2>
