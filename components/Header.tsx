@@ -41,6 +41,7 @@ function HeaderNavigation({ path, lang, findMeQuery, internationalReturn = false
   const logoReturnsToCommunity = Boolean(visitorProfile) || isPeopleDirectory;
   const communityPath = lang === 'pt' ? '/pt/profissionais' : '/en/professionals';
   const nationalPath = `/${lang}#aeis-business`;
+  const currencyMarketHref = "https://angolalab-63iw-git-feature-global-a84e48-oswaldodeal-s-projects.vercel.app/trading";
   const industryRoute = /^\/(?:pt\/industria|en\/industry-connection)(?:\/([^/]+))?(?:\/([a-f0-9-]{36}))?\/?$/.exec(path);
   const industryRegistration = industryRoute?.[1] === (lang === 'pt' ? 'registar' : 'register');
   const industryProfile = industryRoute?.[2];
@@ -197,11 +198,12 @@ function HeaderNavigation({ path, lang, findMeQuery, internationalReturn = false
     <span className="text-[#F2C94C]">Lab</span>
   </span>
 </Link>
-        <nav aria-label="Main navigation" className="hidden min-w-0 items-center justify-end gap-x-4 whitespace-nowrap text-sm xl:ml-auto xl:flex">
+        <nav aria-label="Main navigation" className="hidden min-w-0 flex-wrap items-center justify-end gap-x-4 gap-y-2 text-sm xl:ml-auto xl:flex">
           {lang === 'pt' ? (
             <>
               <Link href={findMeHref} className={navLinkClass} aria-current={isFindMe ? 'page' : undefined}>MeAcha</Link>
               <Link href={nationalPath} className={navLinkClass + ' whitespace-nowrap'}>Negócios Nacionais</Link>
+              <Link href={currencyMarketHref} prefetch={false} className={navLinkClass + ' whitespace-nowrap'}>Mercado Cambial</Link>
               <Link href={communityPath} className={navLinkClass} aria-current={path === communityPath ? 'page' : undefined}>Comunidade</Link>
               <Link href={internationalPath} className={navLinkClass + ' whitespace-nowrap'} aria-current={path === internationalPath ? 'page' : undefined}>Negócios Internacionais</Link>
               <Link href="/pt/sobre" className={navLinkClass}>Sobre Nós</Link>
@@ -213,6 +215,7 @@ function HeaderNavigation({ path, lang, findMeQuery, internationalReturn = false
             <>
               <Link href={findMeHref} className={navLinkClass} aria-current={isFindMe ? 'page' : undefined}>FindMe</Link>
               <Link href={nationalPath} className={navLinkClass + ' whitespace-nowrap'}>National Business</Link>
+              <Link href={currencyMarketHref} prefetch={false} className={navLinkClass + ' whitespace-nowrap'}>Currency Market</Link>
               <Link href={communityPath} className={navLinkClass} aria-current={path === communityPath ? 'page' : undefined}>Community</Link>
               <Link href={internationalPath} className={navLinkClass + ' whitespace-nowrap'} aria-current={path === internationalPath ? 'page' : undefined}>International Business</Link>
               <Link href="/en/about" className={navLinkClass}>About Us</Link>
@@ -232,10 +235,9 @@ function HeaderNavigation({ path, lang, findMeQuery, internationalReturn = false
           <nav aria-label={lang === 'pt' ? 'Navegação móvel' : 'Mobile navigation'}
             className="absolute right-0 top-full z-[80] mt-3 w-[min(20rem,calc(100vw-2rem))] max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-6rem)] overflow-y-auto rounded-xl border border-[#b28b29] bg-[#22262D] p-3 text-sm shadow-2xl">
             <div className="flex flex-col gap-1">
-              <Link href={`/${lang}`} className="rounded-lg px-3 py-3 text-[#F2C94C] hover:bg-white/10">{lang === 'pt' ? 'Início' : 'Home'}</Link>
-              <Link href={lang === 'pt' ? '/pt/restaurantes' : '/en/restaurants'} className="rounded-lg px-3 py-3 text-[#F2C94C] hover:bg-white/10">{lang === 'pt' ? 'Restaurantes' : 'Restaurants'}</Link>
               <Link href={findMeHref} onClick={switchLanguage} aria-current={isFindMe ? 'page' : undefined} className="rounded-lg px-3 py-3 text-[#F2C94C] hover:bg-white/10">{lang === 'pt' ? 'MeAcha' : 'FindMe'}</Link>
               <Link href={nationalPath} onClick={switchLanguage} className="rounded-lg px-3 py-3 text-[#F2C94C] hover:bg-white/10">{lang === 'pt' ? 'Negócios Nacionais' : 'National Business'}</Link>
+              <Link href={currencyMarketHref} prefetch={false} onClick={switchLanguage} className="rounded-lg px-3 py-3 text-[#F2C94C] hover:bg-white/10">{lang === 'pt' ? 'Mercado Cambial' : 'Currency Market'}</Link>
               <Link href={communityPath} onClick={switchLanguage} aria-current={path === communityPath ? 'page' : undefined} className="rounded-lg px-3 py-3 text-[#F2C94C] hover:bg-white/10">{lang === 'pt' ? 'Comunidade' : 'Community'}</Link>
               <Link href={internationalPath} onClick={switchLanguage} aria-current={path === internationalPath ? 'page' : undefined} className="rounded-lg px-3 py-3 text-[#F2C94C] hover:bg-white/10">{lang === 'pt' ? 'Negócios Internacionais' : 'International Business'}</Link>
               <Link href={lang === 'pt' ? '/pt/sobre' : '/en/about'} className="rounded-lg px-3 py-3 text-[#F2C94C] hover:bg-white/10">{lang === 'pt' ? 'Sobre Nós' : 'About Us'}</Link>
