@@ -91,6 +91,7 @@ export default async function PilotAccountPage({ language, mode, restaurantId, a
             {userId && <AccountProfessionalProfile userId={userId} language={language} />}
             <Link href={(pt?'/pt/profissionais/projectos':'/en/professionals/projects')+'?view=mine'} className="mt-5 block rounded-xl border border-[#ded8c5] p-4 font-semibold text-emerald-800">{pt?'Os meus projectos':'My projects'} →</Link>
              <Link href={pt?'/pt/conta/colaboracoes':'/en/account/collaborations'} className="mt-5 block rounded-xl border border-[#ded8c5] p-4 font-semibold text-emerald-800">{pt?'Pedidos de colaboração':'Collaboration requests'} →</Link>
+             <Link href={pt?'/pt/conta/mensagens':'/en/account/messages'} className="mt-5 block rounded-xl border border-[#ded8c5] p-4 font-semibold text-emerald-800">{pt?'Mensagens':'Messages'} →</Link>
             {userId && <OwnerRestaurants userId={userId} language={language} />}
             {userId && <FollowedTravelAgencies userId={userId} language={language}/>}
             {userId && <RecruitmentInbox language={language} restaurantId={restaurantId}/>}

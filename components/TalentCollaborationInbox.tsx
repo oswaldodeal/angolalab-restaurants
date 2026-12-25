@@ -4,6 +4,7 @@ import {accountsConfigured} from '@/lib/account-auth';
 import {readTalentCollaborations} from '@/lib/talent-collaboration';
 import {collaborationReason,collaborationReasons} from '@/lib/talent-collaboration-fields';
 import {talentPath,type TalentLanguage} from '@/lib/talent-project-fields';
+import {talentMessagesPath} from '@/lib/talent-message-fields';
 import {decideTalentCollaboration} from '@/app/talent/collaboration-actions';
 const statuses:Record<string,{pt:string;en:string}>={pending:{pt:'Pendente',en:'Pending'},accepted:{pt:'Aceite',en:'Accepted'},declined:{pt:'Recusado',en:'Declined'},withdrawn:{pt:'Retirado',en:'Withdrawn'}};
 export default async function TalentCollaborationInbox({language,result}:{language:TalentLanguage;result?:string}){
@@ -22,6 +23,7 @@ export default async function TalentCollaborationInbox({language,result}:{langua
     <p className="text-sm font-semibold">{collaborationReason(r.reason)?collaborationReasons[r.reason][language]:''} · {statuses[r.status??'']?.[language]}</p>
     <p className="whitespace-pre-wrap break-words text-sm leading-6">{r.message}</p>
     {r.project_open==='1'&&<Link href={talentPath(language)+'?project='+r.project_id} className="text-sm font-semibold text-emerald-800 underline">{pt?'Ver projecto':'View project'} →</Link>}
+    {r.status==='accepted'&&<Link href={talentMessagesPath(language)+'?conversation='+r.id} className="mt-3 block rounded-lg border border-[#b18d32] px-3 py-2 text-center text-sm font-semibold text-emerald-800">{pt?'Abrir conversa':'Open conversation'} →</Link>}
     {r.status==='pending'&&<form action={decideTalentCollaboration} className="flex flex-wrap gap-2 border-t pt-3"><input type="hidden" name="id" value={r.id??''}/><input type="hidden" name="lang" value={language}/>
      {direction==='incoming'?<>{r.project_open==='1'&&<button name="decision" value="accepted" className="rounded-lg bg-emerald-800 px-3 py-2 text-sm font-semibold text-white">{pt?'Aceitar':'Accept'}</button>}<button name="decision" value="declined" className="rounded-lg border border-red-700 px-3 py-2 text-sm text-red-700">{pt?'Recusar':'Decline'}</button></>:<button name="decision" value="withdrawn" className="rounded-lg border border-red-700 px-3 py-2 text-sm text-red-700">{pt?'Retirar pedido':'Withdraw request'}</button>}
     </form>}
