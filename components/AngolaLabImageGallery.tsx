@@ -22,11 +22,10 @@ export default function AngolaLabImageGallery({language,category}:{language:Tale
       {items.map(item=>{
         const src='/api/talent/illustrations/'+item.id+'?v=2';
         return <article key={item.id} className="flex min-w-0 flex-col overflow-hidden rounded-xl border border-[#ded8c5] bg-white">
-          <div className="relative aspect-video overflow-hidden"><img src={src} width={800} height={450} alt={item[language]} loading="lazy" className="aspect-video w-full object-cover"/><AngolaLabIllustrationMark/></div>
+          <div className="relative aspect-video overflow-hidden"><img src={src} width={800} height={450} alt={item[language]} loading="lazy" className="block h-full w-full object-cover scale-[1.1] origin-top"/><AngolaLabIllustrationMark language={language}/></div>
           <div className="flex flex-1 flex-col p-4 sm:p-5">
             <p className="text-xs font-semibold text-[#76570f]">{illustrationCategories[item.category][language]}</p>
             <h2 className="mt-1 text-lg font-semibold">{item[language]}</h2>
-            <p className="mt-1 text-xs text-[#555]">{pt?'Imagem ilustrativa · AngolaLab IA':'Illustrative image · AngolaLab AI'}</p>
             <div className="mt-4 grid gap-2">
               <Link href={talentPath(language)+'?view=mine&illustration='+item.id} className="rounded-lg bg-emerald-800 px-3 py-2.5 text-center text-sm font-semibold text-white hover:bg-emerald-900">{pt?'Usar no meu projecto':'Use in my project'}</Link>
               <a href={src} download={'AngolaLab-IA-'+item.id+'.jpg'} className="rounded-lg border border-[#b18d32] px-3 py-2.5 text-center text-sm font-semibold text-[#76570f] hover:bg-[#fbf7ed]">{pt?'Descarregar imagem':'Download image'}</a>
