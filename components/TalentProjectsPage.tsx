@@ -8,7 +8,8 @@ import { changeTalentProject,changeTalentFolder } from '@/app/talent/actions';
 import TalentProjectCard from './TalentProjectCard';
 import { galleryPath,illustrationId } from '@/lib/talent-illustrations';
 import TalentProjectForm from './TalentProjectForm';
-export type TalentQuery={view?:string;project?:string;page?:string;result?:string;collaboration?:string;illustration?:string};
+import TalentContactRequest from './TalentContactRequest';
+export type TalentQuery={view?:string;project?:string;page?:string;result?:string;collaboration?:string;illustration?:string;contactResult?:string};
 const statuses:Record<string,{pt:string;en:string}>={draft:{pt:'Rascunho privado',en:'Private draft'},pending:{pt:'A aguardar análise',en:'Awaiting review'},published:{pt:'Publicado',en:'Published'},declined:{pt:'Não aprovado',en:'Declined'},withdrawn:{pt:'Retirado',en:'Withdrawn'},removed:{pt:'Removido',en:'Removed'}};
 export default async function TalentProjectsPage({language,query}:{language:TalentLanguage;query:TalentQuery}){
  const pt=language==='pt',path=talentPath(language),mine=query.view==='mine',configured=accountsConfigured();
@@ -30,6 +31,7 @@ export default async function TalentProjectsPage({language,query}:{language:Tale
    {mine&&profile&&<TalentProjectForm key={illustrationId(query.illustration)?query.illustration:'default'} language={language} initialIllustration={illustrationId(query.illustration)?query.illustration:undefined}/>}
    {query.result&&mine&&<p role="status" className="mt-4 font-semibold">{message[query.result]??(pt?'Não foi possível concluir a acção.':'Unable to complete the action.')}</p>}
    {rows===null?<p role="status" className="mt-6">{pt?'Projectos temporariamente indisponíveis.':'Projects temporarily unavailable.'}</p>:rows.length===0?(!mine||userId)&&<p className="mt-6 rounded-xl border bg-white p-5">{pt?(mine?'Ainda não tens projectos.':'Ainda não existem projectos publicados.'):mine?'You have no projects yet.':'No published projects yet.'}</p>:<div className={'mt-6 grid gap-5 '+(id&&!mine?'max-w-3xl':'sm:grid-cols-2 lg:grid-cols-3')}>{rows.slice(0,mine?100:24).map(row=><TalentProjectCard key={row.id} row={row} language={language} share={!mine&&!id}>
+    {!mine&&row.collaboration!=='none'&&talentId(row.id)&&(id?<TalentContactRequest language={language} projectId={row.id} userId={userId} result={query.contactResult}/>:<Link href={path+'?project='+row.id+'#contact'} className="mt-3 block rounded-lg border border-[#b18d32] px-3 py-2 text-center text-sm font-semibold text-emerald-800">{pt?'Contactar autor':'Contact author'}</Link>)}
     {mine&&<div className="mt-3 border-t pt-3"><p className="text-sm font-semibold text-[#76570f]">{statuses[row.status??'']?.[language]}</p>
      {row.status==='published'&&<form action={changeTalentFolder} className="mt-3 rounded-lg border border-[#ded8c5] bg-[#f8f7f4] p-3">
       <input type="hidden" name="id" value={row.id??''}/><input type="hidden" name="lang" value={language}/>
