@@ -193,9 +193,9 @@ function HeaderNavigation({ path, lang, findMeQuery, internationalReturn = false
     priority
   />
 
-  <span>
-    <span className="text-emerald-600">Angola</span>
-    <span className="text-[#F2C94C]">Lab</span>
+  <span className="flex flex-col items-start leading-tight">
+    <span><span className="text-emerald-600">Angola</span><span className="text-[#F2C94C]">Lab</span></span>
+    <span className="mt-0.5 text-xs font-semibold text-[#F2C94C]">AEIS</span>
   </span>
 </Link>
         <nav aria-label="Main navigation" className="hidden min-w-0 flex-wrap items-center justify-end gap-x-4 gap-y-2 text-sm xl:ml-auto xl:flex">
