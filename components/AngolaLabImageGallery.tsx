@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import AngolaLabIllustrationMark from './AngolaLabIllustrationMark';
 import { talentIllustrations,illustrationCategories,illustrationCategory,galleryPath } from '@/lib/talent-illustrations';
 import { talentPath,type TalentLanguage } from '@/lib/talent-project-fields';
 
@@ -21,7 +22,7 @@ export default function AngolaLabImageGallery({language,category}:{language:Tale
       {items.map(item=>{
         const src='/api/talent/illustrations/'+item.id+'?v=2';
         return <article key={item.id} className="flex min-w-0 flex-col overflow-hidden rounded-xl border border-[#ded8c5] bg-white">
-          <img src={src} width={800} height={450} alt={item[language]} loading="lazy" className="aspect-video w-full object-cover"/>
+          <div className="relative aspect-video overflow-hidden"><img src={src} width={800} height={450} alt={item[language]} loading="lazy" className="aspect-video w-full object-cover"/><AngolaLabIllustrationMark/></div>
           <div className="flex flex-1 flex-col p-4 sm:p-5">
             <p className="text-xs font-semibold text-[#76570f]">{illustrationCategories[item.category][language]}</p>
             <h2 className="mt-1 text-lg font-semibold">{item[language]}</h2>
