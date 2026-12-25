@@ -204,6 +204,12 @@ export const talentIllustrations=[
  "category": "research",
  "pt": "Economia e Inteligência dos Mercados",
  "en": "Economics & Market Intelligence"
+},
+{
+ "id": "coffee-uige",
+ "category": "agriculture",
+ "pt": "Café do Uíge · Produção e exportação",
+ "en": "Uíge coffee · Production and export"
 }
 ] as const;
 export const galleryPath=(language:TalentLanguage)=>language==='pt'?'/pt/ia/galeria':'/en/ai/gallery';
