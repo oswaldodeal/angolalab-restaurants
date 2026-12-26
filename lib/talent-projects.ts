@@ -21,6 +21,19 @@ export function prepareTalentProjects(){
    CHECK((image_source='none' AND image_data IS NULL AND image_mime IS NULL) OR
      (image_source<>'none' AND image_data IS NOT NULL AND image_mime IN ('image/jpeg','image/png','image/webp')))
   )`);
+  // Legacy projects keep their original language unknown until staff review.
+  async function hasLanguage(){return sqlRows(await executePrivateSql('PRAGMA table_info(talent_projects)')).some(c=>c.name==='source_language');}
+  if(!await hasLanguage()){
+   try{await executePrivateSql("ALTER TABLE talent_projects ADD COLUMN source_language TEXT CHECK(source_language IN ('pt','en'))");}
+   catch(error){if(!await hasLanguage())throw error;}
+  }
+  await executePrivateSql(`CREATE TABLE IF NOT EXISTS talent_project_translations (
+   project_id TEXT PRIMARY KEY NOT NULL REFERENCES talent_projects(id) ON DELETE CASCADE,
+   original_language TEXT NOT NULL CHECK(original_language IN ('pt','en')),
+   original_title TEXT NOT NULL, original_description TEXT NOT NULL,
+   translated_title TEXT NOT NULL, translated_description TEXT NOT NULL,
+   translation_version TEXT NOT NULL, reviewed_at TEXT NOT NULL
+  )`);
   await executePrivateSql(`CREATE TABLE IF NOT EXISTS talent_project_folders (
    project_id TEXT PRIMARY KEY NOT NULL REFERENCES talent_projects(id) ON DELETE CASCADE,
    activated_at TEXT NOT NULL
@@ -30,19 +43,20 @@ export function prepareTalentProjects(){
  })().catch(error=>{ready=undefined;throw error});
  return ready;
 }
-const fields='id,author_name,kind,stage,title,description,collaboration,image_source,status,created_at,updated_at,CASE WHEN EXISTS (SELECT 1 FROM talent_project_folders f WHERE f.project_id=talent_projects.id) THEN \'1\' ELSE \'0\' END AS folder_active';
+const translationJoin=" LEFT JOIN talent_project_translations tr ON tr.project_id=talent_projects.id AND tr.original_title=talent_projects.title AND tr.original_description=talent_projects.description AND (talent_projects.source_language IS NULL OR talent_projects.source_language=tr.original_language)";
+const fields='id,author_name,kind,stage,title,description,collaboration,image_source,status,created_at,updated_at,CASE WHEN EXISTS (SELECT 1 FROM talent_project_folders f WHERE f.project_id=talent_projects.id) THEN \'1\' ELSE \'0\' END AS folder_active,COALESCE(talent_projects.source_language,tr.original_language) AS source_language,tr.translated_title,tr.translated_description';
 export async function publicTalentProjects(id?:string,page=1,collaboration?:TalentCollaborationFilter){
  await prepareTalentProjects();
  if(id&&!talentId(id))return [];
  const filter=!id&&talentCollaborationFilter(collaboration)?collaboration:undefined;
- const sql='SELECT '+fields+" FROM talent_projects WHERE status='published'"+(id?' AND id=?':filter==='open'?" AND collaboration<>'none'":filter?' AND collaboration=?':'')+' ORDER BY updated_at DESC,id LIMIT 25 OFFSET ?';
+ const sql='SELECT '+fields+" FROM talent_projects"+translationJoin+" WHERE status='published'"+(id?' AND id=?':filter==='open'?" AND collaboration<>'none'":filter?' AND collaboration=?':'')+' ORDER BY updated_at DESC,id LIMIT 25 OFFSET ?';
  return sqlRows(await executePrivateSql(sql,[...(id?[id]:filter&&filter!=='open'?[filter]:[]),String((page-1)*24)]));
 }
 export async function ownerTalentProjects(userId:string){
  await prepareTalentProjects();
- return sqlRows(await executePrivateSql('SELECT '+fields+' FROM talent_projects WHERE owner_id=? ORDER BY updated_at DESC,id LIMIT 100',[userId]));
+ return sqlRows(await executePrivateSql('SELECT '+fields+' FROM talent_projects'+translationJoin+' WHERE owner_id=? ORDER BY updated_at DESC,id LIMIT 100',[userId]));
 }
 export async function staffTalentProjects(page=1){
  await prepareTalentProjects();
- return sqlRows(await executePrivateSql("SELECT "+fields+",consent_at,review_note FROM talent_projects WHERE status IN ('pending','published','declined','removed') ORDER BY CASE WHEN status='pending' THEN 0 ELSE 1 END,updated_at DESC,id LIMIT 25 OFFSET ?",[String((page-1)*24)]));
+ return sqlRows(await executePrivateSql("SELECT "+fields+",consent_at,review_note,talent_projects.source_language AS declared_source_language,tr.reviewed_at AS translation_reviewed_at,(SELECT translation_version FROM talent_project_translations WHERE project_id=talent_projects.id) AS translation_version FROM talent_projects"+translationJoin+" WHERE status IN ('pending','published','declined','removed') ORDER BY CASE WHEN status='pending' THEN 0 ELSE 1 END,updated_at DESC,id LIMIT 25 OFFSET ?",[String((page-1)*24)]));
 }

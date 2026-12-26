@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation';
 import { staffAuthorized } from '@/lib/staff-auth';
 import { accountsConfigured } from '@/lib/account-auth';
 import { staffTalentProjects } from '@/lib/talent-projects';
+import StaffTalentTranslationForm from '@/components/StaffTalentTranslationForm';
 import StaffTalentIllustrationForm from '@/components/StaffTalentIllustrationForm';
 import TalentProjectCard from '@/components/TalentProjectCard';
 import { reviewTalentProject } from './actions';
@@ -18,6 +19,7 @@ export default async function Page({searchParams}:{searchParams:Promise<{page?:s
  {rows===null?<p role="alert" className="mt-6">Unable to load projects.</p>:rows.length===0?<p className="mt-6">No submitted projects.</p>:<div className="mt-6 grid gap-5 sm:grid-cols-2">{rows.slice(0,24).map(row=><TalentProjectCard key={row.id} row={row} language="en" staffPreview>
   <p className="font-semibold text-[#76570f]">{row.status}</p>
   {row.review_note&&<p className="text-sm">Previous review: {row.review_note}</p>}
+  {row.status==='published'&&<StaffTalentTranslationForm id={row.id??''} expected={row.updated_at??''} version={row.translation_version??''} sourceLanguage={row.source_language} declaredSourceLanguage={row.declared_source_language} title={row.title??''} description={row.description??''} translatedTitle={row.translated_title??''} translatedDescription={row.translated_description??''} reviewedAt={row.translation_reviewed_at}/>}
   {row.status==='published'&&row.image_source==='none'&&<StaffTalentIllustrationForm id={row.id??''} expected={row.updated_at??''}/>}
   {(row.status==='pending'||row.status==='published')&&<form action={reviewTalentProject} className="mt-3 space-y-3 border-t pt-3">
    <input type="hidden" name="id" value={row.id??''}/><input type="hidden" name="expected" value={row.updated_at??''}/>

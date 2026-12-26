@@ -16,6 +16,8 @@ function refresh(){for(const p of [talentPath('pt'),talentPath('en'),'/staff/rev
 function enabled(){return accountsConfigured()&&(process.env.STAFF_REVIEW_PASSWORD?.length??0)>=16;}
 export async function createTalentProject(_previous:string|null,form:FormData):Promise<string>{
  if(!enabled())return 'unavailable';
+ const sourceLanguage=form.get('source_language');
+ if(sourceLanguage!=='pt'&&sourceLanguage!=='en')return 'invalid';
  const title=form.get('title'),description=form.get('description'),kind=form.get('kind'),stage=form.get('stage'),collaboration=form.get('collaboration'),source=form.get('image_source'),photo=form.get('image'),decision=form.get('decision');
  if(typeof title!=='string'||title.trim().length<3||title.length>120||typeof description!=='string'||description.trim().length<10||description.length>3000||!talentType(kind)||!talentStage(stage)||typeof collaboration!=='string'||!choices.includes(collaboration)||!['none','own','angolalab-ai','catalogue'].includes(String(source))||!['draft','pending'].includes(String(decision)))return 'invalid';
  if(decision==='pending'&&form.get('consent')!=='on')return 'consent';
@@ -36,10 +38,10 @@ export async function createTalentProject(_previous:string|null,form:FormData):P
   const keys=await verifiedContactKeys(userId);if(!JSON.parse(keys).length)return 'sign-in';
   await prepareTalentProjects();
   const now=new Date().toISOString();
-  const result=await executePrivateSql(`INSERT INTO talent_projects(id,owner_id,author_name,kind,stage,title,description,collaboration,image_source,image_mime,image_data,status,created_at,updated_at,consent_at)
-   SELECT ?,p.user_id,p.display_name,?,?,?,?,?,?,?,?,?,?,?,? FROM professional_profiles p WHERE p.user_id=? AND NOT ${pilotContactBlocked}
+  const result=await executePrivateSql(`INSERT INTO talent_projects(id,owner_id,author_name,kind,stage,title,description,collaboration,image_source,image_mime,image_data,status,created_at,updated_at,consent_at,source_language)
+   SELECT ?,p.user_id,p.display_name,?,?,?,?,?,?,?,?,?,?,?,?,? FROM professional_profiles p WHERE p.user_id=? AND NOT ${pilotContactBlocked}
    AND (SELECT COUNT(*) FROM talent_projects t WHERE t.owner_id=p.user_id AND t.status IN ('draft','pending','published'))<30`,
-   [randomUUID(),kind,stage,title.trim(),description.trim(),collaboration,source==='catalogue'?'angolalab-ai':String(source),mime,data,String(decision),now,now,decision==='pending'?now:null,userId,keys]);
+   [randomUUID(),kind,stage,title.trim(),description.trim(),collaboration,source==='catalogue'?'angolalab-ai':String(source),mime,data,String(decision),now,now,decision==='pending'?now:null,sourceLanguage,userId,keys]);
   if(result.affected_row_count!==1)return 'not-eligible';
   refresh();return decision==='pending'?'submitted':'saved';
  }catch{return 'unavailable';}
