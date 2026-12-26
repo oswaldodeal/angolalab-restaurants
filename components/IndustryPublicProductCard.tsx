@@ -1,13 +1,14 @@
 import type { ProductRow } from '@/lib/industry-products';
 import type { IndustryLanguage } from '@/lib/industry-sectors';
+import { industryProductName } from '@/lib/industry-product-labels';
 import IndustryProductDetails from '@/components/IndustryProductDetails';
 
 export default function IndustryPublicProductCard({row,language}:{row:ProductRow;language:IndustryLanguage}){
- const pt=language==='pt';
+ const pt=language==='pt',name=industryProductName(row.name,language);
  return <article id={row.id??undefined} className="scroll-mt-24 overflow-hidden rounded-xl border border-[#ded8c5] bg-white">
-  {row.photo_id&&<img src={'/api/industry/product-photo/'+row.photo_id} alt={row.name??''} className="aspect-video w-full object-cover" loading="lazy"/>}
+  {row.photo_id&&<img src={'/api/industry/product-photo/'+row.photo_id} alt={name} className="aspect-video w-full object-cover" loading="lazy"/>}
   <div className="p-5 sm:p-6">
-   <h3 className="text-xl font-semibold">{row.name}</h3>
+   <h3 className="text-xl font-semibold">{name}</h3>
    <p className="mt-1 text-sm font-semibold text-emerald-800">{pt?'Produto Verificado':'Verified product'}</p>
    <IndustryProductDetails row={row} language={language}/>
    <div className="mt-4 border-t border-[#ded8c5] pt-4 text-sm">

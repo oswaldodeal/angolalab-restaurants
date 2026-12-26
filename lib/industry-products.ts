@@ -1,4 +1,6 @@
 import 'server-only';
+import { industryProductSearchKeys } from '@/lib/industry-product-labels';
+import type { IndustryLanguage } from '@/lib/industry-sectors';
 import { prepareIndustryFollows } from '@/lib/industry-follows';
 import { executePrivateSql, sqlRows } from '@/lib/turso';
 import { prepareIndustryProducers, producerId } from '@/lib/industry-producers';
@@ -54,15 +56,17 @@ const publicGroupGuard=`${current} AND i.status='approved' AND i.expires_on>=?`;
 const productKey="lower(trim(i.name))";
 const provinceKey="lower(trim(p.province))";
 export const industryGroupPageSize=24;
-export async function publicProductGroups(sector:string,query:string,region:string,page:number) {
+export async function publicProductGroups(sector:string,query:string,region:string,page:number,language:IndustryLanguage='pt') {
   await prepareIndustryProducts();
   const today=new Date().toISOString().slice(0,10);
+  const aliases=industryProductSearchKeys(query,language);
+  const aliasFilter=aliases.length?' OR '+productKey+' IN ('+aliases.map(()=>'?').join(',')+')':'';
   return sqlRows(await executePrivateSql(`SELECT MIN(i.name) AS name, MIN(p.province) AS province,
     ${productKey} AS product_key,${provinceKey} AS province_key,COUNT(*) AS listing_count
     FROM industry_products i JOIN industry_producers p ON p.id=i.producer_id
-    WHERE p.sector=? AND ${publicGroupGuard} AND instr(${productKey},lower(trim(?)))>0 AND instr(${provinceKey},lower(trim(?)))>0
+    WHERE p.sector=? AND ${publicGroupGuard} AND (instr(${productKey},lower(trim(?)))>0${aliasFilter}) AND instr(${provinceKey},lower(trim(?)))>0
     GROUP BY ${productKey},${provinceKey} ORDER BY ${productKey},${provinceKey} LIMIT ? OFFSET ?`,
-    [sector,today,query,region,String(industryGroupPageSize+1),String((page-1)*industryGroupPageSize)]));
+    [sector,today,query,...aliases,region,String(industryGroupPageSize+1),String((page-1)*industryGroupPageSize)]));
 }
 export async function publicRegionalProducts(sector:string,product:string,province:string,page:number,listing='') {
   await prepareIndustryProducts();

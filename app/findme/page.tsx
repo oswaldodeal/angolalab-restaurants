@@ -27,7 +27,7 @@ import { followedIndustryProducers } from '@/lib/industry-follows';
 import { changeIndustryFollow } from '@/app/industry/follow-actions';
 import { producerId } from '@/lib/industry-producers';
 import { industryGroupPath,industrySectors } from '@/lib/industry-sectors';
-import { numberLabel,unitLabel } from '@/lib/industry-product-labels';
+import { numberLabel,unitLabel,industryProductName } from '@/lib/industry-product-labels';
 import { publicProAccommodations } from '@/lib/accommodations';
 import { publicAccommodationOffers } from '@/lib/accommodation-offers';
 import { accommodationTypes } from '@/lib/accommodation-types';
@@ -242,7 +242,7 @@ export default async function FindMe({ searchParams }: PageProps<'/findme'>) {
     if(!sector||!item.id||!item.producer_id||!item.name||!item.province)continue;
     const url=industryGroupPath(language,sector,item.name,item.province)+'&listing='+encodeURIComponent(item.id)+'#'+encodeURIComponent(item.id);
     const forecast=item.availability==='forecast';
-    cards.push({id:'industry-'+item.id,href:url,title:item.name,label:sector.title[language]+' · '+(forecast?(pt?'Previsão':'Forecast'):(pt?'Disponibilidade declarada':'Reported supply')),
+    cards.push({id:'industry-'+item.id,href:url,title:industryProductName(item.name,language),label:sector.title[language]+' · '+(forecast?(pt?'Previsão':'Forecast'):(pt?'Disponibilidade declarada':'Reported supply')),
       detail:[item.producer_name,item.municipality,item.province].filter(Boolean).join(' · '),image:item.photo_id?'/api/industry/product-photo/'+item.photo_id:null,
       price:item.price_aoa?numberLabel(item.price_aoa,language)+' AOA / '+unitLabel(item.unit,language):undefined,
       industryProducerId:item.producer_id,industrySummary:(forecast?(pt?'Quantidade prevista: ':'Forecast quantity: '):(pt?'Quantidade declarada: ':'Reported quantity: '))+numberLabel(item.quantity,language)+' '+unitLabel(item.unit,language),

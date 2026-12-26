@@ -10,3 +10,18 @@ export function productState(status:string|null,lang:IndustryLanguage) {
   const labels:Record<string,{pt:string;en:string}>={pending:{pt:'Aguarda análise',en:'Awaiting review'},approved:{pt:'Produto verificado',en:'Verified product'},rejected:{pt:'Não aprovado',en:'Not approved'},withdrawn:{pt:'Retirado',en:'Withdrawn'},revoked:{pt:'Verificação revogada',en:'Verification revoked'}};
   return labels[status??'']?.[lang]??'';
 }
+
+/** Curated translations of ordinary product names only, never producer identities or group keys. */
+const productEnglishNames: Readonly<Record<string,string>> = Object.freeze({
+  laranja:'Orange',
+  laranjas:'Oranges',
+});
+export function industryProductName(name:string|null|undefined,lang:IndustryLanguage) {
+  const original=name??'';
+  const key=original.trim().toLowerCase();
+  return lang==='en'&&Object.hasOwn(productEnglishNames,key)?productEnglishNames[key]:original;
+}
+export function industryProductSearchKeys(query:string,lang:IndustryLanguage) {
+  const term=query.trim().toLowerCase();
+  return lang==='en'&&term?Object.entries(productEnglishNames).filter(([,label])=>label.toLowerCase().includes(term)).map(([key])=>key):[];
+}
