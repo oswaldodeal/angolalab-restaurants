@@ -41,7 +41,7 @@ export default async function PilotAccountPage({ language, mode, restaurantId, a
   const raw = typeof findmeReturn === 'string' ? findmeReturn : '';
   const safeQuery = new URLSearchParams(raw);
   const clean = new URLSearchParams({lang:language});
-  for (const key of ['city','category','interest']) for (const value of safeQuery.getAll(key)) if (/^[a-zA-Z0-9_-]{1,80}$/.test(value)) clean.append(key,value);
+  for (const key of ['city','category']) for (const value of safeQuery.getAll(key)) if (/^[a-zA-Z0-9_-]{1,80}$/.test(value)) clean.append(key,value);
   const returnPath = raw ? '/findme?'+clean.toString() : undefined;
   const withReturn = (url:string) => returnPath ? url+(url.includes('?')?'&':'?')+'findmeReturn='+encodeURIComponent(clean.toString()) : url;
   const withAccommodation = (url:string) => accommodationRegistration ? url+(url.includes('?')?'&':'?')+'accommodationRegistration=1' : url;
