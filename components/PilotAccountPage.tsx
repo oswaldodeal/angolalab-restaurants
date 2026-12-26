@@ -26,13 +26,14 @@ type Props = {
   travelRegistration?: boolean;
   accommodationRegistration?: boolean;
   industryRegistration?: boolean;
+  accountReturn?: boolean;
   findmeReturn?: string | string[];
   accommodationJob?: string | string[];
   accommodationReturn?: string | string[];
   mode: 'sign-in' | 'sign-up' | 'account';
 };
 
-export default async function PilotAccountPage({ language, mode, restaurantId, agencyId, travelRegistration, accommodationRegistration, industryRegistration, findmeReturn, accommodationReturn, accommodationJob }: Props) {
+export default async function PilotAccountPage({ language, mode, restaurantId, agencyId, travelRegistration, accommodationRegistration, industryRegistration, accountReturn, findmeReturn, accommodationReturn, accommodationJob }: Props) {
   if (!accountsConfigured()) return <AccountUnavailable language={language} />;
 
   const pt = language === 'pt';
@@ -51,18 +52,22 @@ export default async function PilotAccountPage({ language, mode, restaurantId, a
   const jobId=accommodationRecruitmentReferral(accommodationJob);
   const withJob=(url:string)=>jobId?url+(url.includes('?')?'&':'?')+'accommodationJob='+encodeURIComponent(jobId):url;
   const withIndustry = (url:string) => industryRegistration ? url+(url.includes('?')?'&':'?')+'industryRegistration=1' : url;
-  const signInUrl = withIndustry(withJob( withPropertyReturn(withAccommodation(withReturn(addAgency(withRestaurantReferral(pt ? '/pt/entrar' : '/en/signin', restaurantId)))))));
-  const signUpUrl = withIndustry(withJob( withPropertyReturn(withAccommodation(withReturn(addAgency(withRestaurantReferral(pt ? '/pt/registar' : '/en/signup', restaurantId)))))));
+  const withAccountReturn = (url:string) => accountReturn ? url+(url.includes('?')?'&':'?')+'accountReturn=1' : url;
+  const authUrl=(url:string)=>withAccountReturn(withIndustry(withJob(withPropertyReturn(withAccommodation(withReturn(addAgency(withRestaurantReferral(url,restaurantId))))))));
+  const signInUrl = authUrl(pt?'/pt/entrar':'/en/signin');
+  const signUpUrl = authUrl(pt?'/pt/registar':'/en/signup');
   const accountUrl = withJob(addAgency(withRestaurantReferral(pt ? '/pt/conta' : '/en/account', restaurantId)))+(jobId?'#accommodation-recruitment':'');
-  const destination = industryRegistration ? industryRegistrationPath(language) : accommodationRegistration ? (pt ? '/pt/alojamentos/registar' : '/en/accommodation/register') : travelRegistration ? (pt ? '/pt/viagens/registar' : '/en/travelling/register') : (propertyReturn ?? returnPath ?? accountUrl);
+  const explicitDestination = industryRegistration ? industryRegistrationPath(language) : accommodationRegistration ? (pt ? '/pt/alojamentos/registar' : '/en/accommodation/register') : travelRegistration ? (pt ? '/pt/viagens/registar' : '/en/travelling/register') : (propertyReturn ?? returnPath ?? (accountReturn||restaurantId||agencyId||jobId?accountUrl:undefined));
+  const signInDestination = explicitDestination ?? '/findme?lang='+language;
+  const signUpDestination = explicitDestination ?? accountUrl;
   const { userId } = await auth();
 
-  if (mode === 'account' && !userId) redirect(signInUrl);
-  if (mode !== 'account' && userId) redirect(destination);
+  if (mode === 'account' && !userId) redirect(signInUrl+(signInUrl.includes('?')?'&':'?')+'accountReturn=1');
+  if (mode !== 'account' && userId) redirect(mode==='sign-up'?signUpDestination:signInDestination);
 
   return (
     <ClerkProvider localization={pt ? ptPT : enGB} signInUrl={signInUrl} signUpUrl={signUpUrl}
-      signInForceRedirectUrl={destination} signUpForceRedirectUrl={destination}>
+      signInForceRedirectUrl={signInDestination} signUpForceRedirectUrl={signUpDestination}>
       <section className="flex min-h-[65vh] justify-center bg-white px-5 py-12 text-[#242424]">
         {mode === 'sign-in' && <SignIn routing="hash" />}
         {mode === 'sign-up' && (
