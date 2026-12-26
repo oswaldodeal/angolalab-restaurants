@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { galleryPath } from '@/lib/talent-illustrations';
 import { industryPath, industryRegistrationPath, industrySectors, type IndustryLanguage, type IndustrySector } from '@/lib/industry-sectors';
 
 import { publicProducers } from '@/lib/industry-producers';
@@ -42,6 +43,7 @@ export default async function IndustryConnection({ language, sector }: { languag
           <p className="mt-3 text-sm leading-6 text-[#555]">{pt ? 'Regista o teu produtor com um perfil Básico sem análise manual. Pede verificação para publicar produtos.' : 'Register your producer with a Basic profile without manual review. Request verification to publish products.'}</p>
           <Link href={industryRegistrationPath(language)} className="mt-4 inline-flex rounded-lg bg-emerald-800 px-5 py-3 text-sm font-semibold text-white hover:bg-emerald-900">{pt?'Registar produtor':'Register producer'} →</Link>
         </section>}
+        <Link href={galleryPath(language)+(sector?'?category='+sector.id:'')} className="mt-6 inline-block rounded-lg border border-[#b18a23] bg-white px-4 py-2 text-sm font-semibold text-[#76570f]">{pt?'Galeria AngolaLab IA':'AngolaLab AI Gallery'}</Link>
         <p className="mt-6 text-sm leading-6 text-[#655e50]">{pt ? 'As previsões de produção são distinguidas das quantidades disponíveis. A AngolaLab não confirma vendas ou disponibilidade de produtos sem dados adequados.' : 'Production forecasts are distinguished from available quantities. AngolaLab does not confirm sales or product availability without adequate evidence.'}</p>
       </section>
     </div>

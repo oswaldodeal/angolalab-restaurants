@@ -1,6 +1,8 @@
 import Link from 'next/link';
 import AngolaLabIllustrationMark from './AngolaLabIllustrationMark';
 import { talentIllustrations,illustrationCategories,illustrationCategory,galleryPath } from '@/lib/talent-illustrations';
+import { industryIllustration } from '@/lib/industry-illustrations';
+import { industryRegistrationPath } from '@/lib/industry-sectors';
 import { talentPath,type TalentLanguage } from '@/lib/talent-project-fields';
 
 export default function AngolaLabImageGallery({language,category}:{language:TalentLanguage;category?:unknown}){
@@ -11,7 +13,7 @@ export default function AngolaLabImageGallery({language,category}:{language:Tale
   <section className="lab-dark-section py-12 text-center sm:py-16"><div className="page-rail">
     <p className="mb-3 text-lg font-semibold text-[#f2c94c] sm:text-2xl">{pt?'AngolaLab IA':'AngolaLab AI'}</p>
     <h1 className="text-4xl font-bold text-white sm:text-5xl">{pt?'Galeria de imagens':'Image Gallery'}</h1>
-    <p className="mx-auto mt-4 max-w-2xl text-slate-200">{pt?'Escolhe uma ilustração para apresentar o teu projecto, investigação ou ideia.':'Choose an illustration to present your project, research or idea.'}</p>
+    <p className="mx-auto mt-4 max-w-2xl text-slate-200">{pt?'Escolhe uma ilustração para apresentar o teu projecto, investigação, ideia ou produto.':'Choose an illustration to present your project, research, idea or product.'}</p>
   </div></section>
   <section className="page-rail py-8 sm:py-10">
     <nav aria-label={pt?'Categorias de imagens':'Image categories'} className="flex flex-wrap gap-2">
@@ -28,6 +30,7 @@ export default function AngolaLabImageGallery({language,category}:{language:Tale
             <h2 className="mt-1 text-lg font-semibold">{item[language]}</h2>
             <div className="mt-4 grid gap-2">
               <Link href={talentPath(language)+'?view=mine&illustration='+item.id} className="rounded-lg bg-emerald-800 px-3 py-2.5 text-center text-sm font-semibold text-white hover:bg-emerald-900">{pt?'Usar no meu projecto':'Use in my project'}</Link>
+              {industryIllustration(item.id)&&<Link href={industryRegistrationPath(language)+'#production'} className="rounded-lg border border-[#b18d32] px-3 py-2.5 text-center text-sm font-semibold text-[#76570f]">{pt?'Gerir produtos do produtor':'Manage producer products'}</Link>}
               <a href={src} download={'AngolaLab-IA-'+item.id+'.jpg'} className="rounded-lg border border-[#b18d32] px-3 py-2.5 text-center text-sm font-semibold text-[#76570f] hover:bg-[#fbf7ed]">{pt?'Descarregar imagem':'Download image'}</a>
             </div>
           </div>

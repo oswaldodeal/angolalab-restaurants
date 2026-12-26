@@ -1,4 +1,6 @@
 'use client';
+import Link from 'next/link';
+import { galleryPath } from '@/lib/talent-illustrations';
 import { useActionState } from 'react';
 import { submitProduct,withdrawProduct } from '@/app/industry/product-actions';
 import type { ProductRow } from '@/lib/industry-products';
@@ -15,6 +17,7 @@ export default function OwnerProduction({language,producers,products,failed}:{la
  return <section id="production" className="mt-6 scroll-mt-24 rounded-xl border border-[#ded8c5] bg-white p-5 sm:p-6">
   <h2 className="text-xl font-semibold">{pt?'Produção e colheitas':'Production and harvests'}</h2>
   <p className="mt-2 text-sm text-[#555]">{pt?'Cada produto é analisado separadamente. Uma previsão não representa stock disponível.':'Each product is reviewed separately. A forecast is not available stock.'}</p>
+  <div className="mt-4 flex flex-wrap items-center gap-3"><Link href={galleryPath(language)} className="rounded-lg border border-[#b18a23] px-4 py-2 text-sm font-semibold text-[#76570f]">{pt?'Galeria AngolaLab IA':'AngolaLab AI Gallery'}</Link><p className="text-sm text-[#555]">{pt?'Todas as contas podem explorar a galeria. Escolhe uma ilustração na secção de imagem de um produto elegível.':'All accounts can explore the gallery. Choose an illustration in the image section of an eligible product.'}</p></div>
   {failed?<p role="alert" className="mt-4">{pt?'Não foi possível carregar os produtos.':'Unable to load products.'}</p>:<>
    {products.length>0&&<div className="mt-4 space-y-3">{products.map(row=><article key={row.id} className="rounded-lg border border-[#ded8c5] p-4">
      <h3 className="font-semibold">{row.name} · {row.producer_name}</h3>

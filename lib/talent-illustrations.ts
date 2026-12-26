@@ -210,6 +210,12 @@ export const talentIllustrations=[
  "category": "agriculture",
  "pt": "Café do Uíge · Produção e exportação",
  "en": "Uíge coffee · Production and export"
+},
+{
+ "id": "orange-product",
+ "category": "agriculture",
+ "pt": "Laranja",
+ "en": "Orange"
 }
 ] as const;
 export const galleryPath=(language:TalentLanguage)=>language==='pt'?'/pt/ia/galeria':'/en/ai/gallery';
