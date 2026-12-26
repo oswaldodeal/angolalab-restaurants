@@ -216,6 +216,12 @@ export const talentIllustrations=[
  "category": "agriculture",
  "pt": "Laranja",
  "en": "Orange"
+},
+{
+ "id": "banana-product",
+ "category": "agriculture",
+ "pt": "Banana",
+ "en": "Banana"
 }
 ] as const;
 export const galleryPath=(language:TalentLanguage)=>language==='pt'?'/pt/ia/galeria':'/en/ai/gallery';
