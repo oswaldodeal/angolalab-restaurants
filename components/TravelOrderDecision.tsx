@@ -1,0 +1,8 @@
+'use client';
+import {useActionState} from 'react';
+import {useRouter} from 'next/navigation';
+import {decideTravelOrder} from '@/app/travel-agency/order-actions';
+export default function TravelOrderDecision({id,language}:{id:string;language:'pt'|'en'}){
+ const pt=language==='pt',router=useRouter();const [result,action,pending]=useActionState(async(previous:string,form:FormData)=>{const outcome=await decideTravelOrder(previous,form);if(outcome==='saved')router.refresh();return outcome;},'');
+ return <form action={action} className="mt-3 space-y-3 border-t pt-3"><input type="hidden" name="id" value={id}/><label className="block">{pt?'Nota ao cliente (obrigatória para recusar)':'Note to customer (required to decline)'}<textarea name="note" maxLength={300} rows={2} className="block w-full rounded border p-2"/></label><label className="block"><input type="checkbox" name="confirm" required/> {pt?'Confirmo a decisão. Aceitar significa disponibilidade ao preço anunciado, não emissão de bilhete.':'I confirm this decision. Acceptance means availability at the advertised fare, not ticket issuance.'}</label><div className="flex flex-wrap gap-2"><button disabled={pending||result==='saved'} name="decision" value="accepted" className="rounded bg-emerald-800 px-3 py-2 text-white">{pt?'Aceitar pedido':'Accept request'}</button><button disabled={pending||result==='saved'} name="decision" value="declined" className="rounded bg-red-800 px-3 py-2 text-white">{pt?'Recusar pedido':'Decline request'}</button></div>{result&&<p role="status">{result==='saved'?(pt?'Decisão guardada.':'Decision saved.'):(pt?'Verifica a nota, confirmação e data da viagem.':'Check the note, confirmation and travel date.')}</p>}</form>;
+}
