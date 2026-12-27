@@ -34,6 +34,22 @@ export async function prepareIndustryProducers() {
     requested_at TEXT NOT NULL, reviewed_at TEXT, review_note TEXT,
     FOREIGN KEY(producer_id) REFERENCES industry_producers(id)
   )`);
+  await executePrivateSql(`CREATE TABLE IF NOT EXISTS industry_producer_employment (
+    producer_id TEXT PRIMARY KEY NOT NULL,
+    pro_request_id TEXT NOT NULL,
+    status TEXT NOT NULL CHECK(status IN ('hiring','not-hiring')),
+    updated_at TEXT NOT NULL,
+    FOREIGN KEY(producer_id) REFERENCES industry_producers(id)
+  )`);
+}
+
+/** A vacancy belongs to the currently active Pro approval, never a former approval. */
+export function industryHiringSql(alias:'p'|'industry_producers') {
+  return `EXISTS (SELECT 1 FROM industry_producer_employment e JOIN industry_producer_pro ep
+    ON ep.producer_id=e.producer_id AND ep.request_id=e.pro_request_id
+    WHERE e.producer_id=${alias}.id AND e.status='hiring'
+    AND ep.status='active' AND ep.producer_verified_at=${alias}.verified_at
+    AND ${alias}.status='basic' AND ${alias}.verified_at IS NOT NULL)`;
 }
 
 const currentPro="pr.producer_id=industry_producers.id AND pr.producer_verified_at=industry_producers.verified_at";
@@ -52,7 +68,7 @@ export async function publicProducer(sector: string, id: string) {
 }
 export async function ownerProducers(userId: string) {
   await prepareIndustryProducers();
-  return sqlRows(await executePrivateSql('SELECT id,name,sector,province,municipality,status,created_at,verification_requested_at,verified_at,verification_reviewed_at'+privatePro+' FROM industry_producers WHERE owner_id=? ORDER BY created_at DESC,id LIMIT 100',[userId]));
+  return sqlRows(await executePrivateSql(`SELECT id,name,sector,province,municipality,status,created_at,verification_requested_at,verified_at,verification_reviewed_at${privatePro},CASE WHEN ${industryHiringSql('industry_producers')} THEN '1' ELSE '0' END AS hiring FROM industry_producers WHERE owner_id=? ORDER BY created_at DESC,id LIMIT 100`,[userId]));
 }
 export async function staffProducers() {
   await prepareIndustryProducers();

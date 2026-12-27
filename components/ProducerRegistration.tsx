@@ -2,6 +2,7 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { useActionState } from 'react';
+import { changeProducerEmployment } from '@/app/industry/employment-actions';
 import { changeProducerPro } from '@/app/industry/pro-actions';
 import { submitProducer, requestProducerVerification } from '@/app/industry/actions';
 import { industryPath, industrySectors, industryRegistrationPath, type IndustryLanguage } from '@/lib/industry-sectors';
@@ -22,6 +23,8 @@ export default function ProducerRegistration({language, rows, loadFailed, reques
   ];
   const messages:Record<string,string>={
     saved:pt?'Perfil Básico publicado. Pode pedir verificação quando estiver preparado.':'Basic profile published. Request verification when you are ready.',
+    'employment-saved':pt?'Estado de recrutamento actualizado.':'Recruitment status updated.',
+    'employment-invalid':pt?'Pedido de recrutamento inválido.':'Invalid recruitment request.',
     'pro-requested':pt?'Pedido Pro Verificado enviado.':'Pro Verified request submitted.',
     'pro-withdrawn':pt?'Participação Pro retirada.':'Pro participation withdrawn.',
     'pro-invalid':pt?'Confirme a autorização.':'Confirm consent.',
@@ -53,6 +56,13 @@ export default function ProducerRegistration({language, rows, loadFailed, reques
             <button type="submit" className="rounded-lg border border-[#b18a23] px-4 py-2 font-semibold text-[#75570d] hover:bg-[#fff6df]">{pt?'Pedir verificação':'Request verification'}</button>
           </form>}
           {row.status==='basic'&&row.verified_at&&<form action={changeProducerPro} className="mt-4 space-y-3 rounded-lg border border-[#ded8c5] p-4"><h3 className="font-semibold">{pt?'Pro Verificado · MeAcha':'Pro Verified · FindMe'}</h3><p className="text-sm text-[#555]">{row.pro_status==='active'?(pt?'A participação está activa. Apenas produtos com verificação válida aparecem no MeAcha.':'Participation is active. Only currently verified products appear on FindMe.'):row.pro_status==='pending'?(pt?'Pedido a aguardar análise.':'Request awaiting review.'):(pt?'Peça a inclusão de produtos verificados no MeAcha. Piloto sem pagamentos.':'Request inclusion of verified products on FindMe. Pilot without payments.')}</p><input type="hidden" name="id" value={row.id??''}/><input type="hidden" name="lang" value={language}/><input type="hidden" name="request_id" value={row.pro_request_id??''}/><label className="flex items-start gap-2 text-sm"><input type="checkbox" name="confirm" required className="mt-1"/>{row.pro_status==='active'||row.pro_status==='pending'?(pt?'Confirmo a retirada da participação Pro.':'I confirm withdrawal of Pro participation.'):(pt?'Autorizo a apresentação dos meus produtos verificados no MeAcha após aprovação.':'I authorise discovery of my verified products on FindMe after approval.')}</label><button name="decision" value={row.pro_status==='active'||row.pro_status==='pending'?'withdraw':'request'} className="rounded-lg border border-[#b18a23] px-4 py-2 font-semibold text-[#75570d]">{row.pro_status==='active'||row.pro_status==='pending'?(pt?'Retirar participação Pro':'Withdraw Pro participation'):(pt?'Pedir Pro Verificado':'Request Pro Verified')}</button></form>}
+          {row.status==='basic'&&row.verified_at&&row.pro_status==='active'&&<form action={changeProducerEmployment} className="mt-4 space-y-3 rounded-lg border border-[#b18a23] p-4">
+            <h3 className="font-semibold">{pt?'Oportunidades de emprego':'Job opportunities'}</h3>
+            <p className="text-sm text-[#555]">{pt?'Mostra as vagas nos teus produtos verificados e no MeAcha. Os interessados contactam-te pelo telefone comercial.':'Display job vacancies on your verified products and FindMe. Interested people contact you via your business phone.'}</p>
+            <input type="hidden" name="id" value={row.id??''}/><input type="hidden" name="lang" value={language}/><input type="hidden" name="request_id" value={row.pro_request_id??''}/>
+            <label className="block text-sm font-medium">{pt?'Estado de recrutamento':'Recruitment status'}<select name="status" defaultValue={row.hiring==='1'?'hiring':'not-hiring'} className={inputClass}><option value="not-hiring">{pt?'Sem vagas disponíveis':'No vacancies available'}</option><option value="hiring">{pt?'Vagas de emprego disponíveis':'Job vacancies available'}</option></select></label>
+            <button type="submit" className="rounded-lg bg-emerald-800 px-4 py-2 font-semibold text-white">{pt?'Guardar estado':'Save status'}</button>
+          </form>}
         </li>
       })}</ul>}
     </section>

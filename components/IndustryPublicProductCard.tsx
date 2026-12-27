@@ -18,6 +18,10 @@ export default function IndustryPublicProductCard({row,language}:{row:ProductRow
     <p className="mt-1 font-semibold">{row.producer_name}</p>
     <p className="mt-1">{[row.public_address,row.municipality,row.province,'Angola'].filter(Boolean).join(', ')}</p>
     {row.public_phone&&<p className="mt-2"><span className="font-semibold">{pt?'Telefone comercial':'Business phone'}: </span><a href={'tel:'+row.public_phone.replace(/[^+0-9]/g,'')} className="font-semibold text-emerald-800 underline">{row.public_phone}</a></p>}
+    {row.pro_active==='1'&&row.hiring==='1'&&<div className="mt-4 rounded-lg border border-[#b18d32] bg-[#fffaf0] p-3">
+      <p className="text-sm font-bold text-[#76570f]">{pt?'VAGAS DE EMPREGO DISPONÍVEIS':'JOB VACANCIES AVAILABLE'}</p>
+      {row.public_phone&&<a href={'tel:'+row.public_phone.replace(/[^+0-9]/g,'')} className="mt-2 inline-block font-semibold text-emerald-800 underline">{pt?'Pergunta sobre vagas':'Ask about vacancies'} →</a>}
+    </div>}
    </div>
   </div>
  </article>

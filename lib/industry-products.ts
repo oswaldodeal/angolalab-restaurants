@@ -3,7 +3,7 @@ import { industryProductSearchKeys } from '@/lib/industry-product-labels';
 import type { IndustryLanguage } from '@/lib/industry-sectors';
 import { prepareIndustryFollows } from '@/lib/industry-follows';
 import { executePrivateSql, sqlRows } from '@/lib/turso';
-import { prepareIndustryProducers, producerId } from '@/lib/industry-producers';
+import { prepareIndustryProducers, producerId, industryHiringSql } from '@/lib/industry-producers';
 
 export type ProductRow = Record<string,string|null>;
 export async function prepareIndustryProducts() {
@@ -38,11 +38,12 @@ export async function prepareIndustryProducts() {
   await executePrivateSql('CREATE INDEX IF NOT EXISTS industry_products_producer_status ON industry_products(producer_id,status,expires_on)');
 }
 const fields='i.id,i.producer_id,i.name,i.availability,i.quantity,i.unit,i.available_on,i.expires_on,i.price_aoa,i.status,i.created_at,i.updated_at';
+const hiringField=`CASE WHEN ${industryHiringSql('p')} THEN '1' ELSE '0' END AS hiring`;
 const current="p.status='basic' AND p.verified_at IS NOT NULL AND p.verified_at=i.producer_verified_at";
 export async function publicProducts(id:string) {
   if(!producerId(id)) return [];
   await prepareIndustryProducts();
-  return sqlRows(await executePrivateSql(`SELECT ${fields}, CASE WHEN ph.status='approved' THEN ph.photo_id END AS photo_id,CASE WHEN ph.status='approved' THEN ph.illustration_id END AS photo_illustration_id FROM industry_products i JOIN industry_producers p ON p.id=i.producer_id LEFT JOIN industry_product_photos ph ON ph.product_id=i.id WHERE p.id=? AND ${current} AND i.status='approved' AND i.expires_on>=? ORDER BY i.updated_at DESC,i.id LIMIT 100`,[id,new Date().toISOString().slice(0,10)]));
+  return sqlRows(await executePrivateSql(`SELECT ${fields}, ${hiringField}, CASE WHEN ph.status='approved' THEN ph.photo_id END AS photo_id,CASE WHEN ph.status='approved' THEN ph.illustration_id END AS photo_illustration_id FROM industry_products i JOIN industry_producers p ON p.id=i.producer_id LEFT JOIN industry_product_photos ph ON ph.product_id=i.id WHERE p.id=? AND ${current} AND i.status='approved' AND i.expires_on>=? ORDER BY i.updated_at DESC,i.id LIMIT 100`,[id,new Date().toISOString().slice(0,10)]));
 }
 export async function ownerProducts(userId:string) {
   await prepareIndustryProducts();
@@ -76,7 +77,7 @@ export async function publicProductGroups(sector:string,query:string,region:stri
 export async function publicRegionalProducts(sector:string,product:string,province:string,page:number,listing='') {
   await prepareIndustryProducts();
   const today=new Date().toISOString().slice(0,10);
-  return sqlRows(await executePrivateSql(`SELECT ${fields},p.name AS producer_name,p.province,p.municipality,p.address AS public_address,p.phone AS public_phone,
+  return sqlRows(await executePrivateSql(`SELECT ${fields},${hiringField},p.name AS producer_name,p.province,p.municipality,p.address AS public_address,p.phone AS public_phone,
     CASE WHEN EXISTS (SELECT 1 FROM industry_producer_pro pr WHERE pr.producer_id=p.id AND pr.producer_verified_at=p.verified_at AND pr.status='active') THEN '1' ELSE '0' END AS pro_active,
     CASE WHEN ph.status='approved' THEN ph.photo_id END AS photo_id,CASE WHEN ph.status='approved' THEN ph.illustration_id END AS photo_illustration_id
     FROM industry_products i JOIN industry_producers p ON p.id=i.producer_id
@@ -87,16 +88,16 @@ export async function publicRegionalProducts(sector:string,product:string,provin
 }
 
 /** MeAcha discovery requires the independently approved Pro tier on the same producer verification. */
-export async function publicProIndustryProducts(city?:{country:string;pt:string;en:string}) {
+export async function publicProIndustryProducts(city?:{country:string;pt:string;en:string},jobsOnly=false) {
   if(city&&city.country!=='AO')return [];
   await prepareIndustryProducts();
   const today=new Date().toISOString().slice(0,10);
-  return sqlRows(await executePrivateSql(`SELECT ${fields},p.name AS producer_name,p.sector,p.province,p.municipality,
+  return sqlRows(await executePrivateSql(`SELECT ${fields},${hiringField},p.name AS producer_name,p.sector,p.province,p.municipality,
     CASE WHEN ph.status='approved' THEN ph.photo_id END AS photo_id,CASE WHEN ph.status='approved' THEN ph.illustration_id END AS photo_illustration_id
     FROM industry_products i JOIN industry_producers p ON p.id=i.producer_id
     JOIN industry_producer_pro pr ON pr.producer_id=p.id AND pr.producer_verified_at=p.verified_at AND pr.status='active'
     LEFT JOIN industry_product_photos ph ON ph.product_id=i.id
-    WHERE ${publicGroupGuard} ${city?"AND lower(trim(p.municipality)) IN (lower(trim(?)),lower(trim(?)))":""}
+    WHERE ${publicGroupGuard} ${jobsOnly?`AND ${industryHiringSql('p')}`:''} ${city?"AND lower(trim(p.municipality)) IN (lower(trim(?)),lower(trim(?)))":""}
     ORDER BY i.updated_at DESC,i.id LIMIT 100`,[today,...(city?[city.pt,city.en]:[])]));
 }
 
@@ -107,7 +108,7 @@ export async function publicFollowedIndustryProducts(userId:string,city:{country
  await prepareIndustryFollows();
  await prepareIndustryProducts();
  const today=new Date().toISOString().slice(0,10);
- return sqlRows(await executePrivateSql(`SELECT ${fields},p.name AS producer_name,p.sector,p.province,p.municipality,
+ return sqlRows(await executePrivateSql(`SELECT ${fields},${hiringField},p.name AS producer_name,p.sector,p.province,p.municipality,
   CASE WHEN ph.status='approved' THEN ph.photo_id END AS photo_id,CASE WHEN ph.status='approved' THEN ph.illustration_id END AS photo_illustration_id
   FROM industry_producer_follows f JOIN industry_producers p ON p.id=f.producer_id
   JOIN industry_producer_pro pr ON pr.producer_id=p.id AND pr.producer_verified_at=p.verified_at AND pr.status='active'
