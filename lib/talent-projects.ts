@@ -3,6 +3,9 @@ import { executePrivateSql,sqlRows } from '@/lib/turso';
 import { prepareProfessionalProfiles } from '@/lib/professional-profile';
 import { talentId,talentCollaborationFilter,type TalentCollaborationFilter } from '@/lib/talent-project-fields';
 
+import { prepareFppCommunity } from '@/lib/fpp-community';
+import { parseCollaborationRequest,matchesCollaborationProject } from '@/lib/collaboration-matching';
+
 export type TalentRow=Record<string,string|null>;
 let ready:Promise<void>|undefined;
 export function prepareTalentProjects(){
@@ -59,4 +62,22 @@ export async function ownerTalentProjects(userId:string){
 export async function staffTalentProjects(page=1){
  await prepareTalentProjects();
  return sqlRows(await executePrivateSql("SELECT "+fields+",consent_at,review_note,talent_projects.source_language AS declared_source_language,tr.reviewed_at AS translation_reviewed_at,(SELECT translation_version FROM talent_project_translations WHERE project_id=talent_projects.id) AS translation_version FROM talent_projects"+translationJoin+" WHERE status IN ('pending','published','declined','removed') ORDER BY CASE WHEN status='pending' THEN 0 ELSE 1 END,updated_at DESC,id LIMIT 25 OFFSET ?",[String((page-1)*24)]));
+}
+
+export async function publicCollaborationMatches(postId:unknown){
+ if(!talentId(postId))return null;
+ await Promise.all([prepareFppCommunity(),prepareTalentProjects()]);
+ const requestWhere="p.id=? AND p.status='published' AND COALESCE(p.restaurant_id,'')='' AND COALESCE(p.post_type,p.extended_kind,p.kind_override,p.kind)='project'";
+ const [post]=sqlRows(await executePrivateSql("SELECT p.title,p.body FROM fpp_posts p WHERE "+requestWhere,[postId]));
+ if(!post?.title||!post.body)return null;
+ const request=parseCollaborationRequest(post.title,post.body);
+ if(!request)return null;
+ // Exclude the requesting account in SQL, independent of the viewer and display names.
+ // Bound the pilot scan and only return public project fields, never private account identifiers.
+ const rows=sqlRows(await executePrivateSql("SELECT "+fields+" FROM talent_projects"+translationJoin+
+ " WHERE status='published' AND kind IN ('project','research') AND collaboration IN ('general','research','university')"+
+ " AND EXISTS (SELECT 1 FROM fpp_posts p WHERE "+requestWhere+" AND p.title=? AND p.body=? AND p.user_id<>talent_projects.owner_id)"+
+ " ORDER BY updated_at DESC,id LIMIT 201",[postId,post.title,post.body]));
+ const matches=rows.slice(0,200).filter(row=>matchesCollaborationProject(request,row));
+ return {request,title:post.title,rows:matches.slice(0,24),limited:rows.length>200||matches.length>24};
 }

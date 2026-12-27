@@ -1,3 +1,4 @@
+import CollaborationMatches from '@/components/CollaborationMatches';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { Fragment as ResearchFragment } from 'react';
@@ -74,6 +75,7 @@ export default async function FindMe({ searchParams }: PageProps<'/findme'>) {
   const params = await searchParams;
   const language = params.lang === 'pt' ? 'pt' : 'en';
   const pt = language === 'pt';
+  if(params.category==='collaboration')return <CollaborationMatches language={language} postId={params.post}/>;
   const city = CITIES.find(item => item.id === params.city);
   const country = COUNTRIES.find(item => item.id === city?.country);
   const location = city && country ? `${city[language]}, ${country[language]}` : '';
