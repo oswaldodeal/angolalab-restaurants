@@ -1,7 +1,7 @@
 export const fppPostTypes = {
   idea: { en: 'Business idea', pt: 'Ideia de negócio' },
   question: { en: 'Question', pt: 'Pergunta' },
-  project: { en: 'Project', pt: 'Projeto' },
+  project: { en: 'Project', pt: 'Projecto' },
   note: { en: 'Note', pt: 'Aviso' },
   literature: { en: 'Books & literature', pt: 'Livros e literatura' },
   finance: { en: 'Finance', pt: 'Finanças' },

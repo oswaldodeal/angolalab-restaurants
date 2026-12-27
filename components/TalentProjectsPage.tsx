@@ -48,7 +48,6 @@ export default async function TalentProjectsPage({language,query}:{language:Tale
    </TalentProjectCard>)}</div>}
    {!mine&&!id&&(page>1||Boolean(rows&&rows.length>24))&&<nav className="mt-6 flex gap-4">{page>1&&<Link href={paging(page-1)} className="underline">{pt?'Anterior':'Previous'}</Link>}{rows&&rows.length>24&&<Link href={paging(page+1)} className="underline">{pt?'Seguinte':'Next'}</Link>}</nav>}
    <p className="mt-6 text-sm text-[#555]">{pt?'Os projectos e competências são declarados pelos autores. Uma publicação não certifica qualificações ou resultados.':'Projects and skills are declared by their authors. Publication does not certify qualifications or outcomes.'}</p>
-   <Link href={pt?'/pt/profissionais':'/en/professionals'} className="mt-4 inline-block font-semibold text-emerald-800 underline">{pt?'Comunidade':'Community'} →</Link>
   </section>
  </main>;
 }
