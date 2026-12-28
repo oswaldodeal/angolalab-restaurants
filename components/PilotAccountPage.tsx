@@ -26,6 +26,7 @@ type Props = {
   travelRegistration?: boolean;
   accommodationRegistration?: boolean;
   industryRegistration?: boolean;
+  bankRegistration?: boolean;
   accountReturn?: boolean;
   findmeReturn?: string | string[];
   accommodationJob?: string | string[];
@@ -33,7 +34,7 @@ type Props = {
   mode: 'sign-in' | 'sign-up' | 'account';
 };
 
-export default async function PilotAccountPage({ language, mode, restaurantId, agencyId, travelRegistration, accommodationRegistration, industryRegistration, accountReturn, findmeReturn, accommodationReturn, accommodationJob }: Props) {
+export default async function PilotAccountPage({ language, mode, restaurantId, agencyId, travelRegistration, accommodationRegistration, industryRegistration, bankRegistration, accountReturn, findmeReturn, accommodationReturn, accommodationJob }: Props) {
   if (!accountsConfigured()) return <AccountUnavailable language={language} />;
 
   const pt = language === 'pt';
@@ -53,11 +54,12 @@ export default async function PilotAccountPage({ language, mode, restaurantId, a
   const withJob=(url:string)=>jobId?url+(url.includes('?')?'&':'?')+'accommodationJob='+encodeURIComponent(jobId):url;
   const withIndustry = (url:string) => industryRegistration ? url+(url.includes('?')?'&':'?')+'industryRegistration=1' : url;
   const withAccountReturn = (url:string) => accountReturn ? url+(url.includes('?')?'&':'?')+'accountReturn=1' : url;
-  const authUrl=(url:string)=>withAccountReturn(withIndustry(withJob(withPropertyReturn(withAccommodation(withReturn(addAgency(withRestaurantReferral(url,restaurantId))))))));
+  const withBank=(url:string)=>bankRegistration?url+(url.includes('?')?'&':'?')+'bankRegistration=1':url;
+  const authUrl=(url:string)=>withBank(withAccountReturn(withIndustry(withJob(withPropertyReturn(withAccommodation(withReturn(addAgency(withRestaurantReferral(url,restaurantId)))))))));
   const signInUrl = authUrl(pt?'/pt/entrar':'/en/signin');
   const signUpUrl = authUrl(pt?'/pt/registar':'/en/signup');
   const accountUrl = withJob(addAgency(withRestaurantReferral(pt ? '/pt/conta' : '/en/account', restaurantId)))+(jobId?'#accommodation-recruitment':'');
-  const explicitDestination = industryRegistration ? industryRegistrationPath(language) : accommodationRegistration ? (pt ? '/pt/alojamentos/registar' : '/en/accommodation/register') : travelRegistration ? (pt ? '/pt/viagens/registar' : '/en/travelling/register') : (propertyReturn ?? returnPath ?? (accountReturn||restaurantId||agencyId||jobId?accountUrl:undefined));
+  const explicitDestination = bankRegistration ? (pt?'/pt/bancos/registar':'/en/banks/register') : industryRegistration ? industryRegistrationPath(language) : accommodationRegistration ? (pt ? '/pt/alojamentos/registar' : '/en/accommodation/register') : travelRegistration ? (pt ? '/pt/viagens/registar' : '/en/travelling/register') : (propertyReturn ?? returnPath ?? (accountReturn||restaurantId||agencyId||jobId?accountUrl:undefined));
   const signInDestination = explicitDestination ?? '/findme?lang='+language;
   const signUpDestination = explicitDestination ?? accountUrl;
   const { userId } = await auth();
@@ -105,6 +107,7 @@ export default async function PilotAccountPage({ language, mode, restaurantId, a
             {userId && <CustomerTravelOrders userId={userId} language={language} />}
             {userId && <OwnerTravelAgencies userId={userId} language={language} />}
             <Link href={pt?'/pt/alojamentos/registar':'/en/accommodation/register'} className="mt-5 block rounded-xl border border-[#ded8c5] p-4 font-semibold text-emerald-800">{pt?'Os meus alojamentos':'My accommodation'} →</Link>
+            <Link href={pt?'/pt/bancos/registar':'/en/banks/register'} className="mt-5 block rounded-xl border border-[#ded8c5] p-4 font-semibold text-emerald-800">{pt?'O meu banco':'My bank'} →</Link>
             <Link href={industryRegistrationPath(language)} className="mt-5 block rounded-xl border border-[#ded8c5] p-4 font-semibold text-emerald-800">{pt?'Os meus produtores':'My producers'} →</Link>
             {userId && <AccountComments userId={userId} language={language} restaurantId={restaurantId} />}
             {userId && <details className="mt-6 text-sm">

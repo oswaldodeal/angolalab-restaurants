@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
+import Link from 'next/link';
 import { CITIES, COUNTRIES } from '@/lib/store';
 
 type Language = 'pt' | 'en';
@@ -15,11 +16,12 @@ const serviceTypes = [
 ] as const;
 const selectClass = 'w-full rounded-lg border border-[#d9d5c9] bg-white px-4 py-3 text-[#222222] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b38b23]';
 
-export default function BanksV1({ language }: { language: Language }) {
+export default function BanksV1({ language, banks, unavailable }: { language: Language; banks: Record<string,string|null>[]; unavailable: boolean }) {
   const pt = language === 'pt';
   const [country, setCountry] = useState('');
   const [city, setCity] = useState('');
-  const [serviceType, setServiceType] = useState('');
+  const base = pt ? '/pt/bancos' : '/en/banks';
+  const visible = banks.filter(b => (!country || b.country === country) && (!city || b.city === city));
   const availableCities = useMemo(() => CITIES.filter(item => !country || item.country === country), [country]);
 
   return (
@@ -32,8 +34,8 @@ export default function BanksV1({ language }: { language: Language }) {
           <nav aria-label={pt ? 'Serviços bancários' : 'Banking services'} className="mt-6">
             <div className="flex flex-wrap items-center gap-x-5 gap-y-3 text-sm font-medium sm:gap-x-7">
               {[{ id: '', pt: 'Todos', en: 'All' }, ...serviceTypes].map(item => (
-                <button key={item.id} type="button" aria-pressed={serviceType === item.id} onClick={() => setServiceType(item.id)}
-                  className={`inline-flex min-h-11 items-center text-left hover:text-[#6d5210] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#b18a23] ${serviceType === item.id ? 'font-semibold text-[#987515] underline decoration-[#D2AC37] decoration-2 underline-offset-8' : 'text-[#777777]'}`}>
+                <button key={item.id} type="button" aria-pressed={!item.id} disabled={!!item.id} title={item.id ? (pt ? 'Disponível em Serviços bancários' : 'Available in Banking services') : undefined}
+                  className={`inline-flex min-h-11 items-center text-left hover:text-[#6d5210] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#b18a23] ${!item.id ? 'font-semibold text-[#987515] underline decoration-[#D2AC37] decoration-2 underline-offset-8' : 'text-[#777777]'}`}>
                   {item[language]}
                 </button>
               ))}
@@ -59,28 +61,33 @@ export default function BanksV1({ language }: { language: Language }) {
             </label>
             <label className="flex min-w-0 flex-col gap-2 text-sm font-medium">
               {pt ? 'Serviço bancário' : 'Banking service'}
-              <select value={serviceType} onChange={event => setServiceType(event.target.value)} className={selectClass}>
+              <select value="" disabled className={selectClass} aria-describedby="service-stage">
                 <option value="">{pt ? 'Todos os serviços' : 'All services'}</option>
                 {serviceTypes.map(item => <option key={item.id} value={item.id}>{item[language]}</option>)}
               </select>
             </label>
           </div>
+          <p id="service-stage" className="mt-3 text-xs text-[#777]">{pt ? 'Pesquisa por serviço disponível na próxima fase.' : 'Service search available in the next stage.'}</p>
           <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-t border-[#ece8dc] pt-5">
-            <p className="text-sm text-[#555555]">{pt ? 'Directório em preparação' : 'Directory in development'}</p>
-            <a href="#bank-registration" className="inline-flex rounded-lg border border-[#b18a23] bg-[#fffaf0] px-5 py-3 text-sm font-semibold text-[#75570d] hover:bg-[#f9edcb]">+ {pt ? 'Registar banco' : 'Register bank'}</a>
+            <p className="text-sm text-[#555555]">{unavailable ? (pt ? 'Directório temporariamente indisponível' : 'Directory temporarily unavailable') : visible.length + (pt ? ' perfil(is) encontrado(s)' : ' profile(s) found')}</p>
+            <Link href={base + (pt ? '/registar' : '/register')} className="inline-flex rounded-lg border border-[#b18a23] bg-[#fffaf0] px-5 py-3 text-sm font-semibold text-[#75570d] hover:bg-[#f9edcb]">+ {pt ? 'Registar banco' : 'Register bank'}</Link>
           </div>
         </section>
         <section aria-label={pt ? 'Resultados de bancos' : 'Bank results'}>
           <h2 className="mb-6 text-xl font-semibold text-[#987515]">{pt ? '02 · Perfis de bancos' : '02 · Bank profiles'}</h2>
-          <div className="rounded-xl border border-[#ded8c5] bg-[#fffaf0] p-8 text-center">
-            <p className="mb-2 font-semibold">{pt ? 'Ainda não existem perfis de bancos publicados.' : 'There are no published bank profiles yet.'}</p>
-            <p className="text-sm text-[#555555]">{pt ? 'A pesquisa estará disponível quando o directório estiver ligado à base de dados.' : 'Search will be available once the directory is connected to the database.'}</p>
-            <button type="button" onClick={() => { setCountry(''); setCity(''); setServiceType(''); }} className="mt-5 rounded-lg border border-[#b18a23] bg-white px-5 py-2.5 text-sm font-medium text-[#75570d] hover:bg-[#fff6df]">{pt ? 'Limpar filtros' : 'Clear filters'}</button>
-          </div>
+          {unavailable || !visible.length ? <div className="rounded-xl border border-[#ded8c5] bg-[#fffaf0] p-8 text-center">
+            <p className="mb-2 font-semibold">{unavailable ? (pt ? 'Directório temporariamente indisponível.' : 'Directory temporarily unavailable.') : banks.length ? (pt ? 'Nenhum perfil corresponde aos filtros.' : 'No profiles match the filters.') : (pt ? 'Ainda não existem perfis de bancos publicados.' : 'There are no published bank profiles yet.')}</p>
+            <p className="text-sm text-[#555555]">{unavailable ? (pt ? 'Tente novamente mais tarde.' : 'Please try again later.') : (pt ? 'Os perfis aprovados serão apresentados aqui.' : 'Approved profiles will appear here.')}</p>
+            <button type="button" onClick={() => { setCountry(''); setCity(''); }} className="mt-5 rounded-lg border border-[#b18a23] bg-white px-5 py-2.5 text-sm font-medium text-[#75570d] hover:bg-[#fff6df]">{pt ? 'Limpar filtros' : 'Clear filters'}</button>
+          </div> : <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{visible.map(bank => <Link key={bank.id} href={base+'/'+bank.id} className="rounded-xl border border-[#ded8c5] p-5 hover:border-[#D2AC37]">
+              <p className="text-xs font-semibold text-[#987515]">{bank.status==='pro'?(pt?'Pro Verificado':'Pro Verified'):bank.status==='verified'?(pt?'Verificado':'Verified'):(pt?'Basic · Verificação completa pendente':'Basic · Full verification pending')}</p>
+              <h3 className="mt-2 text-xl font-semibold">{bank.legal_name}</h3><p className="mt-2 text-sm">{CITIES.find(c=>c.id===bank.city)?.[language]}, {COUNTRIES.find(c=>c.id===bank.country)?.[language]}</p>
+              <p className="mt-4 font-semibold text-emerald-800">{pt?'Ver perfil do banco':'View bank profile'} →</p>
+            </Link>)}</div>}
         </section>
         <section id="bank-registration" className="mt-10 scroll-mt-24 rounded-2xl border border-[#ded8c5] bg-white p-5 sm:p-7">
           <h2 className="text-lg font-semibold text-[#987515]">{pt ? 'Registar banco' : 'Register bank'}</h2>
-          <p className="mt-3 text-sm leading-relaxed text-[#555555]">{pt ? 'O registo de bancos está em preparação. Cada instituição terá um perfil para apresentar os seus serviços bancários e, futuramente, ofertas sujeitas a análise.' : 'Bank registration is in development. Each institution will have a single profile for its banking services and, in future, offers subject to review.'}</p>
+          <p className="mt-3 text-sm leading-relaxed text-[#555555]">{pt ? 'Cada instituição pode solicitar um perfil sujeito a análise. Os serviços bancários e as ofertas serão introduzidos nas próximas fases.' : 'Each institution can request a profile subject to review. Banking services and offers will be introduced in the next stages.'}</p>
           <p className="mt-3 text-sm leading-relaxed text-[#555555]">{pt ? 'A AngolaLab disponibiliza informação e visibilidade. A aprovação de produtos e serviços financeiros compete exclusivamente à instituição financeira.' : 'AngolaLab provides information and visibility. Financial product and service approvals remain the responsibility of the financial institution.'}</p>
         </section>
       </section>
