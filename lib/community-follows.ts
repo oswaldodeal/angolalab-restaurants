@@ -1,9 +1,11 @@
 import 'server-only';
 import {executePrivateSql,sqlRows} from '@/lib/turso';
+import {BUSINESS_FOLLOW_SCHEMA} from '@/lib/business-follow-policy';
 import {prepareTravelAgencies} from '@/lib/travel-agencies';
+export async function prepareBusinessFollowTable(){await executePrivateSql(BUSINESS_FOLLOW_SCHEMA);}
 export async function prepareCommunityFollows(){
  await prepareTravelAgencies();
- await executePrivateSql("CREATE TABLE IF NOT EXISTS community_business_follows (user_id TEXT NOT NULL,business_type TEXT NOT NULL,business_id TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(user_id,business_type,business_id))");
+ await prepareBusinessFollowTable();
 }
 export async function followedTravelAgencies(userId:string){
  await prepareCommunityFollows();

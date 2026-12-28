@@ -1,0 +1,1 @@
+export const BUSINESS_FOLLOW_SCHEMA="CREATE TABLE IF NOT EXISTS community_business_follows (user_id TEXT NOT NULL,business_type TEXT NOT NULL,business_id TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(user_id,business_type,business_id))";
