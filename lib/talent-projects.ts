@@ -4,7 +4,7 @@ import { prepareProfessionalProfiles } from '@/lib/professional-profile';
 import { talentId,talentCollaborationFilter,type TalentCollaborationFilter } from '@/lib/talent-project-fields';
 
 import { prepareFppCommunity } from '@/lib/fpp-community';
-import { parseCollaborationPost,matchesCollaborationProject,collaborationPostWhere } from '@/lib/collaboration-matching';
+import { parseCollaborationPost,rankCollaborationProjects,collaborationPostWhere } from '@/lib/collaboration-matching';
 
 export type TalentRow=Record<string,string|null>;
 let ready:Promise<void>|undefined;
@@ -78,6 +78,6 @@ export async function publicCollaborationMatches(postId:unknown){
  " WHERE status='published' AND kind IN ('project','research') AND collaboration IN ('general','research','university')"+
  " AND EXISTS (SELECT 1 FROM fpp_posts p WHERE "+requestWhere+" AND p.title=? AND p.body=? AND p.user_id<>talent_projects.owner_id)"+
  " ORDER BY updated_at DESC,id LIMIT 201",[postId,post.title,post.body]));
- const matches=rows.slice(0,200).filter(row=>matchesCollaborationProject(request,row));
+ const matches=rankCollaborationProjects(request,rows.slice(0,200));
  return {request,title:post.title,rows:matches.slice(0,24),limited:rows.length>200||matches.length>24};
 }
