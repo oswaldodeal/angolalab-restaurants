@@ -25,7 +25,7 @@ function ContextHeader({ path }: { path: string }) {
   const params = useSearchParams();
   const isFindMeContext = path === '/findme' || path === '/findme/opportunities' || path === staffDemandPath || path === personalDemandPath;
   const lang = isFindMeContext ? (params.get('lang') === 'pt' ? 'pt' : 'en') : (path.startsWith('/en') ? 'en' : 'pt');
-  return <HeaderNavigation path={path} lang={lang} findMeQuery={isFindMeContext || isGallery(path) || isTalentProjects(path) ? params.toString() : undefined} researchReturn={path === '/findme/opportunities' && params.get('from') === 'research'} meachaReturn={path === '/findme/opportunities' && !['research', 'international', 'national'].includes(params.get('from') ?? '')} internationalReturn={params.get('from') === 'international-business'} nationalReturn={params.get('from') === 'national-business'} />;
+  return <HeaderNavigation path={path} lang={lang} findMeQuery={isFindMeContext || isGallery(path) || isTalentProjects(path) ? params.toString() : undefined} researchReturn={path === '/findme/opportunities' && params.get('from') === 'research'} meachaReturn={(path === '/findme/opportunities' && !['research', 'international', 'national'].includes(params.get('from') ?? '')) || (isGallery(path) && params.get('from') === 'meacha')} internationalReturn={params.get('from') === 'international-business'} nationalReturn={params.get('from') === 'national-business'} />;
 }
 
 function HeaderNavigation({ path, lang, findMeQuery, internationalReturn = false, nationalReturn = false, researchReturn = false, meachaReturn = false }: { path: string; lang: 'pt' | 'en'; findMeQuery?: string; internationalReturn?: boolean; nationalReturn?: boolean; researchReturn?: boolean; meachaReturn?: boolean }) {
@@ -62,7 +62,7 @@ function HeaderNavigation({ path, lang, findMeQuery, internationalReturn = false
       if(!mine&&!talentId(project)&&page&&/^\d{1,5}$/.test(page)&&Number(page)>1)query.set('page',String(Number(page)));
       return talentPath(target)+(query.size?'?'+query.toString():'');
     }
-    if(isGallery(path)){const category=new URLSearchParams(findMeQuery).get('category');return galleryPath(target)+(illustrationCategory(category)?'?category='+category:'');}
+    if(isGallery(path)){const params=new URLSearchParams(findMeQuery),query=new URLSearchParams();const category=params.get('category');if(illustrationCategory(category))query.set('category',category);if(params.get('from')==='meacha')query.set('from','meacha');return galleryPath(target)+(query.size?'?'+query.toString():'');}
     if (industryRoute) return industryRegistration ? industryRegistrationPath(target) : industryPath(target, industrySector) + (industryProfile ? '/' + industryProfile : '');
     if (isFindMe || path === '/findme/opportunities' || isStaffDemand || isPersonalDemand) {
       const params = new URLSearchParams(findMeQuery);

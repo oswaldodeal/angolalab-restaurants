@@ -5,8 +5,9 @@ import { industryIllustration } from '@/lib/industry-illustrations';
 import { industryRegistrationPath } from '@/lib/industry-sectors';
 import { talentPath,type TalentLanguage } from '@/lib/talent-project-fields';
 
-export default function AngolaLabImageGallery({language,category}:{language:TalentLanguage;category?:unknown}){
+export default function AngolaLabImageGallery({language,category,fromMeAcha=false}:{language:TalentLanguage;category?:unknown;fromMeAcha?:boolean}){
  const pt=language==='pt',path=galleryPath(language),selected=illustrationCategory(category)?category:undefined;
+ const categoryPath=(key?:string)=>{const query=new URLSearchParams();if(key)query.set('category',key);if(fromMeAcha)query.set('from','meacha');return path+(query.size?'?'+query.toString():'');};
  const items=talentIllustrations.filter(item=>!selected||item.category===selected);
  const button=(active:boolean)=>'rounded-lg border px-4 py-2 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#927018] '+(active?'border-[#252a32] bg-[#252a32] text-white':'border-[#d5c8a9] bg-white text-[#252a32] hover:border-[#927018]');
  return <div className="min-h-[65vh] bg-[#f3f2ef] text-[#242424]">
@@ -17,8 +18,8 @@ export default function AngolaLabImageGallery({language,category}:{language:Tale
   </div></section>
   <section className="page-rail py-8 sm:py-10">
     <nav aria-label={pt?'Categorias de imagens':'Image categories'} className="flex flex-wrap gap-2">
-      <Link href={path} className={button(!selected)} aria-current={!selected?'page':undefined}>{pt?'Todas':'All'}</Link>
-      {Object.entries(illustrationCategories).map(([key,label])=><Link key={key} href={path+'?category='+key} className={button(selected===key)} aria-current={selected===key?'page':undefined}>{label[language]}</Link>)}
+      <Link href={categoryPath()} className={button(!selected)} aria-current={!selected?'page':undefined}>{pt?'Todas':'All'}</Link>
+      {Object.entries(illustrationCategories).map(([key,label])=><Link key={key} href={categoryPath(key)} className={button(selected===key)} aria-current={selected===key?'page':undefined}>{label[language]}</Link>)}
     </nav>
     <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
       {items.map(item=>{
