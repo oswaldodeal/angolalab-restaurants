@@ -13,7 +13,7 @@ export default function AngolaLabImageGallery({language,category,fromMeAcha=fals
  return <div className="min-h-[65vh] bg-[#f3f2ef] text-[#242424]">
   <section className="lab-dark-section py-12 text-center sm:py-16"><div className="page-rail">
     <p className="mb-3 text-lg font-semibold text-[#f2c94c] sm:text-2xl">{pt?'AngolaLab IA':'AngolaLab AI'}</p>
-    <h1 className="text-4xl font-bold text-white sm:text-5xl">{pt?'Galeria de imagens':'Image Gallery'}</h1>
+    <h1 className="text-4xl font-bold text-white sm:text-5xl">{pt?'IA Galeria da AngolaLab':'Image Gallery'}</h1>
     <p className="mx-auto mt-4 max-w-2xl text-slate-200">{pt?'Escolhe uma ilustração para apresentar o teu projecto, investigação, ideia ou produto.':'Choose an illustration to present your project, research, idea or product.'}</p>
   </div></section>
   <section className="page-rail py-8 sm:py-10">
