@@ -241,4 +241,4 @@ export const illustrationId=(v:unknown):v is typeof talentIllustrations[number][
 export const illustrationCategory=(v:unknown):v is keyof typeof illustrationCategories=>typeof v==='string'&&Object.hasOwn(illustrationCategories,v);
 
 // Refresh revised illustrations without invalidating unrelated gallery images.
-export const illustrationImagePath=(id:string)=>'/api/talent/illustrations/'+encodeURIComponent(id)+'?v='+(id==='agricultural-irrigation'?'4':'2');
+export const illustrationImagePath=(id:string)=>'/api/talent/illustrations/'+encodeURIComponent(id)+'?v='+(id==='agricultural-irrigation'?'5':'2');

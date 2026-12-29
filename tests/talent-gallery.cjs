@@ -42,6 +42,6 @@ test('Angolan irrigation illustration is bilingual and eligible for gallery use'
 });
 
 test('revised irrigation image has a fresh cache URL, other gallery URLs stay stable',()=>{
- assert.equal(illustrationImagePath('agricultural-irrigation'),'/api/talent/illustrations/agricultural-irrigation?v=4');
+ assert.equal(illustrationImagePath('agricultural-irrigation'),'/api/talent/illustrations/agricultural-irrigation?v=5');
  assert.equal(illustrationImagePath('drones-technology'),'/api/talent/illustrations/drones-technology?v=2');
 });
