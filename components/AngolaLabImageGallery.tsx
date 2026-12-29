@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import AngolaLabIllustrationMark from './AngolaLabIllustrationMark';
-import { talentIllustrations,illustrationCategories,illustrationCategory,galleryPath } from '@/lib/talent-illustrations';
+import { illustrationImagePath,talentIllustrations,illustrationCategories,illustrationCategory,galleryPath } from '@/lib/talent-illustrations';
 import { industryIllustration } from '@/lib/industry-illustrations';
 import { industryRegistrationPath } from '@/lib/industry-sectors';
 import { talentPath,type TalentLanguage } from '@/lib/talent-project-fields';
@@ -23,7 +23,7 @@ export default function AngolaLabImageGallery({language,category,fromMeAcha=fals
     </nav>
     <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
       {items.map(item=>{
-        const src='/api/talent/illustrations/'+item.id+'?v=2';
+        const src=illustrationImagePath(item.id);
         return <article key={item.id} className="flex min-w-0 flex-col overflow-hidden rounded-xl border border-[#ded8c5] bg-white">
           <div className="relative aspect-video overflow-hidden"><img src={src} width={800} height={450} alt={item[language]} loading="lazy" className="block h-full w-full object-cover scale-[1.1] origin-top"/><AngolaLabIllustrationMark language={language}/></div>
           <div className="flex flex-1 flex-col p-4 sm:p-5">

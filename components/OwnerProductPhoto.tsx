@@ -1,4 +1,5 @@
 'use client';
+import { illustrationImagePath } from '@/lib/talent-illustrations';
 import { useActionState,useState } from 'react';
 import { submitProductPhoto,withdrawProductPhoto } from '@/app/industry/photo-actions';
 import type { ProductRow } from '@/lib/industry-products';
@@ -25,7 +26,7 @@ export default function OwnerProductPhoto({row,language}:{row:ProductRow;languag
  };
  return <div className="mt-4 space-y-3 border-t border-[#ded8c5] pt-4">
   <h4 className="font-semibold">{pt?'Imagem do produto':'Product image'}</h4>
-  {active&&row.photo_id&&((row.photo_status==='approved'&&row.status==='approved')||illustration)&&<div className="max-w-xs overflow-hidden rounded-lg"><IndustryProductImage src={row.photo_status==='approved'&&row.status==='approved'?'/api/industry/product-photo/'+row.photo_id:'/api/talent/illustrations/'+row.photo_illustration_id+'?v=2'} name={row.name??''} language={language} illustration={illustration}/></div>}
+  {active&&row.photo_id&&((row.photo_status==='approved'&&row.status==='approved')||illustration)&&<div className="max-w-xs overflow-hidden rounded-lg"><IndustryProductImage src={row.photo_status==='approved'&&row.status==='approved'?'/api/industry/product-photo/'+row.photo_id:illustrationImagePath(row.photo_illustration_id??'')} name={row.name??''} language={language} illustration={illustration}/></div>}
   {active?<><p className="text-sm text-[#555]">{illustration?(pt?'Ilustração AngolaLab IA':'AngolaLab AI illustration'):(pt?'Fotografia do produto':'Product photograph')} · {row.photo_status==='pending'?(pt?'A aguardar análise':'Awaiting review'):(pt?'Aprovada':'Approved')}</p>
    <form action={withdraw} className="space-y-2">
     <input type="hidden" name="id" value={row.id??''}/><input type="hidden" name="photo_id" value={row.photo_id??''}/>
@@ -38,7 +39,7 @@ export default function OwnerProductPhoto({row,language}:{row:ProductRow;languag
     <label className="block text-sm font-semibold">{pt?'Origem da imagem':'Image source'}<select name="photo_source" value={source} onChange={event=>{setSource(event.target.value);setChosen('')}} className="mt-1 block w-full rounded-lg border border-[#ded8c5] bg-white p-3"><option value="own">{pt?'Carregar fotografia própria':'Upload own photograph'}</option>{choices.length>0&&<option value="catalogue">{pt?'Escolher imagem AngolaLab IA':'Choose AngolaLab AI image'}</option>}</select></label>
     {source==='catalogue'?<div className="space-y-3">
      <label className="block text-sm font-semibold">{pt?'Escolhe uma imagem para o produto':'Choose an image for the product'}<select name="illustration_id" value={chosen} onChange={event=>setChosen(event.target.value)} required className="mt-1 block w-full rounded-lg border border-[#ded8c5] bg-white p-3"><option value="">{pt?'Seleccionar ilustração':'Select illustration'}</option>{choices.map(item=><option key={item.id} value={item.id}>{item[language]}</option>)}</select></label>
-     {selected&&<div className="max-w-sm overflow-hidden rounded-lg"><IndustryProductImage src={'/api/talent/illustrations/'+selected.id+'?v=2'} name={selected[language]} language={language} illustration/></div>}
+     {selected&&<div className="max-w-sm overflow-hidden rounded-lg"><IndustryProductImage src={illustrationImagePath(selected.id)} name={selected[language]} language={language} illustration/></div>}
      <label className="flex items-start gap-2 text-sm"><input type="checkbox" name="illustrative_confirm" required className="mt-1"/>{pt?'Confirmo que a imagem é apenas ilustrativa, adequada ao produto, e não representa stock, qualidade ou instalações reais.':'I confirm the image is illustrative only, suitable for the product, and does not depict actual stock, quality or facilities.'}</label>
     </div>:<><label className="block text-sm font-semibold">{pt?'Adicionar fotografia (JPEG, PNG ou WebP, até 250 KB)':'Add photograph (JPEG, PNG or WebP, up to 250 KB)'}<input name="photo" type="file" accept="image/jpeg,image/png,image/webp" required className="mt-2 block w-full rounded-lg border border-[#ded8c5] p-2 text-sm file:mr-3 file:rounded-md file:border-0 file:bg-[#252a32] file:px-3 file:py-2 file:font-semibold file:text-white"/></label>
     <p className="text-sm text-[#555]">{pt?'Usa uma fotografia real do produto. Não inclua documentos pessoais nem dados de localização nos metadados.':'Use a real photograph of the product. Do not include personal documents or location metadata.'}</p></>}

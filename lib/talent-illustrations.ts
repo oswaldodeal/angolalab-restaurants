@@ -239,3 +239,6 @@ export const talentIllustrations=[
 export const galleryPath=(language:TalentLanguage)=>language==='pt'?'/pt/ia/galeria':'/en/ai/gallery';
 export const illustrationId=(v:unknown):v is typeof talentIllustrations[number]['id']=>typeof v==='string'&&talentIllustrations.some(item=>item.id===v);
 export const illustrationCategory=(v:unknown):v is keyof typeof illustrationCategories=>typeof v==='string'&&Object.hasOwn(illustrationCategories,v);
+
+// Refresh revised illustrations without invalidating unrelated gallery images.
+export const illustrationImagePath=(id:string)=>'/api/talent/illustrations/'+encodeURIComponent(id)+'?v='+(id==='agricultural-irrigation'?'3':'2');

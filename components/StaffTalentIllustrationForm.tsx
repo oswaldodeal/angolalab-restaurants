@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-import { talentIllustrations,illustrationCategories,illustrationId } from '@/lib/talent-illustrations';
+import { illustrationImagePath,talentIllustrations,illustrationCategories,illustrationId } from '@/lib/talent-illustrations';
 import { attachTalentIllustration } from '@/app/staff/review/talent/actions';
 
 export default function StaffTalentIllustrationForm({id,expected}:{id:string;expected:string}){
@@ -16,7 +16,7 @@ export default function StaffTalentIllustrationForm({id,expected}:{id:string;exp
      {Object.entries(illustrationCategories).map(([key,label])=><optgroup key={key} label={label.en}>{talentIllustrations.filter(item=>item.category===key).map(item=><option key={item.id} value={item.id}>{item.pt} / {item.en}</option>)}</optgroup>)}
     </select>
    </label>
-   {illustrationId(selected)&&<img src={'/api/talent/illustrations/'+selected+'?v=2'} alt={selectedItem?.en??'Selected illustration'} className="aspect-video w-full rounded-lg object-cover"/>}
+   {illustrationId(selected)&&<img src={illustrationImagePath(selected)} alt={selectedItem?.en??'Selected illustration'} className="aspect-video w-full rounded-lg object-cover"/>}
    <label className="block text-sm font-semibold">Private image review note<textarea name="note" required minLength={20} maxLength={2000} rows={3} className="mt-1 block w-full rounded-lg border bg-white p-3 font-normal"/></label>
    <label className="flex gap-2 text-sm"><input type="checkbox" name="author_consent" required/> The author has authorised attaching this illustration to the published project.</label>
    <label className="flex gap-2 text-sm"><input type="checkbox" name="ai_confirm" required/> The image is illustrative and does not misrepresent actual work.</label>

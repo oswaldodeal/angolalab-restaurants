@@ -14,7 +14,7 @@ function load(name){
  new Function('module','exports','require',code)(m,m.exports,load);
  cache.set(filename,m.exports);return m.exports;
 }
-const {talentIllustrations,illustrationId}=load('talent-illustrations');
+const {talentIllustrations,illustrationId,illustrationImagePath}=load('talent-illustrations');
 const {catalogueImage}=load('talent-illustration-images');
 test('all gallery choices resolve to catalogue images without duplicate IDs',()=>{
  assert.equal(new Set(talentIllustrations.map(x=>x.id)).size,talentIllustrations.length);
@@ -39,4 +39,9 @@ test('Angolan irrigation illustration is bilingual and eligible for gallery use'
  assert.ok(data.length<=250*1024);
  const info=await sharp(data).metadata();
  assert.equal(info.format,'jpeg');assert.equal(info.width,800);assert.equal(info.height,450);
+});
+
+test('revised irrigation image has a fresh cache URL, other gallery URLs stay stable',()=>{
+ assert.equal(illustrationImagePath('agricultural-irrigation'),'/api/talent/illustrations/agricultural-irrigation?v=3');
+ assert.equal(illustrationImagePath('drones-technology'),'/api/talent/illustrations/drones-technology?v=2');
 });
