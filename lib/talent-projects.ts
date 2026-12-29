@@ -4,7 +4,7 @@ import { prepareProfessionalProfiles } from '@/lib/professional-profile';
 import { talentId,talentCollaborationFilter,type TalentCollaborationFilter } from '@/lib/talent-project-fields';
 
 import { prepareFppCommunity } from '@/lib/fpp-community';
-import { parseCollaborationRequest,matchesCollaborationProject } from '@/lib/collaboration-matching';
+import { parseCollaborationPost,matchesCollaborationProject,collaborationPostWhere } from '@/lib/collaboration-matching';
 
 export type TalentRow=Record<string,string|null>;
 let ready:Promise<void>|undefined;
@@ -67,10 +67,10 @@ export async function staffTalentProjects(page=1){
 export async function publicCollaborationMatches(postId:unknown){
  if(!talentId(postId))return null;
  await Promise.all([prepareFppCommunity(),prepareTalentProjects()]);
- const requestWhere="p.id=? AND p.status='published' AND COALESCE(p.restaurant_id,'')='' AND COALESCE(p.post_type,p.extended_kind,p.kind_override,p.kind)='project'";
- const [post]=sqlRows(await executePrivateSql("SELECT p.title,p.body FROM fpp_posts p WHERE "+requestWhere,[postId]));
+ const requestWhere=collaborationPostWhere;
+ const [post]=sqlRows(await executePrivateSql("SELECT p.title,p.body,COALESCE(p.post_type,p.extended_kind,p.kind_override,p.kind) AS kind FROM fpp_posts p WHERE "+requestWhere,[postId]));
  if(!post?.title||!post.body)return null;
- const request=parseCollaborationRequest(post.title,post.body);
+ const request=parseCollaborationPost(post.kind??"",post.title,post.body);
  if(!request)return null;
  // Exclude the requesting account in SQL, independent of the viewer and display names.
  // Bound the pilot scan and only return public project fields, never private account identifiers.
