@@ -25,8 +25,8 @@ test('EN uses reviewed translations and public project routes',()=>{
 });
 test('All preview is limited to three projects with a direct category link; category paginates 24',()=>{
  const rows=Array.from({length:25},(_,i)=>row(i+1));
- const preview=render({rows,preview:true});assert.equal((preview.match(/Ver e partilhar projecto/g)||[]).length,3);assert.ok(preview.includes('category=talent#findme-results'));
- const full=render({rows,page:2,city:'luanda'});assert.equal((full.match(/Ver e partilhar projecto/g)||[]).length,24);assert.ok(full.includes('talentPage=3'));assert.ok(full.includes('city=luanda'));assert.ok(full.includes('não são filtrados por cidade'));assert.ok(full.includes('Anterior'));
+ const preview=render({rows,preview:true});assert.equal((preview.match(/>Ver projecto</g)||[]).length,3);assert.ok(preview.includes('category=talent#findme-results'));
+ const full=render({rows,page:2,city:'luanda'});assert.equal((full.match(/>Ver projecto</g)||[]).length,24);assert.ok(full.includes('talentPage=3'));assert.ok(full.includes('city=luanda'));assert.ok(full.includes('não são filtrados por cidade'));assert.ok(full.includes('Anterior'));
 });
 test('empty and unavailable states are distinct',()=>{
  assert.ok(render({rows:[]}).includes('Ainda não existem projectos publicados'));
@@ -40,4 +40,17 @@ test('FindMe connects category to existing public query without affecting follow
  assert.match(src,/FindMeTalentDiscovery language=\{language\} rows=\{talentRows\}/);
  const query=fs.readFileSync(require('node:path').resolve(__dirname,'../lib/talent-projects.ts'),'utf8');
  assert.match(query,/publicTalentProjects[\s\S]*?WHERE status='published'/);
+});
+
+test('compact discovery cards match menu grid, 16:9 media and 160px body, with no long project description',()=>{
+ const description='Long project description '+('more details '.repeat(100));
+ const html=render({rows:[row(1,{description,title:'A very long project title '.repeat(20),folder_active:'1'}),row(2,{image_source:'none',collaboration:'none'})]});
+ assert.ok(html.includes('grid items-stretch gap-5 sm:grid-cols-2 lg:grid-cols-3'));
+ assert.equal((html.match(/h-40 min-w-0 flex-col p-4/g)||[]).length,2);
+ assert.equal((html.match(/aspect-video/g)||[]).length,2);
+ assert.ok(html.includes('line-clamp-2 min-h-12'));
+ assert.ok(!html.includes('Long project description'));assert.ok(!html.includes('Ficheiros do projecto'));
+ assert.ok(html.includes('Contactar autor'));assert.ok(html.includes('Ver projecto'));
+ const detail=renderToStaticMarkup(React.createElement(Card,{language:'pt',row:row(1,{description,folder_active:'1'}),share:true}));
+ assert.ok(detail.includes(description));assert.ok(detail.includes('Ficheiros do projecto'));assert.ok(detail.includes('Ver e partilhar projecto'));assert.ok(!detail.includes('h-40 min-w-0'));
 });

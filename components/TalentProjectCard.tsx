@@ -6,13 +6,35 @@ import type { TalentRow } from '@/lib/talent-projects';
 const collaborationLabels:Record<string,{pt:string;en:string}>={
  none:{pt:'',en:''},employment:{pt:'Aberto a oportunidades de emprego',en:'Open to employment opportunities'},university:{pt:'Aberto a colaboração universitária',en:'Open to university collaboration'},research:{pt:'Aberto a colaboração em investigação',en:'Open to research collaboration'},general:{pt:'Aberto a colaboração',en:'Open to collaboration'},
 };
-export default function TalentProjectCard({row,language,share=false,staffPreview=false,showOriginal=false,children}:{row:TalentRow;language:TalentLanguage;share?:boolean;staffPreview?:boolean;showOriginal?:boolean;children?:ReactNode}){
+export default function TalentProjectCard({row,language,share=false,staffPreview=false,showOriginal=false,compact=false,children}:{row:TalentRow;language:TalentLanguage;share?:boolean;staffPreview?:boolean;showOriginal?:boolean;compact?:boolean;children?:ReactNode}){
  const pt=language==='pt';
  const source=row.source_language==='pt'||row.source_language==='en'?row.source_language:undefined;
  const useTranslation=!staffPreview&&!showOriginal&&Boolean(source&&source!==language&&row.translated_title&&row.translated_description);
  const displayTitle=useTranslation?row.translated_title:row.title;
  const displayDescription=useTranslation?row.translated_description:row.description;
  const displayLanguage=useTranslation?language:source;
+ if(compact){
+  const href=talentPath(language)+'?project='+row.id;
+  const kind=talentType(row.kind)?talentTypes[row.kind][language]:'';
+  const stage=talentStage(row.stage)?talentStages[row.stage][language]:'';
+  const translation=useTranslation?(pt?'Tradução revista pela AngolaLab':'Translation reviewed by AngolaLab'):(!source||source!==language)?(pt?'Texto original · tradução ainda não revista':'Original text · translation not yet reviewed'):'';
+  return <article className="flex h-full min-w-0 flex-col overflow-hidden rounded-xl border border-[#ded8c5] bg-white hover:border-[#b18d32]">
+   <Link href={href} className="block focus-visible:outline-2 focus-visible:-outline-offset-2">
+    {row.image_source!=='none'?<div className="relative aspect-video overflow-hidden"><img src={'/api/talent/image/'+row.id} alt={displayTitle??''} className={'block h-full w-full object-cover'+(row.image_source==='angolalab-ai'?' scale-[1.1] origin-top':'')} loading="lazy"/>{row.image_source==='angolalab-ai'&&<AngolaLabIllustrationMark language={language}/>}</div>:<div className="flex aspect-video items-center justify-center bg-[#e9e5db] text-[#76570f]">{kind}</div>}
+    <div className="flex h-40 min-w-0 flex-col p-4">
+     <p className="truncate text-xs font-semibold text-[#76570f]">{kind}</p>
+     <h3 lang={displayLanguage} title={displayTitle??''} className="mt-1 line-clamp-2 min-h-12 break-words font-semibold leading-6">{displayTitle}</h3>
+     <p title={row.author_name??''} className="truncate text-sm text-emerald-800">{pt?'Autor:':'Author:'} {row.author_name}</p>
+     <p title={stage} className="mt-1 truncate text-xs font-semibold text-[#555]">{stage}</p>
+     {translation&&<p title={translation} className="mt-auto truncate text-xs text-[#555]">{translation}</p>}
+    </div>
+   </Link>
+   <div className={'mt-auto grid gap-2 px-4 pb-4 '+(children?'grid-cols-2':'grid-cols-1')}>
+    <Link href={href} className="flex min-h-10 items-center justify-center rounded-lg border border-[#b18d32] px-2 py-2 text-center text-sm font-semibold leading-tight text-[#76570f] hover:bg-[#fbf7ed]">{pt?'Ver projecto':'View project'}</Link>
+    {children}
+   </div>
+  </article>;
+ }
  return <article className="min-w-0 overflow-hidden rounded-xl border border-[#ded8c5] bg-white">
   {row.image_source!=='none'&&<div><div className="relative aspect-video overflow-hidden"><img src={(staffPreview?'/staff/review/talent/image/':'/api/talent/image/')+row.id} alt={displayTitle??''} className={'block h-full w-full object-cover'+(row.image_source==='angolalab-ai'?' scale-[1.1] origin-top':'')} loading="lazy"/>{row.image_source==='angolalab-ai'&&<AngolaLabIllustrationMark language={language}/>}</div></div>}
   <div className="space-y-2 p-5">
