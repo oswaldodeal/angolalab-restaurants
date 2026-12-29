@@ -74,6 +74,12 @@ export const talentIllustrations=[
   "en": "Agricultural Irrigation in Angola"
  },
  {
+  "id": "smart-agriculture",
+  "category": "agriculture",
+  "pt": "Agricultura Inteligente em Angola",
+  "en": "Smart Agriculture in Angola"
+ },
+ {
   "id": "tourism",
   "category": "tourism",
   "pt": "Turismo e hospitalidade",

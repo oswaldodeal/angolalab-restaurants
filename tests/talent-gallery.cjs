@@ -45,3 +45,13 @@ test('revised irrigation image has a fresh cache URL, other gallery URLs stay st
  assert.equal(illustrationImagePath('agricultural-irrigation'),'/api/talent/illustrations/agricultural-irrigation?v=5');
  assert.equal(illustrationImagePath('drones-technology'),'/api/talent/illustrations/drones-technology?v=2');
 });
+
+test('smart agriculture illustration is bilingual, selectable, and mobile-sized',async()=>{
+ const id='smart-agriculture',item=talentIllustrations.find(item=>item.id===id);
+ assert.ok(illustrationId(id));
+ assert.deepEqual(item,{id,category:'agriculture',pt:'Agricultura Inteligente em Angola',en:'Smart Agriculture in Angola'});
+ const data=Buffer.from(catalogueImage(id),'base64');
+ assert.ok(data.length<=250*1024);
+ const info=await sharp(data).metadata();
+ assert.equal(info.format,'jpeg');assert.equal(info.width,800);assert.equal(info.height,450);
+});
