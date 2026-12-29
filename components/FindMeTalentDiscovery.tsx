@@ -1,0 +1,27 @@
+import Link from 'next/link';
+import TalentProjectCard from './TalentProjectCard';
+import {talentId,talentPath,type TalentLanguage} from '@/lib/talent-project-fields';
+import type {TalentRow} from '@/lib/talent-projects';
+
+export default function FindMeTalentDiscovery({language,rows,preview,page,city}:{language:TalentLanguage;rows:TalentRow[]|null;preview:boolean;page:number;city?:string}){
+ const pt=language==='pt';
+ const path=talentPath(language);
+ const browse=(n=1)=>'/findme?'+new URLSearchParams({lang:language,category:'talent',...(city?{city}:{}),...(n>1?{talentPage:String(n)}:{})}).toString()+'#findme-results';
+ const published=rows?.filter(row=>row.status==='published'&&talentId(row.id))??[];
+ return <section aria-label={pt?'Talentos e Projectos':'Talent & Projects'} className="space-y-4">
+  {preview&&<div className="flex flex-wrap items-center justify-between gap-3"><h3 className="text-xl font-semibold">{pt?'Talentos e Projectos':'Talent & Projects'}</h3><Link href={browse()} className="font-semibold text-emerald-800 underline">{pt?'Ver todos':'View all'} →</Link></div>}
+  {!preview&&city&&<p className="text-sm text-[#555]">{pt?'Os projectos não são filtrados por cidade; são apresentados de todas as localizações.':'Projects are not filtered by city; all locations are included.'}</p>}
+  {!preview&&<Link href={path+'?collaboration=open'} className="inline-block rounded-lg border border-[#b18d32] bg-white px-4 py-2 text-sm font-semibold text-emerald-800">{pt?'Explorar oportunidades de colaboração':'Explore collaboration opportunities'} →</Link>}
+  {rows===null?<p role="status" className="text-sm text-[#555]">{pt?'Projectos temporariamente indisponíveis.':'Projects temporarily unavailable.'}</p>:!published.length?<p className="text-[#555]">{pt?'Ainda não existem projectos publicados nesta página.':'No published projects on this page.'}</p>:<div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+   {published.slice(0,preview?3:24).map(row=><TalentProjectCard key={row.id} row={row} language={language} share>
+    {row.collaboration!=='none'&&<Link href={path+'?project='+row.id+'#contact'} className="mt-3 block rounded-lg border border-[#b18d32] px-3 py-2 text-center text-sm font-semibold text-emerald-800">{pt?'Contactar autor':'Contact author'}</Link>}
+   </TalentProjectCard>)}
+  </div>}
+  {!preview&&rows!==null&&(page>1||rows.length>24)&&<nav aria-label={pt?'Paginação dos projectos':'Project pages'} className="flex flex-wrap items-center gap-3">
+   {page>1&&<Link href={browse(page-1)} className="rounded-lg border px-3 py-2 text-sm font-semibold">{pt?'Anterior':'Previous'}</Link>}
+   <span className="text-sm">{pt?'Página':'Page'} {page}</span>
+   {rows.length>24&&page<99999&&<Link href={browse(page+1)} className="rounded-lg border px-3 py-2 text-sm font-semibold">{pt?'Seguinte':'Next'}</Link>}
+  </nav>}
+  {(!preview||published.length>0)&&<p className="text-xs leading-5 text-[#555]">{pt?'Competências e resultados declarados pelos autores. A publicação não certifica qualificações.':'Skills and outcomes are declared by authors. Publication does not certify qualifications.'}</p>}
+ </section>;
+}

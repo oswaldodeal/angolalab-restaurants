@@ -1,0 +1,43 @@
+const assert=require('node:assert/strict');
+const {test}=require('node:test');
+const fs=require('node:fs');
+const ts=require('typescript');
+const React=require('react');
+const {renderToStaticMarkup}=require('react-dom/server');
+function load(file,mocks={}){
+ const code=ts.transpileModule(fs.readFileSync(require('node:path').resolve(__dirname,'..',file),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX,esModuleInterop:true}}).outputText;
+ const m={exports:{}};new Function('module','exports','require',code)(m,m.exports,name=>Object.hasOwn(mocks,name)?mocks[name]:require(name));return m.exports;
+}
+const fields=load('lib/talent-project-fields.ts');
+const Link=({children,...props})=>React.createElement('a',props,children);
+const Card=load('components/TalentProjectCard.tsx',{'next/link':Link,'./AngolaLabIllustrationMark':()=>React.createElement('span',null,'AngolaLab IA'),'@/lib/talent-project-fields':fields}).default;
+const Discovery=load('components/FindMeTalentDiscovery.tsx',{'next/link':Link,'./TalentProjectCard':Card,'@/lib/talent-project-fields':fields}).default;
+const id=n=>'00000000-0000-0000-0000-'+String(n).padStart(12,'0');
+const row=(n,overrides={})=>({id:id(n),title:'Projecto '+n,description:'Descrição',author_name:'Autor '+n,source_language:'pt',kind:'project',stage:'ongoing',collaboration:'general',status:'published',image_source:'angolalab-ai',...overrides});
+const render=(props)=>renderToStaticMarkup(React.createElement(Discovery,{language:'pt',preview:false,page:1,rows:[],...props}));
+test('published projects show existing authors, images and contact link; private or invalid rows never render',()=>{
+ const html=render({rows:[row(1,{title:'Redes de Computadores'}),row(2,{status:'pending',title:'PRIVATE_PENDING'}),row(3,{status:'draft',title:'PRIVATE_DRAFT'}),row(4,{status:'withdrawn',title:'PRIVATE_WITHDRAWN'}),row(5,{id:'bad',title:'INVALID_ID'}),row(6,{collaboration:'none'})]});
+ assert.ok(html.includes('Redes de Computadores'));assert.ok(html.includes('Autor:'));assert.ok(html.includes('/api/talent/image/'+id(1)));assert.ok(html.includes('AngolaLab IA'));assert.ok(html.includes('/pt/profissionais/projectos?project='+id(1)+'#contact'));assert.ok(!html.includes(id(6)+'#contact'));assert.ok(!/PRIVATE_|INVALID_ID|Pro Verificado/.test(html));
+});
+test('EN uses reviewed translations and public project routes',()=>{
+ const html=render({language:'en',rows:[row(1,{translated_title:'Computer networks',translated_description:'Reviewed description'})]});
+ assert.ok(html.includes('Computer networks'));assert.ok(html.includes('Author:'));assert.ok(html.includes('Translation reviewed by AngolaLab'));assert.ok(html.includes('/en/professionals/projects?project='+id(1)));assert.ok(html.includes('Contact author'));
+});
+test('All preview is limited to three projects with a direct category link; category paginates 24',()=>{
+ const rows=Array.from({length:25},(_,i)=>row(i+1));
+ const preview=render({rows,preview:true});assert.equal((preview.match(/Ver e partilhar projecto/g)||[]).length,3);assert.ok(preview.includes('category=talent#findme-results'));
+ const full=render({rows,page:2,city:'luanda'});assert.equal((full.match(/Ver e partilhar projecto/g)||[]).length,24);assert.ok(full.includes('talentPage=3'));assert.ok(full.includes('city=luanda'));assert.ok(full.includes('não são filtrados por cidade'));assert.ok(full.includes('Anterior'));
+});
+test('empty and unavailable states are distinct',()=>{
+ assert.ok(render({rows:[]}).includes('Ainda não existem projectos publicados'));
+ assert.ok(render({rows:null}).includes('Projectos temporariamente indisponíveis'));
+});
+test('FindMe connects category to existing public query without affecting followed or post-specific feeds',()=>{
+ const src=fs.readFileSync(require('node:path').resolve(__dirname,'../app/findme/page.tsx'),'utf8');
+ assert.match(src,/{ id: 'talent', en: 'Talent & Projects', pt: 'Talentos e Projectos' }/);
+ assert.match(src,/talentSelected\|\|\(all&&!city&&!postId&&!followingOnly\)/);
+ assert.match(src,/publicTalentProjects\(undefined,talentPage\)/);
+ assert.match(src,/FindMeTalentDiscovery language=\{language\} rows=\{talentRows\}/);
+ const query=fs.readFileSync(require('node:path').resolve(__dirname,'../lib/talent-projects.ts'),'utf8');
+ assert.match(query,/publicTalentProjects[\s\S]*?WHERE status='published'/);
+});
