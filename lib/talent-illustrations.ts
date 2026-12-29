@@ -68,6 +68,12 @@ export const talentIllustrations=[
   "en": "Agriculture and innovation"
  },
  {
+  "id": "agricultural-irrigation",
+  "category": "agriculture",
+  "pt": "Irrigação Agrícola em Angola",
+  "en": "Agricultural Irrigation in Angola"
+ },
+ {
   "id": "tourism",
   "category": "tourism",
   "pt": "Turismo e hospitalidade",

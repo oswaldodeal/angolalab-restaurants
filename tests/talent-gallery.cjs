@@ -30,3 +30,13 @@ test('drone illustration is bilingual, selectable, and a compressed valid 16:9 J
  const info=await sharp(data).metadata();
  assert.equal(info.format,'jpeg');assert.equal(info.width,800);assert.equal(info.height,450);
 });
+
+test('Angolan irrigation illustration is bilingual and eligible for gallery use',async()=>{
+ const id='agricultural-irrigation',item=talentIllustrations.find(item=>item.id===id);
+ assert.ok(illustrationId(id));
+ assert.deepEqual(item,{id,category:'agriculture',pt:'Irrigação Agrícola em Angola',en:'Agricultural Irrigation in Angola'});
+ const data=Buffer.from(catalogueImage(id),'base64');
+ assert.ok(data.length<=250*1024);
+ const info=await sharp(data).metadata();
+ assert.equal(info.format,'jpeg');assert.equal(info.width,800);assert.equal(info.height,450);
+});
