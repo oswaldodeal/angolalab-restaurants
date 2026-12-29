@@ -18,7 +18,7 @@ export default function TalentProjectCard({row,language,share=false,staffPreview
   <div className="space-y-2 p-5">
    <p className="text-sm font-semibold text-[#76570f]">{talentType(row.kind)?talentTypes[row.kind][language]:''}</p>
    <h2 lang={displayLanguage} className="break-words text-xl font-semibold">{displayTitle}</h2>
-   <p className="break-words text-sm text-emerald-800">{row.author_name}</p>
+   <p className="break-words text-sm text-emerald-800">{pt?'Autor:':'Author:'} {row.author_name}</p>
    <p className="text-sm font-semibold">{talentStage(row.stage)?talentStages[row.stage][language]:''}</p>
    <p lang={displayLanguage} className="whitespace-pre-wrap break-words text-sm leading-6">{displayDescription}</p>
    {!staffPreview&&!showOriginal&&(useTranslation?<p className="text-xs text-[#555]">{pt?'Tradução revista pela AngolaLab':'Translation reviewed by AngolaLab'}</p>:(!source||source!==language)&&<p className="text-xs text-[#555]">{pt?'Texto original · tradução ainda não revista':'Original text · translation not yet reviewed'}</p>)}

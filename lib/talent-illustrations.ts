@@ -44,6 +44,12 @@ export const talentIllustrations=[
   "en": "Technology and engineering"
  },
  {
+  "id": "drones-technology",
+  "category": "technology",
+  "pt": "Drones e Tecnologia",
+  "en": "Drones and Technology"
+ },
+ {
   "id": "research",
   "category": "research",
   "pt": "Investigação académica",
