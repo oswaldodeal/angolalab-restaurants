@@ -19,8 +19,8 @@ export default function SavedRestaurantMenu({ items, country, language }: { item
       const reference = item.referenceCode;
       const canAdd = basket && reference && item.availability === 'available';
       const offer = item.availability === 'available' ? item.offerPrice : null;
-      const photo = item.photo && <div className="relative"><img src={item.photo} alt={name} loading="lazy" className="aspect-[4/3] w-full object-cover" />{offer && <span className="absolute bottom-3 right-3 rounded bg-[#76570f] px-3 py-1 font-bold text-white">{pt ? 'Promoção' : 'Offer'}</span>}</div>;
-      return <article key={item.id} className="overflow-hidden rounded-xl border border-[#e9e5db] bg-white">
+      const photo = item.photo && <div className="relative overflow-hidden"><img src={item.photo} alt={name} loading="lazy" className="aspect-[4/3] w-full object-cover motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-out motion-safe:group-hover/menu:scale-105" />{offer && <span className="absolute bottom-3 right-3 rounded bg-[#76570f] px-3 py-1 font-bold text-white">{pt ? 'Promoção' : 'Offer'}</span>}</div>;
+      return <article key={item.id} className="group/menu overflow-hidden rounded-xl border border-[#e9e5db] bg-white hover:border-[#b18d32] hover:shadow-md focus-within:border-[#b18d32] motion-safe:transition-[transform,box-shadow,border-color] motion-safe:duration-300 motion-safe:ease-out motion-safe:hover:-translate-y-1">
       {canAdd && photo ? <button type="button" onClick={() => basket.add(reference)}
         aria-label={pt ? `Adicionar ${name} ao cesto` : `Add ${name} to basket`}
         className="block w-full cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-emerald-700">{photo}</button> : photo}
