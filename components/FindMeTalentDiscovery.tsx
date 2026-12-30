@@ -1,12 +1,12 @@
 import Link from 'next/link';
 import TalentProjectCard from './TalentProjectCard';
-import {talentId,talentPath,type TalentLanguage} from '@/lib/talent-project-fields';
+import {talentId,talentPath,type TalentLanguage,type TalentCollaborationFilter} from '@/lib/talent-project-fields';
 import type {TalentRow} from '@/lib/talent-projects';
 
-export default function FindMeTalentDiscovery({language,rows,page,city}:{language:TalentLanguage;rows:TalentRow[]|null;page:number;city?:string}){
+export default function FindMeTalentDiscovery({language,rows,page,city,collaboration}:{language:TalentLanguage;rows:TalentRow[]|null;page:number;city?:string;collaboration?:TalentCollaborationFilter}){
  const pt=language==='pt';
  const path=talentPath(language);
- const browse=(n=1)=>'/findme?'+new URLSearchParams({lang:language,category:'talent',...(city?{city}:{}),...(n>1?{talentPage:String(n)}:{})}).toString()+'#findme-results';
+ const browse=(n=1)=>'/findme?'+new URLSearchParams({lang:language,category:'talent',...(city?{city}:{}),...(collaboration?{collaboration}:{}),...(n>1?{talentPage:String(n)}:{})}).toString()+'#findme-results';
  const published=rows?.filter(row=>row.status==='published'&&talentId(row.id))??[];
  return <section aria-label={pt?'Talentos e Projectos':'Talent & Projects'} className="space-y-4">
   {city&&<p className="text-sm text-[#555]">{pt?'Os projectos não são filtrados por cidade; são apresentados de todas as localizações.':'Projects are not filtered by city; all locations are included.'}</p>}

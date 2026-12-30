@@ -2,6 +2,7 @@ import 'server-only';
 import { industryProductSearchKeys } from '@/lib/industry-product-labels';
 import type { IndustryLanguage } from '@/lib/industry-sectors';
 import { prepareIndustryFollows } from '@/lib/industry-follows';
+import {industryProvinceSql,type IndustryProvinceFilter} from '@/lib/meacha-industry-regions';
 import { executePrivateSql, sqlRows } from '@/lib/turso';
 import { prepareIndustryProducers, producerId, industryHiringSql } from '@/lib/industry-producers';
 
@@ -88,7 +89,8 @@ export async function publicRegionalProducts(sector:string,product:string,provin
 }
 
 /** MeAcha discovery requires the independently approved Pro tier on the same producer verification. */
-export async function publicProIndustryProducts(city?:{country:string;pt:string;en:string},jobsOnly=false) {
+export async function publicProIndustryProducts(city?:{country:string;pt:string;en:string},jobsOnly=false,province?:IndustryProvinceFilter) {
+  const region=industryProvinceSql(province);
   if(city&&city.country!=='AO')return [];
   await prepareIndustryProducts();
   const today=new Date().toISOString().slice(0,10);
@@ -98,12 +100,13 @@ export async function publicProIndustryProducts(city?:{country:string;pt:string;
     JOIN industry_producer_pro pr ON pr.producer_id=p.id AND pr.producer_verified_at=p.verified_at AND pr.status='active'
     LEFT JOIN industry_product_photos ph ON ph.product_id=i.id
     WHERE ${publicGroupGuard} ${jobsOnly?`AND ${industryHiringSql('p')}`:''} ${city?"AND lower(trim(p.municipality)) IN (lower(trim(?)),lower(trim(?)))":""}
-    ORDER BY i.updated_at DESC,i.id LIMIT 100`,[today,...(city?[city.pt,city.en]:[])]));
+    ${region.clause} ORDER BY i.updated_at DESC,i.id LIMIT 100`,[today,...(city?[city.pt,city.en]:[]),...region.params]));
 }
 
 export const followedIndustryPageSize=24;
 // Filter in SQL before pagination; a followed producer is not limited by the public discovery cap.
-export async function publicFollowedIndustryProducts(userId:string,city:{country:string;pt:string;en:string}|undefined,page:number,producer?:string) {
+export async function publicFollowedIndustryProducts(userId:string,city:{country:string;pt:string;en:string}|undefined,page:number,producer?:string,province?:IndustryProvinceFilter) {
+ const region=industryProvinceSql(province);
  if(city&&city.country!=='AO')return [];
  await prepareIndustryFollows();
  await prepareIndustryProducts();
@@ -116,6 +119,6 @@ export async function publicFollowedIndustryProducts(userId:string,city:{country
   LEFT JOIN industry_product_photos ph ON ph.product_id=i.id
   WHERE f.user_id=? AND ${publicGroupGuard}
   ${city?"AND lower(trim(p.municipality)) IN (lower(trim(?)),lower(trim(?)))":""}
-  ${producer?"AND p.id=?":""}
-  ORDER BY i.updated_at DESC,i.id LIMIT ? OFFSET ?`,[userId,today,...(city?[city.pt,city.en]:[]),...(producer?[producer]:[]),String(followedIndustryPageSize+1),String((page-1)*followedIndustryPageSize)]));
+  ${producer?"AND p.id=?":""} ${region.clause}
+  ORDER BY i.updated_at DESC,i.id LIMIT ? OFFSET ?`,[userId,today,...(city?[city.pt,city.en]:[]),...(producer?[producer]:[]),...region.params,String(followedIndustryPageSize+1),String((page-1)*followedIndustryPageSize)]));
 }

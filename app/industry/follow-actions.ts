@@ -7,6 +7,7 @@ import { producerId } from '@/lib/industry-producers';
 import { prepareIndustryFollows } from '@/lib/industry-follows';
 import { verifiedContactKeys,pilotContactBlocked } from '@/lib/pilot-access-blocks';
 import { executePrivateSql } from '@/lib/turso';
+import {industryProvinceFilter} from '@/lib/meacha-industry-regions';
 
 export async function changeIndustryFollow(form:FormData){
  const language=form.get('lang')==='pt'?'pt':'en';
@@ -16,6 +17,7 @@ export async function changeIndustryFollow(form:FormData){
  if(incoming.get('following')==='1')query.set('following','1');
  const city=incoming.get('city');if(city&&/^[a-z0-9_-]{1,80}$/.test(city))query.set('city',city);
  for(const i of incoming.getAll('interest'))if(['industry','travel','accommodation','food','jobs','offers'].includes(i))query.append('interest',i);
+ const province=incoming.get('industryProvince');if(query.get('category')==='industry'&&industryProvinceFilter(province))query.set('industryProvince',province);
  const producer=incoming.get('producer');if(producerId(producer)&&query.get('following')==='1'&&query.get('category')==='industry')query.set('producer',producer);
  const page=incoming.get('industryPage');if(page&&/^\d{1,5}$/.test(page)&&query.get('following')==='1'&&query.get('category')==='industry')query.set('industryPage',page);
  const id=form.get('id'),decision=form.get('decision');

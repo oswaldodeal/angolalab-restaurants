@@ -3,6 +3,8 @@ import {followedBanks} from '@/lib/bank-follows';
 import CollaborationMatches from '@/components/CollaborationMatches';
 import FindMeTalentDiscovery from '@/components/FindMeTalentDiscovery';
 import {publicTalentProjects} from '@/lib/talent-projects';
+import {talentCollaborationFilter,talentCollaborationFilters,talentPath} from '@/lib/talent-project-fields';
+import {industryProvinceFilter,industryProvinceOptions} from '@/lib/meacha-industry-regions';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { Fragment as ResearchFragment } from 'react';
@@ -107,6 +109,50 @@ async function singleOwnedBusinessIdentity(userId: string): Promise<{name:string
   } catch { return null; }
 }
 
+type MeAchaGroup='discover'|'talent'|'industry';
+type MeAchaIdentity={name:string;photo:string;business:boolean};
+async function readMeAchaIdentity(userId:string):Promise<MeAchaIdentity>{
+ const [profile,settings,account,businessIdentity]=await Promise.all([getProfessionalProfile(userId).catch(()=>null),getFppVisitorSettings(userId).catch(()=>null),currentUser().catch(()=>null),singleOwnedBusinessIdentity(userId)]);
+ const personalName=[profile?.displayName,account?.fullName,account?.username].map(name=>name?.trim()).find(name=>name&&!name.includes('@'))||'';
+ return {name:businessIdentity?.name||personalName,photo:businessIdentity?businessIdentity.photo:settings?.photo||account?.imageUrl||'',business:Boolean(businessIdentity)};
+}
+function MeAchaNetworks({language,active}:{language:'pt'|'en';active:MeAchaGroup}){
+ const pt=language==='pt';
+ const networks=[['discover',pt?'Descubra no MeAcha':'Discover on FindMe'],['talent',pt?'Talentos e Projectos':'Talent & Projects'],['industry',pt?'Ligação Industrial':'Industry Connection']];
+ return <nav aria-label={pt?'Redes MeAcha':'FindMe networks'} className="mt-5 grid gap-2 sm:grid-cols-3">
+  {networks.map(([id,label])=><Link key={id} href={'/findme?'+new URLSearchParams({lang:language,...(id==='discover'?{}:{category:id})})} aria-current={active===id?'page':undefined} className={'rounded-xl border px-4 py-3 text-sm font-semibold '+(active===id?'border-[#b18d32] bg-[#fffdf8] text-[#76570f]':'border-[#b18d32] bg-white text-emerald-800 hover:bg-[#fbf7ed]')}>{label}</Link>)}
+ </nav>;
+}
+function MeAchaAccountPanel({language,identity,group,followingHref}:{language:'pt'|'en';identity:MeAchaIdentity;group:MeAchaGroup;followingHref?:string}){
+ const pt=language==='pt', identityName=identity.name,identityPhoto=identity.photo,identityIsBusiness=identity.business;
+ const accountPath=pt?'/pt/conta':'/en/account';
+ const profile=[accountPath,pt?'O meu perfil':'My profile'];
+ const community=[pt?'/pt/profissionais':'/en/professionals',pt?'A minha comunidade':'My community'];
+ const producers=['/findme?'+new URLSearchParams({lang:language,category:'industry',following:'1'})+'#findme-results',pt?'Todos os produtos dos produtores que sigo':'All products from producers I follow'];
+ const links=group==='talent'?[profile,[talentPath(language)+'?view=mine',pt?'Os meus projectos':'My projects'],[pt?'/pt/conta/colaboracoes':'/en/account/collaborations',pt?'Pedidos de colaboração':'Collaboration requests'],community]:group==='industry'?[profile,producers,[industryPath(language),pt?'Explorar sectores e produtores':'Explore sectors and producers'],community]:[profile,[followingHref||'/findme?lang='+language+'&following=1',pt?'Negócios que sigo':'Businesses I follow'],producers,['/findme?lang='+language+'&category=banking',pt?'Bancos que sigo':'Banks I follow'],community];
+ return <section aria-label={pt?'O seu espaço MeAcha':'Your FindMe space'} className="mt-6 rounded-xl border border-[#ded8c5] bg-white p-4 sm:p-5">
+          <details className="group/account">
+          <summary className="flex cursor-pointer list-none items-center gap-3 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 [&::-webkit-details-marker]:hidden">
+            {identityPhoto?<img src={identityPhoto} alt="" className={identityIsBusiness?"size-12 shrink-0 rounded-full bg-white object-contain":"size-12 shrink-0 rounded-full object-cover"}/>:<span aria-hidden="true" className="flex size-12 shrink-0 items-center justify-center rounded-full bg-[#252a32] text-lg font-semibold text-[#D2AC37]">{identityName?identityName.slice(0,1).toUpperCase():<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="size-6"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg>}</span>}
+            <div className="min-w-0 flex-1"><h2 className="break-words text-lg font-semibold">{identityName?(pt?'Olá, ':'Hello, ')+identityName:(pt?'A sua conta AngolaLab':'Your AngolaLab account')}</h2><p className="text-sm text-[#555]">{pt?'O seu espaço MeAcha':'Your FindMe space'}</p></div>
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="size-5 shrink-0 text-[#76570f] transition-transform group-open/account:rotate-180"><path d="m6 9 6 6 6-6"/></svg>
+          </summary>
+          <div className="mt-3 grid max-w-sm gap-1 rounded-lg border border-[#ded8c5] bg-[#fffdf8] p-2">
+            <Link href={pt?'/pt/conta':'/en/account'} className="rounded-md px-3 py-2 text-sm font-semibold hover:bg-[#f2eee3]">{pt?'O meu perfil':'My profile'}</Link>
+            <Link href={pt?'/pt/conta':'/en/account'} className="rounded-md px-3 py-2 text-sm font-semibold hover:bg-[#f2eee3]">{pt?'Gerir a minha conta':'Manage my account'}</Link>
+            <ClerkProvider localization={pt ? ptPT : enGB}><SignOutButton redirectUrl={'/findme?lang='+language}><button type="button" className="flex items-center gap-2 rounded-md border-t border-[#ded8c5] px-3 py-2 text-left text-sm font-semibold text-[#9b3030] hover:bg-[#fff0ed]"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="size-5"><path d="M10 17l5-5-5-5M15 12H3M14 3h6a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1h-6"/></svg>{pt?'Terminar sessão':'Sign out'}</button></SignOutButton></ClerkProvider>
+          </div>
+          </details>
+          <nav className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4" aria-label={pt?'O meu espaço':'My space'}>
+            {links.map(([href,label])=><Link key={href+'-'+label} className="rounded-lg border border-[#ded8c5] p-3 text-sm font-semibold hover:border-[#b18d32] focus-visible:ring-2 focus-visible:ring-[#b18d32]" href={href}>{label}</Link>)}
+          </nav>
+        </section>;
+}
+async function talentAccountIdentity(){
+ if(!accountsConfigured())return null;
+ try{const {userId}=await auth();return userId?await readMeAchaIdentity(userId):null;}catch{return null;}
+}
+
 export default async function FindMe({ searchParams }: PageProps<'/findme'>) {
   const params = await searchParams;
   const language = params.lang === 'pt' ? 'pt' : 'en';
@@ -119,16 +165,30 @@ export default async function FindMe({ searchParams }: PageProps<'/findme'>) {
   // Talent discovery has its own page view; never query business discovery for it.
   if(params.category==='talent'){
     const page=typeof params.talentPage==='string'&&/^\d{1,5}$/.test(params.talentPage)?Math.max(1,Number(params.talentPage)):1;
-    const rows=await publicTalentProjects(undefined,page).catch(()=>null);
+    const filter=talentCollaborationFilter(params.collaboration)?params.collaboration:undefined;
+    const [rows,identity]=await Promise.all([publicTalentProjects(undefined,page,filter).catch(()=>null),talentAccountIdentity()]);
     return <main className="min-h-screen bg-[#f3f2ef] text-[#242424]"><section className="page-rail py-12">
       <Link href={'/findme?lang='+language} className="text-sm font-semibold text-emerald-800 underline">← {pt?'Voltar ao MeAcha':'Back to FindMe'}</Link>
       <h1 className="mt-4 text-4xl font-semibold">{pt?'Talentos e Projectos':'Talent & Projects'}</h1>
       <p className="mt-3 text-[#555]">{pt?'Descobre competências e projectos publicados pela comunidade.':'Discover published skills and projects from the community.'}</p>
-      <div id="findme-results" className="mt-6 scroll-mt-28"><FindMeTalentDiscovery language={language} rows={rows} page={page} city={city?.id}/></div>
+      <MeAchaNetworks language={language} active="talent"/>
+      {identity&&<MeAchaAccountPanel language={language} identity={identity} group="talent"/>}
+      <div id="findme-results" className="mt-6 space-y-4 scroll-mt-28">
+        <h2 className="text-2xl font-semibold">{pt?'Descubra talentos e projectos':'Discover talent & projects'}</h2>
+        <nav className="flex flex-wrap gap-2" aria-label={pt?'Filtrar colaboração':'Filter collaboration'}>
+          {(['all',...Object.keys(talentCollaborationFilters)] as const).map(key=>{
+            const choice=talentCollaborationFilter(key)?key:undefined;
+            const q=new URLSearchParams({lang:language,category:'talent',...(city?{city:city.id}:{}),...(choice?{collaboration:choice}:{})});
+            return <Link key={key} href={'/findme?'+q+'#findme-results'} aria-current={filter===choice?'page':undefined} className={'rounded-lg border px-4 py-2 text-sm font-semibold '+(filter===choice?'border-[#242424] bg-[#242424] text-white':'border-[#ded8c5] bg-white hover:border-[#76570f]')}>{choice?talentCollaborationFilters[choice][language]:(pt?'Todos':'All')}</Link>;
+          })}
+        </nav>
+        <FindMeTalentDiscovery language={language} rows={rows} page={page} city={city?.id} collaboration={filter}/>
+      </div>
     </section></main>;
   }
   const selected = categories.find(category => category.id === params.category);
   const industrySelected=selected?.id==='industry';
+  const industryProvince=industrySelected&&industryProvinceFilter(params.industryProvince)?params.industryProvince:undefined;
   const all = !selected;
   const postId = typeof params.post === 'string' && /^[a-f0-9-]{36}$/.test(params.post) ? params.post : undefined;
   const post = postId ? (await getPublishedFppPosts(postId).catch(() => []))[0] : undefined;
@@ -246,12 +306,8 @@ export default async function FindMe({ searchParams }: PageProps<'/findme'>) {
       currentUserId=userId??undefined;
  if(userId) { try { await prepareResearchFollows(); for(const row of sqlRows(await executePrivateSql('SELECT stream FROM aeis_stream_follows WHERE user_id=?',[userId]))) if(row.stream) researchFollowed.add(row.stream); } catch { researchFollowUnavailable=true; } }
       if (userId) {
-        const [profile, settings, account] = await Promise.all([getProfessionalProfile(userId).catch(()=>null),getFppVisitorSettings(userId).catch(()=>null),currentUser().catch(()=>null)]);
-        const personalName = [profile?.displayName, account?.fullName, account?.username].map(name=>name?.trim()).find(name=>name && !name.includes('@')) || '';
-        const businessIdentity = all ? await singleOwnedBusinessIdentity(userId) : null;
-        identityName = businessIdentity?.name || personalName;
-        identityPhoto = businessIdentity ? businessIdentity.photo : settings?.photo || account?.imageUrl || '';
-        identityIsBusiness = Boolean(businessIdentity);
+        const identity = await readMeAchaIdentity(userId);
+        identityName=identity.name; identityPhoto=identity.photo; identityIsBusiness=identity.business;
         const profiles = await relationshipContext();
         const source = 'person:'+userId;
         personalRoute = profiles.find(p=>p.key===source && p.owners.includes(userId))?.route;
@@ -280,8 +336,8 @@ export default async function FindMe({ searchParams }: PageProps<'/findme'>) {
   const selectedProducer=producerFollowingOnly&&producerId(params.producer)?params.producer:undefined;
   const industryProducts=industrySelected&&!postId?await (async()=>{
     try{
-      if(producerFollowingOnly&&currentUserId)return await publicFollowedIndustryProducts(currentUserId,city,industryPage,selectedProducer);
-      return await publicProIndustryProducts(city);
+      if(producerFollowingOnly&&currentUserId)return await publicFollowedIndustryProducts(currentUserId,city,industryPage,selectedProducer,industryProvince);
+      return await publicProIndustryProducts(city,false,industryProvince);
     }catch{discoveryUnavailable=true;return [];}
   })():[];
   const moreIndustry=producerFollowingOnly&&industryProducts.length>followedIndustryPageSize;
@@ -311,6 +367,7 @@ export default async function FindMe({ searchParams }: PageProps<'/findme'>) {
   const industryFollowingQuery=(producer?:string,page=1)=>{
     const q=new URLSearchParams({lang:language,category:'industry',following:'1'});
     if(city)q.set('city',city.id);
+    if(industryProvince)q.set('industryProvince',industryProvince);
     if(producer)q.set('producer',producer);
     if(page>1)q.set('industryPage',String(page));
     return '/findme?'+q.toString()+'#findme-results';
@@ -319,6 +376,7 @@ export default async function FindMe({ searchParams }: PageProps<'/findme'>) {
   if(selected?.id==='industry')industryReturn.set('category','industry');
   if(producerFollowingOnly)industryReturn.set('following','1');
   if(selectedProducer)industryReturn.set('producer',selectedProducer);
+  if(industryProvince)industryReturn.set('industryProvince',industryProvince);
   if(producerFollowingOnly&&industryPage>1)industryReturn.set('industryPage',String(industryPage));
   const producerFollowMessages:Record<string,string>={
     followed:pt?'Agora segue este produtor.':'You are now following this producer.',
@@ -375,6 +433,8 @@ export default async function FindMe({ searchParams }: PageProps<'/findme'>) {
           <Link href={'/findme?lang='+language} className="text-sm font-semibold text-emerald-800 underline">← {pt?'Voltar ao MeAcha':'Back to FindMe'}</Link>
           <h1 className="mt-4 text-4xl font-semibold">{pt?'Ligação Industrial':'Industry Connection'}</h1>
           <p className="mt-3 text-[#555]">{pt?'Descobre produtos de produtores Pro Verificados.':'Discover products from Pro Verified producers.'}</p>
+          <MeAchaNetworks language={language} active="industry"/>
+          {signedIn&&<MeAchaAccountPanel language={language} identity={{name:identityName,photo:identityPhoto,business:identityIsBusiness}} group="industry"/>}
           <Link href={industryPath(language)} className="mt-4 inline-block rounded-lg border border-[#b18d32] bg-white px-4 py-2 text-sm font-semibold text-emerald-800">{pt?'Explorar sectores e produtores':'Explore sectors and producers'} →</Link>
         </div>:<>
         <h1 className="text-4xl font-semibold">{pt ? 'MeAcha' : 'FindMe'}</h1>
@@ -392,26 +452,7 @@ export default async function FindMe({ searchParams }: PageProps<'/findme'>) {
           <Link href={(pt?'/pt/ia/galeria':'/en/ai/gallery')+'?from=meacha'} className="flex min-h-11 min-w-0 items-center justify-between gap-2 rounded-lg border border-[#b18d32] bg-white px-3 py-2.5 text-sm font-semibold leading-snug text-[#76570f] hover:bg-[#fbf7ed] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#927018] sm:px-4"><span className="min-w-0 break-words">{pt?'IA Galeria da AngolaLab':'AngolaLab AI Gallery'}</span><span aria-hidden="true" className="shrink-0">→</span></Link>
           <a href={'https://angolalab-63iw-git-feature-global-a84e48-oswaldodeal-s-projects.vercel.app/'+language+'/tech-academy?from=meacha'} className="flex min-h-11 min-w-0 items-center justify-between gap-2 rounded-lg border border-[#b18d32] bg-white px-3 py-2.5 text-sm font-semibold leading-snug text-[#76570f] hover:bg-[#fbf7ed] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#927018] sm:px-4"><span className="min-w-0 break-words">Tech Academy</span><span aria-hidden="true" className="shrink-0">→</span></a>
         </div>
-        {signedIn && <section aria-label={pt?'O seu espaço MeAcha':'Your FindMe space'} className="mt-6 rounded-xl border border-[#ded8c5] bg-white p-4 sm:p-5">
-          <details className="group/account">
-          <summary className="flex cursor-pointer list-none items-center gap-3 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 [&::-webkit-details-marker]:hidden">
-            {identityPhoto?<img src={identityPhoto} alt="" className={identityIsBusiness?"size-12 shrink-0 rounded-full bg-white object-contain":"size-12 shrink-0 rounded-full object-cover"}/>:<span aria-hidden="true" className="flex size-12 shrink-0 items-center justify-center rounded-full bg-[#252a32] text-lg font-semibold text-[#D2AC37]">{identityName?identityName.slice(0,1).toUpperCase():<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="size-6"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg>}</span>}
-            <div className="min-w-0 flex-1"><h2 className="break-words text-lg font-semibold">{identityName?(pt?'Olá, ':'Hello, ')+identityName:(pt?'A sua conta AngolaLab':'Your AngolaLab account')}</h2><p className="text-sm text-[#555]">{pt?'O seu espaço MeAcha':'Your FindMe space'}</p></div>
-            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="size-5 shrink-0 text-[#76570f] transition-transform group-open/account:rotate-180"><path d="m6 9 6 6 6-6"/></svg>
-          </summary>
-          <div className="mt-3 grid max-w-sm gap-1 rounded-lg border border-[#ded8c5] bg-[#fffdf8] p-2">
-            <Link href={pt?'/pt/conta':'/en/account'} className="rounded-md px-3 py-2 text-sm font-semibold hover:bg-[#f2eee3]">{pt?'O meu perfil':'My profile'}</Link>
-            <Link href={pt?'/pt/conta':'/en/account'} className="rounded-md px-3 py-2 text-sm font-semibold hover:bg-[#f2eee3]">{pt?'Gerir a minha conta':'Manage my account'}</Link>
-            <ClerkProvider localization={pt ? ptPT : enGB}><SignOutButton redirectUrl={'/findme?lang='+language}><button type="button" className="flex items-center gap-2 rounded-md border-t border-[#ded8c5] px-3 py-2 text-left text-sm font-semibold text-[#9b3030] hover:bg-[#fff0ed]"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="size-5"><path d="M10 17l5-5-5-5M15 12H3M14 3h6a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1h-6"/></svg>{pt?'Terminar sessão':'Sign out'}</button></SignOutButton></ClerkProvider>
-          </div>
-          </details>
-          <nav className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4" aria-label={pt?'O meu espaço':'My space'}>
-            <Link className="rounded-lg border border-[#ded8c5] p-3 text-sm font-semibold hover:border-[#b18d32]" href={pt?'/pt/conta':'/en/account'}>{pt?'O meu perfil':'My profile'}</Link>
-            <Link className="rounded-lg border border-[#ded8c5] p-3 text-sm font-semibold hover:border-[#b18d32]" href={'/findme?'+followingQuery.toString()}>{pt?'Negócios que sigo':'Businesses I follow'}</Link>
-            <Link className="rounded-lg border border-[#ded8c5] p-3 text-sm font-semibold hover:border-[#b18d32] focus-visible:ring-2 focus-visible:ring-[#b18d32]" href={'/findme?'+new URLSearchParams({lang:language,category:'industry',following:'1'}).toString()+'#findme-results'} aria-current={producerFollowingOnly&&!selectedProducer&&!city?'page':undefined}>{pt?'Todos os produtos dos produtores que sigo':'All products from producers I follow'}</Link>
-            <Link className="rounded-lg border border-[#ded8c5] p-3 text-sm font-semibold hover:border-[#b18d32]" href={'/findme?lang='+language+'&category=banking'}>{pt?'Bancos que sigo':'Banks I follow'}</Link><Link className="rounded-lg border border-[#ded8c5] p-3 text-sm font-semibold hover:border-[#b18d32]" href={pt?'/pt/profissionais':'/en/professionals'}>{pt?'A minha comunidade':'My community'}</Link>
-          </nav>
-        </section>}
+        {signedIn && <MeAchaAccountPanel language={language} identity={{name:identityName,photo:identityPhoto,business:identityIsBusiness}} group="discover" followingHref={'/findme?'+followingQuery.toString()}/>}
         <ul aria-label={pt ? "Categorias" : "Categories"} className="mt-7 flex gap-2 overflow-x-auto pb-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           <li className="shrink-0"><Link href={`/findme?${new URLSearchParams([["lang",language],...(city?[["city",city.id]]:[])])}`} aria-current={all && !followingOnly ? "true" : undefined} className={`block whitespace-nowrap rounded-lg border px-4 py-2 text-sm font-semibold ${all && !followingOnly ? "border-[#242424] bg-[#242424] text-white" : "border-[#ded8c5] bg-white"}`}>{pt ? "Todos" : "All"}</Link></li>
           {signedIn&&<li className="shrink-0"><Link href={'/findme?'+followingQuery.toString()} aria-current={followingOnly?'true':undefined} className={`block whitespace-nowrap rounded-lg border px-4 py-2 text-sm font-semibold ${followingOnly?'border-[#242424] bg-[#242424] text-white':'border-[#ded8c5] bg-white'}`}>{pt?'A seguir':'Following'}</Link></li>}
@@ -436,6 +477,16 @@ export default async function FindMe({ searchParams }: PageProps<'/findme'>) {
         {(discovery || selected?.id==='research') && (
           <section id="findme-results" className="mt-6 space-y-6 scroll-mt-28">
             <h2 className="text-2xl font-semibold">{producerFollowingOnly?(pt?'Produtores que sigo':'Producers I follow'):followingOnly?(pt?'Conteúdos que sigo':'Content I follow'):all?(pt?'Descubra no MeAcha':'Discover on FindMe'):selected?.[language]}</h2>
+            {industrySelected&&<div className="space-y-2">
+              <nav aria-label={pt?'Províncias':'Provinces'} className="flex flex-wrap gap-2">
+                {(['all',...Object.keys(industryProvinceOptions)] as const).map(key=>{
+                  const choice=industryProvinceFilter(key)?key:undefined;
+                  const q=new URLSearchParams({lang:language,category:'industry',...(producerFollowingOnly?{following:'1'}:{}),...(selectedProducer?{producer:selectedProducer}:{}),...(choice?{industryProvince:choice}:{})});
+                  return <Link key={key} href={'/findme?'+q+'#findme-results'} aria-current={industryProvince===choice?'page':undefined} className={'rounded-lg border px-4 py-2 text-sm font-semibold '+(industryProvince===choice?'border-[#242424] bg-[#242424] text-white':'border-[#ded8c5] bg-white hover:border-[#76570f]')}>{choice?industryProvinceOptions[choice][language]:(pt?'Todos':'All')}</Link>;
+                })}
+                <span aria-disabled="true" title={pt?'A expansão internacional está planeada.':'International expansion is planned.'} className="rounded-lg border border-[#ded8c5] bg-white px-4 py-2 text-sm text-[#555]">{pt?'Internacional · em breve':'International · planned'}</span>
+              </nav>
+            </div>}
             {typeof params.producerFollow==='string'&&Object.prototype.hasOwnProperty.call(producerFollowMessages,params.producerFollow)&&<p role="status" className="rounded-lg border border-[#ded8c5] bg-white p-3 text-sm font-semibold">{producerFollowMessages[params.producerFollow]}</p>}
             {industryFollowUnavailable&&<p role="status" className="text-sm text-[#555]">{pt?'Não foi possível carregar os produtores que segue.':'Unable to load the producers you follow.'}</p>}
             {signedIn&&selected?.id==='industry'&&!producerFollowingOnly&&<Link href={industryFollowingQuery()} className="inline-flex rounded-lg border border-[#b18d32] bg-white px-4 py-2 text-sm font-semibold text-emerald-800">{pt?'Produtores que sigo':'Producers I follow'} →</Link>}
