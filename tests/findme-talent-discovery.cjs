@@ -57,3 +57,13 @@ test('compact discovery cards match menu grid, 16:9 media and 160px body, with n
  const detail=renderToStaticMarkup(React.createElement(Card,{language:'pt',row:row(1,{description,folder_active:'1'}),share:true}));
  assert.ok(detail.includes(description));assert.ok(detail.includes('Ficheiros do projecto'));assert.ok(detail.includes('Ver e partilhar projecto'));assert.ok(!detail.includes('h-40 min-w-0'));
 });
+
+test('both homepages link to the unrestricted public Talent & Projects catalogue before Industry Connection',()=>{
+ for(const [lang,project,industry,title] of [['pt','/pt/profissionais/projectos','/pt/industria','Talentos e Projectos'],['en','/en/professionals/projects','/en/industry-connection','Talent &amp; Projects']]){
+  const src=fs.readFileSync(require('node:path').resolve(__dirname,'../app',lang,'page.tsx'),'utf8');
+  const start=src.indexOf('href="'+project+'"');
+  assert.ok(start>=0);assert.ok(start<src.indexOf('href="'+industry+'"'));
+  const card=src.slice(start,src.indexOf('</Link>',start));
+  assert.ok(card.includes(title));assert.ok(!card.includes('category=talent'));assert.ok(!card.includes('?collaboration=open'));
+ }
+});
