@@ -77,6 +77,23 @@ async function changeResearchFollow(form: FormData) {
  if(form.get('following')==='1') query.set('following','1');
  redirect('/findme?'+query.toString());
 }
+// Resolve the heading from owned business records only; never use email or a followed business.
+async function singleOwnedBusinessName(userId: string): Promise<string> {
+  const queries = [
+    "SELECT DISTINCT l.id, l.name FROM restaurant_owners o JOIN restaurant_listings l ON l.id=o.restaurant_id WHERE o.clerk_user_id=? LIMIT 2",
+    "SELECT id, agency_name AS name FROM travel_agency_submissions WHERE owner_id=? LIMIT 2",
+    "SELECT id, accommodation_name AS name FROM accommodation_submissions WHERE owner_id=? LIMIT 2",
+    "SELECT id, legal_name AS name FROM bank_institutions_v1 WHERE owner_id=? LIMIT 2",
+    "SELECT id, name FROM industry_producers WHERE owner_id=? LIMIT 2",
+  ];
+  try {
+    const groups = await Promise.all(queries.map(async query => sqlRows(await executePrivateSql(query,[userId]))));
+    const businesses = groups.flat();
+    // A multi-business account is still a personal account; do not choose an arbitrary business.
+    return businesses.length === 1 ? businesses[0].name?.trim() || '' : '';
+  } catch { return ''; }
+}
+
 export default async function FindMe({ searchParams }: PageProps<'/findme'>) {
   const params = await searchParams;
   const language = params.lang === 'pt' ? 'pt' : 'en';
@@ -216,7 +233,8 @@ export default async function FindMe({ searchParams }: PageProps<'/findme'>) {
  if(userId) { try { await prepareResearchFollows(); for(const row of sqlRows(await executePrivateSql('SELECT stream FROM aeis_stream_follows WHERE user_id=?',[userId]))) if(row.stream) researchFollowed.add(row.stream); } catch { researchFollowUnavailable=true; } }
       if (userId) {
         const [profile, settings, account] = await Promise.all([getProfessionalProfile(userId).catch(()=>null),getFppVisitorSettings(userId).catch(()=>null),currentUser().catch(()=>null)]);
-        identityName = profile?.displayName?.trim() || account?.fullName || account?.username || '';
+        const personalName = [profile?.displayName, account?.fullName, account?.username].map(name=>name?.trim()).find(name=>name && !name.includes('@')) || '';
+        identityName = (all ? await singleOwnedBusinessName(userId) : '') || personalName;
         identityPhoto = settings?.photo || account?.imageUrl || '';
         const profiles = await relationshipContext();
         const source = 'person:'+userId;
