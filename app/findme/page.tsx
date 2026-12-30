@@ -11,11 +11,11 @@ import { Fragment as ResearchFragment } from 'react';
 import { publications, streams } from '@/lib/aeis-research';
 import { researchTopics } from '@/lib/aeis-topics';
 import DirectoryFollowButton from '@/components/DirectoryFollowButton';
-import {getProfessionalProfile} from '@/lib/professional-profile';
-import {getFppVisitorSettings} from '@/lib/fpp-visitor-storage';
+import {readMeAchaIdentity} from '@/lib/meacha-identity';
+import type {MeAchaIdentity} from '@/lib/meacha-identity-policy';
 import {ClerkProvider, SignOutButton} from '@clerk/nextjs';
 import {enGB, ptPT} from '@clerk/localizations';
-import {auth, currentUser} from '@clerk/nextjs/server';
+import {auth} from '@clerk/nextjs/server';
 import {accountsConfigured} from '@/lib/account-auth';
 import {relationshipContext} from '@/lib/community-relationships';
 import {publicTravelOffers} from '@/lib/travel-offers';
@@ -79,43 +79,7 @@ async function changeResearchFollow(form: FormData) {
  if(form.get('following')==='1') query.set('following','1');
  redirect('/findme?'+query.toString());
 }
-// Resolve the heading and logo from the same owned business; never use a followed business.
-async function singleOwnedBusinessIdentity(userId: string): Promise<{name:string;photo:string}|null> {
-  const queries = [
-    "SELECT DISTINCT l.id, l.name, 'restaurant' AS kind FROM restaurant_owners o JOIN restaurant_listings l ON l.id=o.restaurant_id WHERE o.clerk_user_id=? LIMIT 2",
-    "SELECT id, agency_name AS name, 'travel' AS kind FROM travel_agency_submissions WHERE owner_id=? LIMIT 2",
-    "SELECT id, accommodation_name AS name, 'accommodation' AS kind FROM accommodation_submissions WHERE owner_id=? LIMIT 2",
-    "SELECT id, legal_name AS name, 'bank' AS kind FROM bank_institutions_v1 WHERE owner_id=? LIMIT 2",
-    "SELECT id, name, 'industry' AS kind FROM industry_producers WHERE owner_id=? LIMIT 2",
-  ];
-  try {
-    const groups = await Promise.all(queries.map(async query => sqlRows(await executePrivateSql(query,[userId]))));
-    const businesses = groups.flat();
-    // A multi-business account is still a personal account; never choose an arbitrary business.
-    if (businesses.length !== 1) return null;
-    const business = businesses[0];
-    const name = business.name?.trim();
-    if (!name || !business.id) return null;
-    const logoQuery =
-      business.kind === 'restaurant' ? "SELECT g.photo_url AS photo FROM restaurant_logos g JOIN restaurant_owners o ON o.restaurant_id=g.restaurant_id WHERE g.restaurant_id=? AND o.clerk_user_id=? LIMIT 1" :
-      business.kind === 'travel' ? "SELECT logo_image AS photo FROM travel_agency_submissions WHERE id=? AND owner_id=? LIMIT 1" :
-      business.kind === 'accommodation' ? "SELECT logo_image AS photo FROM accommodation_submissions WHERE id=? AND owner_id=? LIMIT 1" : null;
-    let photo = '';
-    if (logoQuery) {
-      // A missing legacy logo table or image must never hide a valid business name.
-      try { photo = sqlRows(await executePrivateSql(logoQuery,[business.id,userId]))[0]?.photo?.trim() || ''; } catch {}
-    }
-    return {name,photo};
-  } catch { return null; }
-}
-
 type MeAchaGroup='discover'|'talent'|'industry';
-type MeAchaIdentity={name:string;photo:string;business:boolean};
-async function readMeAchaIdentity(userId:string):Promise<MeAchaIdentity>{
- const [profile,settings,account,businessIdentity]=await Promise.all([getProfessionalProfile(userId).catch(()=>null),getFppVisitorSettings(userId).catch(()=>null),currentUser().catch(()=>null),singleOwnedBusinessIdentity(userId)]);
- const personalName=[profile?.displayName,account?.fullName,account?.username].map(name=>name?.trim()).find(name=>name&&!name.includes('@'))||'';
- return {name:businessIdentity?.name||personalName,photo:businessIdentity?businessIdentity.photo:settings?.photo||account?.imageUrl||'',business:Boolean(businessIdentity)};
-}
 function MeAchaNetworks({language,active}:{language:'pt'|'en';active:MeAchaGroup}){
  const pt=language==='pt';
  const networks=[['discover',pt?'Descubra no MeAcha':'Discover on FindMe'],['talent',pt?'Talentos e Projectos':'Talent & Projects'],['industry',pt?'Ligação Industrial':'Industry Connection']];
@@ -140,6 +104,7 @@ function MeAchaAccountPanel({language,identity,group,followingHref}:{language:'p
           <div className="mt-3 grid max-w-sm gap-1 rounded-lg border border-[#ded8c5] bg-[#fffdf8] p-2">
             <Link href={pt?'/pt/conta':'/en/account'} className="rounded-md px-3 py-2 text-sm font-semibold hover:bg-[#f2eee3]">{pt?'O meu perfil':'My profile'}</Link>
             <Link href={pt?'/pt/conta':'/en/account'} className="rounded-md px-3 py-2 text-sm font-semibold hover:bg-[#f2eee3]">{pt?'Gerir a minha conta':'Manage my account'}</Link>
+            <Link href={(pt?'/pt/conta':'/en/account')+'#active-profile'} className="rounded-md px-3 py-2 text-sm font-semibold text-emerald-800 hover:bg-[#f2eee3]">{pt?'Alternar perfil':'Switch profile'}</Link>
             <ClerkProvider localization={pt ? ptPT : enGB}><SignOutButton redirectUrl={'/findme?lang='+language}><button type="button" className="flex items-center gap-2 rounded-md border-t border-[#ded8c5] px-3 py-2 text-left text-sm font-semibold text-[#9b3030] hover:bg-[#fff0ed]"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="size-5"><path d="M10 17l5-5-5-5M15 12H3M14 3h6a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1h-6"/></svg>{pt?'Terminar sessão':'Sign out'}</button></SignOutButton></ClerkProvider>
           </div>
           </details>

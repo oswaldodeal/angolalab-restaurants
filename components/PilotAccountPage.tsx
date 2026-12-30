@@ -18,6 +18,7 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import AccountUnavailable from './AccountUnavailable';
 import { accountsConfigured } from '@/lib/account-auth';
+import MeAchaProfileSwitch from '@/components/MeAchaProfileSwitch';
 import { industryRegistrationPath } from '@/lib/industry-sectors';
 
 type Props = {
@@ -95,6 +96,7 @@ export default async function PilotAccountPage({ language, mode, restaurantId, a
           <div className="w-full max-w-4xl self-start rounded-xl border border-[#ded8c5] p-8">
             <h1 className="text-3xl font-semibold">{pt ? 'A sua conta AngolaLab' : 'Your AngolaLab account'}</h1>
             <p className="mt-4">{pt ? 'Sessão iniciada no piloto privado.' : 'You are signed in to the private pilot.'}</p>
+            {userId&&<MeAchaProfileSwitch userId={userId} language={language}/>}
             <Link href={'/'+language+'/aeis/investors'} className="mt-5 block rounded-xl border border-[#ded8c5] p-4 font-semibold text-emerald-800">{pt?'Conta de Investidor':'Investors Account'} →</Link>
             <Link href={(pt?'/pt/profissionais/projectos':'/en/professionals/projects')+'?collaboration=open'} className="mt-5 block rounded-xl border border-[#b18d32] bg-[#fffdf8] p-4 hover:bg-[#fbf7ed]"><span className="block font-semibold text-emerald-800">{pt?'Descobre talentos e projectos':'Discover talent and projects'} →</span><span className="mt-1 block text-sm text-[#555]">{pt?'Para empresas e instituições: emprego, investigação e colaboração.':'For businesses and institutions: employment, research and collaboration.'}</span></Link>
             <Link href={pt?'/pt/ia/galeria':'/en/ai/gallery'} className="mt-4 block rounded-xl border border-[#b18d32] bg-white p-4 font-semibold text-emerald-800">{pt?'IA Galeria da AngolaLab':'AngolaLab AI Gallery'} →</Link>
