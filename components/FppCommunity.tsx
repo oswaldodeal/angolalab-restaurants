@@ -9,6 +9,8 @@ import { parseCollaborationPost } from '@/lib/collaboration-matching';
 import { matchPostIntent } from '@/lib/fpp-matching';
 import { detectDemand } from '@/lib/meacha-demand-rules';
 import { accountsConfigured } from '@/lib/account-auth';
+import {readMeAchaIdentity} from '@/lib/meacha-identity';
+import {MeAchaNetworks,MeAchaAccountPanel} from '@/components/MeAchaNetworkShell';
 import FppParticipation from './FppParticipation';
 import FppCommunityActions from './FppCommunityActions';
 import { isPilotContactBlocked, verifiedContactKeys } from '@/lib/pilot-access-blocks';
@@ -20,6 +22,7 @@ export default async function FppCommunity({ language, restaurantId, postId, pos
   const pt = language === 'pt';
   const configured = accountsConfigured();
   const user = configured ? await auth() : null;
+  const identity = user?.userId ? await readMeAchaIdentity(user.userId).catch(()=>({name:'',photo:'',business:false})) : null;
   const posts = configured
     ? await getPublishedFppPosts(postId, postType, user?.userId ?? undefined).catch(() => null)
     : null;
@@ -50,14 +53,16 @@ export default async function FppCommunity({ language, restaurantId, postId, pos
           {pt ? 'Comunidade da AngolaLab' : 'AngolaLab Community'}
         </h1>
         <p className="mt-3">{pt ? 'Procure produtos a preços acessíveis, partilhe ideias e colabore com profissionais e estudantes com o suporte do MeAcha.' : 'Find affordable products, share ideas and collaborate with professionals and students with support from FindMe.'}</p>
+        <MeAchaNetworks language={language} active="community"/>
+        {identity&&<MeAchaAccountPanel language={language} identity={identity} group="community"/>}
         <FppCommunityActions
           language={language}
           accountHref={account + '#professional-profile'}
           canOpenComposer={Boolean(user?.userId && profile)}
-          followedAgencies={!postId && user?.userId ? <>
+          followedAgencies={!postId && user?.userId ? <div id="community-following" className="scroll-mt-28">
             <FollowedPeople userId={user.userId} language={language} />
             <FollowedBusinesses userId={user.userId} language={language} />
-          </> : null}
+          </div> : null}
           composer={user?.userId && profile ? participation
             ? <FppParticipation language={language} posts={participation[0]} blocked={participation[1]} businesses={participation[2]} />
             : <p role="status" className="text-red-700">{pt ? 'Não foi possível carregar o formulário. Tenta novamente.' : 'Unable to load the post form. Please try again.'}</p>
@@ -74,7 +79,7 @@ export default async function FppCommunity({ language, restaurantId, postId, pos
           </label>
           <button type="submit" className="rounded-lg bg-[#252a32] px-4 py-2 text-sm font-semibold text-white">{pt ? 'Filtrar' : 'Filter'}</button>
         </form>}
-        <section aria-label={pt ? 'Publicações recentes' : 'Recent posts'} className="mt-6 space-y-4">
+        <section id="community-posts" aria-label={pt ? 'Publicações recentes' : 'Recent posts'} className="mt-6 space-y-4 scroll-mt-28">
           {posts === null && <p>{pt ? 'As publicações estão temporariamente indisponíveis.' : 'Posts are temporarily unavailable.'}</p>}
           {postId && <Link href={pt ? '/pt/profissionais' : '/en/professionals'} className="font-semibold text-emerald-800 underline">{pt ? 'Ver todas as publicações' : 'View all posts'}</Link>}
           {posts?.length === 0 && <p>{postId ? (pt ? 'Esta publicação já não está disponível.' : 'This post is no longer available.') : postType ? (pt ? 'Ainda não há publicações deste tipo.' : 'No posts of this type yet.') : (pt ? 'Ainda não há publicações.' : 'No posts yet.')}</p>}
