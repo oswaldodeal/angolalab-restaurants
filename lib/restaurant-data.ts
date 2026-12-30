@@ -27,6 +27,15 @@ export async function prepareRestaurantDatabase() {
       try { await executePrivateSql('ALTER TABLE restaurant_menu_items ADD COLUMN name_en TEXT'); }
       catch (error) { if (!(error instanceof Error) || error.message !== 'TURSO_COVER_ALREADY_MIGRATED') throw error; }
     }
+    if (!menuColumns.some(column => column.name === 'confirmed_at')) {
+      try { await executePrivateSql('ALTER TABLE restaurant_menu_items ADD COLUMN confirmed_at TEXT'); }
+      catch (error) { if (!(error instanceof Error) || error.message !== 'TURSO_COVER_ALREADY_MIGRATED') throw error; }
+    }
+    // Also invalidate confirmations when older application versions or staff change the commercial facts.
+    await executePrivateSql(`CREATE TRIGGER IF NOT EXISTS restaurant_invalidate_menu_confirmation
+      AFTER UPDATE OF name,price,offer_price,availability ON restaurant_menu_items
+      WHEN OLD.name IS NOT NEW.name OR OLD.price IS NOT NEW.price OR OLD.offer_price IS NOT NEW.offer_price OR OLD.availability IS NOT NEW.availability
+      BEGIN UPDATE restaurant_menu_items SET confirmed_at=NULL WHERE id=NEW.id; END`);
     const detailsColumns = sqlRows(await executePrivateSql('PRAGMA table_info(restaurant_profile_details)'));
     for (const name of ['description_en','opening_hours_en']) {
       if (detailsColumns.some(column => column.name === name)) continue;
@@ -142,24 +151,32 @@ export async function getSavedMenu(id: string, verified: boolean): Promise<Saved
   const tail = `FROM restaurant_menu_items m JOIN restaurant_listings l ON l.id=m.restaurant_id
     WHERE m.restaurant_id=? ${verified ? '' : "AND m.category IN ('mains','drinks')"} ORDER BY m.rowid LIMIT ${verified ? 60 : 2}`;
   const fields = 'm.id,m.name,m.category,m.price,m.photo,m.updated_at';
+  // Read the confirmation and commercial fields in one snapshot; old databases remain readable.
+  const select = async (columns: string) => {
+    try { return sqlRows(await executePrivateSql(`SELECT ${columns},m.confirmed_at ${tail}`, [id])); }
+    catch (error) {
+      if (!(error instanceof Error) || error.message !== 'TURSO_MENU_CONFIRMATION_NOT_MIGRATED') throw error;
+      return sqlRows(await executePrivateSql(`SELECT ${columns} ${tail}`, [id]));
+    }
+  };
   try {
     let rows;
-    try { rows = sqlRows(await executePrivateSql(`SELECT ${fields},m.availability,m.name_en,m.offer_price ${tail}`,[id])); }
+    try { rows = await select(`${fields},m.availability,m.name_en,m.offer_price`); }
     catch (error) {
       if (error instanceof Error && error.message === 'TURSO_MENU_NAMES_NOT_MIGRATED') {
-        try { rows = sqlRows(await executePrivateSql(`SELECT ${fields},m.availability ${tail}`,[id])); }
+        try { rows = await select(`${fields},m.availability`); }
         catch (legacyError) {
           if (!(legacyError instanceof Error) || legacyError.message !== 'TURSO_AVAILABILITY_NOT_MIGRATED') throw legacyError;
-          rows = sqlRows(await executePrivateSql(`SELECT ${fields} ${tail}`,[id]));
+          rows = await select(fields);
         }
       } else {
         if (!(error instanceof Error) || error.message !== 'TURSO_AVAILABILITY_NOT_MIGRATED') throw error;
-        rows = sqlRows(await executePrivateSql(`SELECT ${fields} ${tail}`,[id]));
+        rows = await select(fields);
       }
     }
     const references = rows.length ? await readMenuReferences(id) : [];
     const byItemId = new Map(references.map(reference => [reference.item_id,reference.number]));
-    return rows.map(row => ({...row,offerPrice:row.offer_price && Number(row.offer_price) >= 0 && Number(row.offer_price) < Number(row.price) ? row.offer_price : null,referenceCode:byItemId.get(row.id) ? `AL-${byItemId.get(row.id)!.padStart(6,'0')}` : undefined,nameEn:row.name_en ?? '',availability:row.availability === 'unavailable' ? 'unavailable' : 'available'})) as unknown as SavedMenuItem[];
+    return rows.map(row => ({...row,confirmedAt:row.confirmed_at && Number.isFinite(Date.parse(row.confirmed_at)) ? row.confirmed_at : null,offerPrice:row.offer_price && Number(row.offer_price) >= 0 && Number(row.offer_price) < Number(row.price) ? row.offer_price : null,referenceCode:byItemId.get(row.id) ? `AL-${byItemId.get(row.id)!.padStart(6,'0')}` : undefined,nameEn:row.name_en ?? '',availability:row.availability === 'unavailable' ? 'unavailable' : 'available'})) as unknown as SavedMenuItem[];
   } catch (error) {
     if (error instanceof Error && error.message === 'TURSO_ITEMS_NOT_MIGRATED') return [];
     throw error;

@@ -390,10 +390,42 @@ async function action(id, decision, consent = true) {
   let ownDish = (await data.getPublishedRestaurant(id)).menuItems[0];
   assert.equal(ownDish.availability,'available','Existing and new items default to available');
   const ownerReference=ownDish.referenceCode;assert.match(ownerReference,/^AL-\d{6,}$/);ownerItem.set('referenceCode','AL-999999');
+  // RI01: confirmation is separate from ordinary menu edits and is owner-authorised.
+  assert.equal(ownDish.confirmedAt,null);
+  const confirmation=new FormData();
+  confirmation.set('restaurantId',id);confirmation.set('itemId',ownDish.id);confirmation.set('version',ownDish.updated_at);
+  confirmation.set('confirmedAt','1999-01-01T00:00:00.000Z');confirmation.set('price','0.01');
+  const confirmDish=()=>load('app/owner/menu-actions').confirmOwnerMenuItem('',confirmation);
+  clerkUserId=null;assert.equal(await confirmDish(),'signed-out');
+  clerkUserId='user_intruder123456789';assert.equal(await confirmDish(),'stale');
+  clerkUserId='user_owner123456789';assert.equal(await confirmDish(),'item-confirmed');
+  assert.equal(await confirmDish(),'stale','Replay cannot confirm an old version');
+  ownDish=(await data.getPublishedRestaurant(id)).menuItems[0];
+  assert(ownDish.confirmedAt && Date.parse(ownDish.confirmedAt)>Date.parse('1999-01-01'));
+  assert.equal(ownDish.price,'9.50');assert.equal(ownDish.referenceCode,ownerReference);
+  const firstConfirmation=ownDish.confirmedAt;
+  // A staff translation or photo-only update must not pretend to be a new confirmation.
+  db.prepare("UPDATE restaurant_menu_items SET name_en=?,photo=? WHERE id=?").run('Owner meal in English','/demo/moamba.webp',ownDish.id);
+  assert.equal((await data.getSavedMenu(id,true))[0].confirmedAt,firstConfirmation);
+  db.prepare("UPDATE restaurant_menu_items SET photo=NULL WHERE id=?").run(ownDish.id);
+  assert.equal((await data.getSavedMenu(id,true))[0].confirmedAt,firstConfirmation);
+  // Offers and prices invalidate confirmation, even when written by an older app.
+  for(const [column,value] of [['offer_price','8.00'],['price','10.00'],['name','Renamed meal']]) {
+    db.prepare(`UPDATE restaurant_menu_items SET ${column}=? WHERE id=?`).run(value,ownDish.id);
+    let current=(await data.getSavedMenu(id,true))[0];assert.equal(current.confirmedAt,null);
+    confirmation.set('version',current.updated_at);assert.equal(await confirmDish(),'item-confirmed');
+  }
+  // Restore fixture values for the existing workflow and confirm again.
+  db.prepare("UPDATE restaurant_menu_items SET name='Owner meal',price='9.50',offer_price=NULL,name_en=NULL WHERE id=?").run(ownDish.id);
+  ownDish=(await data.getPublishedRestaurant(id)).menuItems[0];confirmation.set('version',ownDish.updated_at);
+  assert.equal(await confirmDish(),'item-confirmed');
+  ownDish=(await data.getPublishedRestaurant(id)).menuItems[0];
+
   ownerItem.set('itemId',ownDish.id); ownerItem.set('version',ownDish.updated_at); ownerItem.set('availability','unavailable');
   assert.equal(await ownerSave(),'item-saved');
   let pausedDish=(await data.getPublishedRestaurant(id)).menuItems[0];
   assert.equal(pausedDish.availability,'unavailable');
+  assert.equal(pausedDish.confirmedAt,null,'Availability changes invalidate confirmation');
   assert.equal(pausedDish.name,ownDish.name);assert.equal(pausedDish.price,ownDish.price);assert.equal(pausedDish.photo,ownDish.photo);
   assert.equal(await ownerSave(),'stale','An older form cannot undo an availability change');
   ownerItem.set('version',pausedDish.updated_at);
@@ -417,6 +449,7 @@ async function action(id, decision, consent = true) {
   ownerForm.set('intent', 'remove');
   await assert.rejects(linkOwner, error => error.url.endsWith('owner-unlinked'));
   assert.equal(await ownerSave(), 'stale', 'Revoked owner cannot mutate');
+  assert.equal(await confirmDish(),'stale','Revoked owner cannot confirm');
   assert.equal((await load('lib/restaurant-owners').getOwnedRestaurants()).length, 0);
   ownerForm.delete('intent');
   await assert.rejects(linkOwner, error => error.url.endsWith('owner-linked'));
@@ -627,6 +660,10 @@ async function action(id, decision, consent = true) {
   assert.equal(bilingualDish.name,'Moamba de galinha');assert.equal(bilingualDish.nameEn,'Chicken moamba');
   assert.equal(bilingualDish.referenceCode,translationItem.referenceCode,'Translation preserves the reference');
   assert.equal(bilingualDish.id,translationItem.id);assert.equal(bilingualDish.price,translationItem.price);assert.equal(bilingualDish.photo,uploadedCover);assert.equal(bilingualDish.availability,'unavailable');
+  const bilingualConfirmation=new FormData();bilingualConfirmation.set('restaurantId',id);bilingualConfirmation.set('itemId',bilingualDish.id);bilingualConfirmation.set('version',bilingualDish.updated_at);
+  assert.equal(await load('app/owner/menu-actions').confirmOwnerMenuItem('',bilingualConfirmation),'item-confirmed');
+  bilingualDish=(await data.getPublishedRestaurant(id)).menuItems[0];
+  assert(bilingualDish.confirmedAt);
   const React=require('react');const {renderToStaticMarkup}=require('react-dom/server');
   const Menu=load('components/SavedRestaurantMenu').default;
   const Profile=load('components/RestaurantResearchProfile').default;
@@ -644,14 +681,18 @@ async function action(id, decision, consent = true) {
   const englishMenu=renderToStaticMarkup(React.createElement(Menu,{items:[bilingualDish],country:'GB',language:'en'}));
   const portugueseMenu=renderToStaticMarkup(React.createElement(Menu,{items:[bilingualDish],country:'GB',language:'pt'}));
   assert(englishMenu.includes(bilingualDish.referenceCode));assert(portugueseMenu.includes(bilingualDish.referenceCode),'PT and EN render the same reference');
+  assert(englishMenu.includes('Price and availability confirmed by the restaurant on'));
+  assert(portugueseMenu.includes('Preço e disponibilidade confirmados pelo restaurante em'));
   assert(englishMenu.includes('Chicken moamba'));assert(englishMenu.includes('Unavailable'));
   assert(portugueseMenu.includes('Moamba de galinha'));assert(portugueseMenu.includes('Indisponível'));assert(!portugueseMenu.includes('Chicken moamba'));
   ownerItem.set('name','Moamba de galinha');ownerItem.set('version',bilingualDish.updated_at);ownerItem.set('nameEn','Forged translation');
   assert.equal(await ownerSave(),'item-saved');bilingualDish=(await data.getPublishedRestaurant(id)).menuItems[0];
   assert.equal(bilingualDish.nameEn,'Chicken moamba','Owner submissions cannot alter staff English names');
+  assert(bilingualDish.confirmedAt,'An unchanged commercial save preserves confirmation');
   ownerItem.set('version',bilingualDish.updated_at);ownerItem.set('name','Peixe grelhado');assert.equal(await ownerSave(),'item-saved');
   bilingualDish=(await data.getPublishedRestaurant(id)).menuItems[0];
   assert.equal(bilingualDish.referenceCode,translationItem.referenceCode,'Source renaming preserves the menu reference');
+  assert.equal(bilingualDish.confirmedAt,null,'Source rename invalidates confirmation');
   assert.equal(bilingualDish.nameEn,'','Changing the original name clears an outdated translation');assert.equal(bilingualDish.photo,uploadedCover);
   const fallbackMenu=renderToStaticMarkup(React.createElement(Menu,{items:[bilingualDish],country:'GB',language:'en'}));
   assert(fallbackMenu.includes('Peixe grelhado'));

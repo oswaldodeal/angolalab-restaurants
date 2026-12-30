@@ -56,3 +56,24 @@ export async function mutateMenuItem(form: FormData, ownerId: string | null): Pr
   } catch { result = 'unavailable'; }
   return result;
 }
+
+/** Confirm only the currently saved commercial facts, never submitted prices or client timestamps. */
+export async function confirmMenuItem(form: FormData, ownerId: string): Promise<string> {
+  const id = String(form.get('restaurantId') ?? '');
+  const itemId = String(form.get('itemId') ?? '');
+  const expected = String(form.get('version') ?? '');
+  const validId = (s: string) => /^[a-zA-Z0-9-]{1,100}$/.test(s);
+  if (!ownerId || !validId(id) || !validId(itemId) || !expected || !Number.isFinite(Date.parse(expected))) return 'invalid-item';
+  try {
+    await prepareRestaurantDatabase();
+    const now = new Date().toISOString();
+    const version = new Date(Math.max(Date.now(), Date.parse(expected) + 1)).toISOString();
+    const changed = await executePrivateSql(`UPDATE restaurant_menu_items SET confirmed_at=?,updated_at=?
+      WHERE restaurant_id=? AND id=? AND updated_at=?
+        AND EXISTS (SELECT 1 FROM restaurant_listings l JOIN restaurant_owners o ON o.restaurant_id=l.id
+          WHERE l.id=? AND o.clerk_user_id=?)
+        AND (category IN ('mains','drinks') OR EXISTS (SELECT 1 FROM restaurant_verified_contacts v WHERE v.id=? AND v.is_active=1))`,
+      [now,version,id,itemId,expected,id,ownerId,id]);
+    return Number(changed.affected_row_count) === 1 ? 'item-confirmed' : 'stale';
+  } catch { return 'unavailable'; }
+}

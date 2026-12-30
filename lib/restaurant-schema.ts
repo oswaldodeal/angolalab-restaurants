@@ -78,7 +78,7 @@ export const restaurantSchema = [
   `CREATE TABLE IF NOT EXISTS restaurant_menu_items (
     id TEXT PRIMARY KEY, restaurant_id TEXT NOT NULL REFERENCES restaurant_listings(id),
     name TEXT NOT NULL, name_en TEXT, category TEXT NOT NULL CHECK(category IN ('mains','drinks','desserts')),
-    price TEXT NOT NULL, photo TEXT, updated_at TEXT NOT NULL, availability TEXT NOT NULL DEFAULT 'available' CHECK(availability IN ('available','unavailable'))
+    price TEXT NOT NULL, photo TEXT, updated_at TEXT NOT NULL, confirmed_at TEXT, availability TEXT NOT NULL DEFAULT 'available' CHECK(availability IN ('available','unavailable'))
   )`,
   // Reserve reference numbers permanently, including after an item is deleted.
   `CREATE TABLE IF NOT EXISTS restaurant_menu_references (

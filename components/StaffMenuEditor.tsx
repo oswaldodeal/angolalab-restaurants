@@ -1,6 +1,6 @@
 import { getSavedMenu, prepareRestaurantDatabase } from '@/lib/restaurant-data';
 import { saveStaffMenuItem } from '@/app/staff/review/menu-actions';
-import { saveOwnerMenuItem } from '@/app/owner/menu-actions';
+import { confirmOwnerMenuItem, saveOwnerMenuItem } from '@/app/owner/menu-actions';
 import MenuItemForm from '@/components/MenuItemForm';
 
 export default async function StaffMenuEditor({ id, country, verified, photos, owner = false, language = 'en' }: { id: string; country: string; verified: boolean; photos: string[]; owner?: boolean; language?: 'en' | 'pt' }) {
@@ -13,7 +13,7 @@ export default async function StaffMenuEditor({ id, country, verified, photos, o
   return <section className="mt-6 rounded-lg border border-[#ded8c5] p-4">
     <h3 className="font-semibold">{pt ? 'Editor de ementa' : 'Menu editor'} · {currency}</h3>
     <p className="mt-2 text-sm text-[#555]">{pt ? 'As alterações guardadas aparecem no perfil público.' : 'Saved changes appear on the public profile.'}</p>
-    <div className="mt-4 space-y-4">{items.map(({photo, ...item}) => <MenuItemForm key={item.id} id={id} currency={currency} verified={verified} photoCount={selectablePhotos.length} photoIndex={photo && selectablePhotos.includes(photo) ? String(selectablePhotos.indexOf(photo)) : ''} item={item} language={language} allowTranslation={!owner} action={action} />)}</div>
+    <div className="mt-4 space-y-4">{items.map(({photo, ...item}) => <MenuItemForm key={item.id} id={id} currency={currency} verified={verified} photoCount={selectablePhotos.length} photoIndex={photo && selectablePhotos.includes(photo) ? String(selectablePhotos.indexOf(photo)) : ''} item={item} language={language} allowTranslation={!owner} action={action} confirmAction={owner ? confirmOwnerMenuItem : undefined} />)}</div>
     {items.length < (verified ? 60 : 2) && <details className="mt-4">
       <summary className="cursor-pointer font-semibold text-emerald-700">{pt ? 'Adicionar prato ou bebida' : 'Add menu item'}</summary>
       <div className="mt-4"><MenuItemForm key="new-item" id={id} currency={currency} verified={verified} photoCount={selectablePhotos.length} photoIndex="" language={language} allowTranslation={!owner} action={action} /></div>

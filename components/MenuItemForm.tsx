@@ -2,14 +2,14 @@
 import { useActionState, useState } from 'react';
 import type { SavedMenuItem } from '@/lib/store';
 
-type Props = { id: string; currency: string; verified: boolean; photoCount: number; photoIndex: string; item?: Omit<SavedMenuItem, 'photo'>; language: 'en' | 'pt'; allowTranslation?: boolean; action: (previous: string, form: FormData) => Promise<string> };
-export default function MenuItemForm({ id, currency, verified, photoCount, photoIndex, item, language, allowTranslation = false, action }: Props) {
+type Props = { id: string; currency: string; verified: boolean; photoCount: number; photoIndex: string; item?: Omit<SavedMenuItem, 'photo'>; language: 'en' | 'pt'; allowTranslation?: boolean; action: (previous: string, form: FormData) => Promise<string>; confirmAction?: (previous: string, form: FormData) => Promise<string> };
+export default function MenuItemForm({ id, currency, verified, photoCount, photoIndex, item, language, allowTranslation = false, action, confirmAction }: Props) {
   const [result, formAction, pending] = useActionState(action, '');
   const [dirty, setDirty] = useState(false);
   const pt = language === 'pt';
   const saved = !dirty && result === 'item-saved';
   const error = !dirty && result && !['item-saved','item-removed'].includes(result);
-  return <form action={formAction} onChange={() => setDirty(true)} onSubmit={() => setDirty(false)} className="space-y-3 rounded-lg bg-[#faf9f6] p-4 text-sm">
+  return <div className="rounded-lg bg-[#faf9f6]"><form action={formAction} onChange={() => setDirty(true)} onSubmit={() => setDirty(false)} className="space-y-3 rounded-lg bg-[#faf9f6] p-4 text-sm">
     <input type="hidden" name="restaurantId" value={id} /><input type="hidden" name="itemId" value={item?.id ?? ''} /><input type="hidden" name="version" value={item?.updated_at ?? ''} />
     {item?.referenceCode && <p className="text-sm text-[#555]">{pt ? 'Referência' : 'Reference'}: <code className="font-semibold tracking-wide text-[#242424]">{item.referenceCode}</code></p>}
     {!item && <p className="text-xs text-[#555]">{pt ? 'A referência será atribuída ao guardar o novo item.' : 'A reference will be assigned when the new item is saved.'}</p>}
@@ -62,5 +62,20 @@ export default function MenuItemForm({ id, currency, verified, photoCount, photo
     <p role="status" aria-live="polite" className={error ? 'text-red-700' : dirty ? 'text-amber-800' : 'text-emerald-700'}>
       {pending ? (pt ? 'A guardar alterações…' : 'Saving changes…') : dirty ? (pt ? 'Alterações por guardar.' : 'Unsaved changes.') : error ? (pt ? 'Não foi possível guardar. Verifique os dados ou atualize a página e tente novamente.' : 'Could not save. Check the details or refresh the page and try again.') : result === 'item-saved' ? (pt ? 'Prato guardado. Perfil atualizado.' : 'Item saved. Profile updated.') : null}
     </p>
+  </form>
+    {item && confirmAction && <MenuConfirmation key={`${item.id}:${item.updated_at}`} item={item} id={id} language={language} disabled={dirty || pending || Boolean(error)} action={confirmAction} />}
+  </div>;
+}
+
+function MenuConfirmation({item,id,language,disabled,action}: {item: Omit<SavedMenuItem,'photo'>; id:string; language:'en'|'pt'; disabled:boolean; action:(previous:string,form:FormData)=>Promise<string>}) {
+  const [result, formAction, pending] = useActionState(action, '');
+  const pt = language === 'pt';
+  const date = item.confirmedAt ? new Intl.DateTimeFormat(pt ? 'pt-PT' : 'en-GB', { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(item.confirmedAt)) : null;
+  return <form action={formAction} className="mx-4 border-t border-[#ded8c5] pb-4 pt-3 text-sm space-y-2">
+    <input type="hidden" name="restaurantId" value={id}/><input type="hidden" name="itemId" value={item.id}/><input type="hidden" name="version" value={item.updated_at}/>
+    <p className="text-xs text-[#555]">{date ? (pt ? `Última confirmação: ${date}` : `Last confirmed: ${date}`) : (pt ? 'Preço e disponibilidade ainda por confirmar.' : 'Price and availability not yet confirmed.')}</p>
+    <button type="submit" disabled={disabled || pending} className="rounded-lg border border-emerald-700 px-3 py-2 font-semibold text-emerald-800 disabled:opacity-50">{pending ? (pt ? 'A confirmar…' : 'Confirming…') : (pt ? 'Confirmar preço e disponibilidade' : 'Confirm price and availability')}</button>
+    {disabled && <p className="text-xs text-[#555]">{pt ? 'Guarde as alterações antes de confirmar.' : 'Save changes before confirming.'}</p>}
+    <p role="status" aria-live="polite" className="text-xs">{result === 'item-confirmed' ? (pt ? 'Informação confirmada.' : 'Information confirmed.') : result ? (pt ? 'Não foi possível confirmar. Atualize a página e tente novamente.' : 'Could not confirm. Refresh and try again.') : null}</p>
   </form>;
 }
