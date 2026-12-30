@@ -77,21 +77,34 @@ async function changeResearchFollow(form: FormData) {
  if(form.get('following')==='1') query.set('following','1');
  redirect('/findme?'+query.toString());
 }
-// Resolve the heading from owned business records only; never use email or a followed business.
-async function singleOwnedBusinessName(userId: string): Promise<string> {
+// Resolve the heading and logo from the same owned business; never use a followed business.
+async function singleOwnedBusinessIdentity(userId: string): Promise<{name:string;photo:string}|null> {
   const queries = [
-    "SELECT DISTINCT l.id, l.name FROM restaurant_owners o JOIN restaurant_listings l ON l.id=o.restaurant_id WHERE o.clerk_user_id=? LIMIT 2",
-    "SELECT id, agency_name AS name FROM travel_agency_submissions WHERE owner_id=? LIMIT 2",
-    "SELECT id, accommodation_name AS name FROM accommodation_submissions WHERE owner_id=? LIMIT 2",
-    "SELECT id, legal_name AS name FROM bank_institutions_v1 WHERE owner_id=? LIMIT 2",
-    "SELECT id, name FROM industry_producers WHERE owner_id=? LIMIT 2",
+    "SELECT DISTINCT l.id, l.name, 'restaurant' AS kind FROM restaurant_owners o JOIN restaurant_listings l ON l.id=o.restaurant_id WHERE o.clerk_user_id=? LIMIT 2",
+    "SELECT id, agency_name AS name, 'travel' AS kind FROM travel_agency_submissions WHERE owner_id=? LIMIT 2",
+    "SELECT id, accommodation_name AS name, 'accommodation' AS kind FROM accommodation_submissions WHERE owner_id=? LIMIT 2",
+    "SELECT id, legal_name AS name, 'bank' AS kind FROM bank_institutions_v1 WHERE owner_id=? LIMIT 2",
+    "SELECT id, name, 'industry' AS kind FROM industry_producers WHERE owner_id=? LIMIT 2",
   ];
   try {
     const groups = await Promise.all(queries.map(async query => sqlRows(await executePrivateSql(query,[userId]))));
     const businesses = groups.flat();
-    // A multi-business account is still a personal account; do not choose an arbitrary business.
-    return businesses.length === 1 ? businesses[0].name?.trim() || '' : '';
-  } catch { return ''; }
+    // A multi-business account is still a personal account; never choose an arbitrary business.
+    if (businesses.length !== 1) return null;
+    const business = businesses[0];
+    const name = business.name?.trim();
+    if (!name || !business.id) return null;
+    const logoQuery =
+      business.kind === 'restaurant' ? "SELECT g.photo_url AS photo FROM restaurant_logos g JOIN restaurant_owners o ON o.restaurant_id=g.restaurant_id WHERE g.restaurant_id=? AND o.clerk_user_id=? LIMIT 1" :
+      business.kind === 'travel' ? "SELECT logo_image AS photo FROM travel_agency_submissions WHERE id=? AND owner_id=? LIMIT 1" :
+      business.kind === 'accommodation' ? "SELECT logo_image AS photo FROM accommodation_submissions WHERE id=? AND owner_id=? LIMIT 1" : null;
+    let photo = '';
+    if (logoQuery) {
+      // A missing legacy logo table or image must never hide a valid business name.
+      try { photo = sqlRows(await executePrivateSql(logoQuery,[business.id,userId]))[0]?.photo?.trim() || ''; } catch {}
+    }
+    return {name,photo};
+  } catch { return null; }
 }
 
 export default async function FindMe({ searchParams }: PageProps<'/findme'>) {
@@ -223,6 +236,7 @@ export default async function FindMe({ searchParams }: PageProps<'/findme'>) {
   let currentUserId:string|undefined;
   let identityName = '';
   let identityPhoto = '';
+  let identityIsBusiness = false;
   let personalRoute: string | undefined;
   const targetRoutes = new Map<string,string>();
   if (accountsConfigured()) {
@@ -234,8 +248,10 @@ export default async function FindMe({ searchParams }: PageProps<'/findme'>) {
       if (userId) {
         const [profile, settings, account] = await Promise.all([getProfessionalProfile(userId).catch(()=>null),getFppVisitorSettings(userId).catch(()=>null),currentUser().catch(()=>null)]);
         const personalName = [profile?.displayName, account?.fullName, account?.username].map(name=>name?.trim()).find(name=>name && !name.includes('@')) || '';
-        identityName = (all ? await singleOwnedBusinessName(userId) : '') || personalName;
-        identityPhoto = settings?.photo || account?.imageUrl || '';
+        const businessIdentity = all ? await singleOwnedBusinessIdentity(userId) : null;
+        identityName = businessIdentity?.name || personalName;
+        identityPhoto = businessIdentity ? businessIdentity.photo : settings?.photo || account?.imageUrl || '';
+        identityIsBusiness = Boolean(businessIdentity);
         const profiles = await relationshipContext();
         const source = 'person:'+userId;
         personalRoute = profiles.find(p=>p.key===source && p.owners.includes(userId))?.route;
@@ -379,7 +395,7 @@ export default async function FindMe({ searchParams }: PageProps<'/findme'>) {
         {signedIn && <section aria-label={pt?'O seu espaço MeAcha':'Your FindMe space'} className="mt-6 rounded-xl border border-[#ded8c5] bg-white p-4 sm:p-5">
           <details className="group/account">
           <summary className="flex cursor-pointer list-none items-center gap-3 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 [&::-webkit-details-marker]:hidden">
-            {identityPhoto?<img src={identityPhoto} alt="" className="size-12 shrink-0 rounded-full object-cover"/>:<span aria-hidden="true" className="flex size-12 shrink-0 items-center justify-center rounded-full bg-[#252a32] text-lg font-semibold text-[#D2AC37]">{identityName?identityName.slice(0,1).toUpperCase():<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="size-6"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg>}</span>}
+            {identityPhoto?<img src={identityPhoto} alt="" className={identityIsBusiness?"size-12 shrink-0 rounded-full bg-white object-contain":"size-12 shrink-0 rounded-full object-cover"}/>:<span aria-hidden="true" className="flex size-12 shrink-0 items-center justify-center rounded-full bg-[#252a32] text-lg font-semibold text-[#D2AC37]">{identityName?identityName.slice(0,1).toUpperCase():<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="size-6"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg>}</span>}
             <div className="min-w-0 flex-1"><h2 className="break-words text-lg font-semibold">{identityName?(pt?'Olá, ':'Hello, ')+identityName:(pt?'A sua conta AngolaLab':'Your AngolaLab account')}</h2><p className="text-sm text-[#555]">{pt?'O seu espaço MeAcha':'Your FindMe space'}</p></div>
             <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="size-5 shrink-0 text-[#76570f] transition-transform group-open/account:rotate-180"><path d="m6 9 6 6 6-6"/></svg>
           </summary>
