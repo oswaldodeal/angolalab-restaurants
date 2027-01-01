@@ -34,15 +34,18 @@ function locations(text:string){return places.filter(place=>new RegExp('\\b'+nor
 export function parseCollaborationRequest(title:string,body:string):CollaborationRequest|null{
  const text=normal(title+' '+body);
  if(/\b(nao|not|never|sem|without)\b/.test(text))return null;
- if(!/\b(procuro|procuramos|a procura de|em busca de|busco|looking for|searching for|seeking)\b/.test(text))return null;
- if(!/\b(projectos?|projetos?|projects?|investigacao|pesquisa|research)\b/.test(text))return null;
+ // Explicit requests to collaborate do not need to mention a project or a location.
+ // Require a positive request, not simply a discussion of collaboration.
+ const explicitCollaboration=/\b(colaborar|colaboracao|collaborate|collaboration|collaborating|collaborator|collaborators)\b/.test(text);
+ const directCollaboration=/\b(?:(?:gostaria de|gostariamos de|quero|queremos|pretendo|pretendemos|desejo|desejamos|procuro|procuramos|busco|buscamos|interessad[oa] em) (?:poder )?colaborar|(?:procuro|procuramos|busco|buscamos|a procura de|em busca de) (?:uma? )?(?:colaboracao|colaboradores?)|(?:would like to|want to|wish to|hope to|interested in) collaborat(?:e|ing)|(?:looking for|searching for|seeking) (?:a |some )?(?:collaboration|collaborators?))\b/.test(text);
+ const search=/\b(procuro|procuramos|a procura de|em busca de|busco|looking for|searching for|seeking)\b/.test(text);
+ const project=/\b(projectos?|projetos?|projects?|investigacao|pesquisa|research)\b/.test(text);
+ // Reject procurement, job-seeking and advertisements rather than treating them as research collaboration.
+ if(/\b(comprar|vender|vendemos|fornecemos|distribuimos|buy|sell|we supply|we distribute|empregos?|job|jobs|vacancy|vacancies|vagas? de emprego)\b/.test(text))return null;
  const found=sectors(text), regions=locations(text);
  if(found.length!==1||regions.length>1)return null;
- const explicitCollaboration=/\b(colaborar|colaboracao|collaborate|collaboration|collaborating|collaborator|collaborators)\b/.test(text);
- // A clear request to find a technology project is a collaboration signal even
- // without the word colaboração or a place. Other sector rules stay unchanged.
  const directProjectSearch=/\b(?:procuro|procuramos|a procura de|em busca de|busco|looking for|searching for|seeking) (?:(?:um|uma|uns|umas|a|an|some|novos?|new|tecnologicos?|technology|software|computer|networks?|computing|programming|networking|database|cybersecurity) )*(?:projectos?|projetos?|projects?|investigacao|pesquisa|research)\b/.test(text);
- if(found[0]==='technology'?!explicitCollaboration&&!directProjectSearch:!explicitCollaboration||regions.length!==1)return null;
+ if(!directCollaboration&&!(search&&project&&(explicitCollaboration||(found[0]==='technology'&&directProjectSearch))))return null;
  return {sector:found[0],place:regions[0]??null,...(found[0]==='technology'?{topics:topics(text)}:{})};
 }
 export function collaborationRelevance(request:CollaborationRequest,row:Record<string,string|null>){
@@ -74,8 +77,8 @@ export function rankCollaborationProjects<T extends Record<string,string|null>>(
 
 // Use the same eligibility rule when rendering the community link and validating
 // the published request at the server. A business publication remains excluded.
-export const collaborationPostWhere="p.id=? AND p.status='published' AND COALESCE(p.restaurant_id,'')='' AND COALESCE(p.post_type,p.extended_kind,p.kind_override,p.kind) IN ('project','technology')";
+export const collaborationPostWhere="p.id=? AND p.status='published' AND COALESCE(p.restaurant_id,'')='' AND COALESCE(p.post_type,p.extended_kind,p.kind_override,p.kind) IN ('project','technology','question')";
 export function parseCollaborationPost(kind:string,title:string,body:string,businessId?:string|null){
- if(businessId||!['project','technology'].includes(kind))return null;
+ if(businessId||!['project','technology','question'].includes(kind))return null;
  return parseCollaborationRequest(title,body);
 }
