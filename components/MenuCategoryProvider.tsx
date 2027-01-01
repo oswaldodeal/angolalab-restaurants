@@ -1,6 +1,7 @@
 'use client';
 import { createContext, useContext, useState, type ReactNode, type Dispatch, type SetStateAction } from 'react';
 import { useRestaurantBasket } from '@/components/RestaurantBasket';
+import MenuConfirmationMark from '@/components/MenuConfirmationMark';
 import type { SavedMenuItem } from '@/lib/store';
 
 const MenuCategoryContext = createContext<{ category: string; setCategory: Dispatch<SetStateAction<string>> } | null>(null);
@@ -36,6 +37,7 @@ export function TextRestaurantMenu({ items, country, language }: { items: SavedM
                             <span className="shrink-0 text-emerald-800">{item.offerPrice && item.availability === 'available' && <span className="mr-2 text-[#76570f]">{pt ? 'Promoção' : 'Offer'} · <s>{new Intl.NumberFormat(pt ? 'pt-PT' : 'en-GB', { style: 'currency', currency: menuCurrency }).format(Number(item.price))}</s></span>}{new Intl.NumberFormat(pt ? 'pt-PT' : 'en-GB', { style: 'currency', currency: menuCurrency }).format(Number(item.availability === 'available' ? item.offerPrice ?? item.price : item.price))}</span>
                           </div>
                           {item.referenceCode && <p className="mt-1 text-xs text-[#555]"><code>{item.referenceCode}</code></p>}
+                          <MenuConfirmationMark confirmedAt={item.confirmedAt} language={language}/>
                           {basket && item.referenceCode && item.availability === 'available' &&
                             <button type="button" onClick={() => basket.add(item.referenceCode!)} className="mt-2 text-sm font-semibold text-emerald-800 underline">
                               {pt ? 'Adicionar ao cesto' : 'Add to basket'}{basket.basket[item.referenceCode] ? ` (${basket.basket[item.referenceCode]})` : ''}

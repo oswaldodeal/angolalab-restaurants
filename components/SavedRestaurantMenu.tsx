@@ -1,6 +1,7 @@
 'use client';
 import { useMenuCategory } from '@/components/MenuCategoryProvider';
 import { useRestaurantBasket } from '@/components/RestaurantBasket';
+import MenuConfirmationMark from '@/components/MenuConfirmationMark';
 import type { SavedMenuItem } from '@/lib/store';
 
 export default function SavedRestaurantMenu({ items, country, language }: { items: SavedMenuItem[]; country: string; language: 'en' | 'pt' }) {
@@ -32,7 +33,7 @@ export default function SavedRestaurantMenu({ items, country, language }: { item
         {item.photo?.startsWith('/demo/') && <p className="mt-1 text-xs text-[#555]">{pt ? 'Imagem ilustrativa' : 'Illustrative image'}</p>}
         {offer && <p className="mt-2 text-sm text-[#555] line-through">{new Intl.NumberFormat(pt ? 'pt-PT' : 'en-GB', { style: 'currency', currency }).format(Number(item.price))}</p>}
         <p className="mt-2 text-lg font-semibold text-emerald-800">{offer && !item.photo && <span className="mr-2 text-sm text-[#76570f]">{pt ? 'Promoção' : 'Offer'}</span>}{new Intl.NumberFormat(pt ? 'pt-PT' : 'en-GB', { style: 'currency', currency }).format(Number(offer ?? item.price))}</p>
-        {item.confirmedAt && <p className="mt-2 text-xs font-medium text-[#76570f]"><span aria-hidden="true" className="mr-1">🧑‍🍳</span>{pt ? 'Preço e disponibilidade confirmados pelo restaurante em' : 'Price and availability confirmed by the restaurant on'} <time dateTime={item.confirmedAt}>{new Intl.DateTimeFormat(pt ? 'pt-PT' : 'en-GB', {dateStyle:'medium',timeZone:'UTC'}).format(new Date(item.confirmedAt))}</time>.</p>}
+        <MenuConfirmationMark confirmedAt={item.confirmedAt} language={language}/>
         {canAdd && <button type="button" onClick={() => basket.add(reference)} className="mt-2 text-sm font-semibold text-emerald-800 underline">
           {pt ? 'Adicionar ao cesto' : 'Add to basket'}{basket.basket[reference] ? ` (${basket.basket[reference]})` : ''}
         </button>}
