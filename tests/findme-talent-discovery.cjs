@@ -246,3 +246,19 @@ test('author photo and name link to the existing public profile in both language
   assert.ok(!renderToStaticMarkup(React.createElement(Card,{language,compact,staffPreview:true,row:row(1,{author_profile_id:id(102)})})).includes(href));
  }
 });
+
+
+test('talent discovery retains both localized learning shortcuts even when the project feed is unavailable',()=>{
+ for(const [language,gallery,label] of [['pt','/pt/ia/galeria','IA Galeria da AngolaLab'],['en','/en/ai/gallery','AngolaLab AI Gallery']]){
+  for(const rows of [[row(1)],[],null]){
+   const html=render({language,rows});
+   assert.ok(html.includes('href="'+gallery+'?from=meacha"'));
+   assert.ok(html.includes(label));
+   assert.ok(html.includes('href="https://angolalab-63iw-git-feature-global-a84e48-oswaldodeal-s-projects.vercel.app/'+language+'/tech-academy?from=meacha"'));
+   assert.ok(html.includes('Tech Academy'));
+   assert.ok(html.includes('collaboration=open')&&html.includes('collaboration=available')&&html.includes('view=mine'));
+   assert.ok(html.includes('grid grid-cols-2 gap-2 sm:gap-3'));
+   assert.equal((html.match(/tech-academy\?from=meacha/g)||[]).length,1);
+  }
+ }
+});
