@@ -87,8 +87,10 @@ test('published project avatar SQL uses current opt-in, never lists photo bytes 
  const {DatabaseSync}=require('node:sqlite');
  const db=new DatabaseSync(':memory:');
  db.exec('CREATE TABLE professional_profiles(user_id TEXT PRIMARY KEY); CREATE TABLE fpp_visitor_settings(user_id TEXT PRIMARY KEY, preferences TEXT)');
+ let failPhotoLookup=false;
  const turso={
   executePrivateSql:async(sql,params=[])=>{
+   if(failPhotoLookup&&sql.includes('JOIN fpp_visitor_settings'))throw Error('Photo settings unavailable');
    const stmt=db.prepare(sql);
    if(/^\s*(SELECT|PRAGMA)/i.test(sql))return stmt.all(...params);
    return stmt.run(...params);
@@ -118,6 +120,10 @@ test('published project avatar SQL uses current opt-in, never lists photo bytes 
  db.prepare('UPDATE fpp_visitor_settings SET preferences=? WHERE user_id=?').run(JSON.stringify({visible:[],photo}),'private-account-1');
  assert.equal(await talent.getPublishedTalentAuthorPhoto(id(1)),null);
  assert.equal((await talent.publicTalentProjects(id(1)))[0].author_has_photo,'0');
+ failPhotoLookup=true;
+ const safeRows=await talent.publicTalentProjects();
+ assert.equal(safeRows.length,4);
+ assert.ok(safeRows.every(row=>row.author_has_photo==='0'));
 });
 
 test('avatar endpoint sends only supported image data and is never cacheable',async()=>{

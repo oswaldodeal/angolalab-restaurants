@@ -51,9 +51,22 @@ const translationJoin=" LEFT JOIN talent_project_translations tr ON tr.project_i
 const fields='id,author_name,kind,stage,title,description,collaboration,image_source,status,created_at,updated_at,CASE WHEN EXISTS (SELECT 1 FROM talent_project_folders f WHERE f.project_id=talent_projects.id) THEN \'1\' ELSE \'0\' END AS folder_active,COALESCE(talent_projects.source_language,tr.original_language) AS source_language,tr.translated_title,tr.translated_description';
 // Only the same opt-in photo used by the public community may appear on a project.
 const publicAuthorPhotoWhere = `${visiblePhoto} AND json_extract(s.preferences, '$.photo') <> ''`;
-const publicFields = fields+`,CASE WHEN EXISTS (
- SELECT 1 FROM fpp_visitor_settings s WHERE s.user_id=talent_projects.owner_id AND ${publicAuthorPhotoWhere}
-) THEN '1' ELSE '0' END AS author_has_photo`;
+// A photo lookup is optional; never hide the catalogue if visitor settings are unavailable.
+async function withPublicAuthorPhotos(rows:TalentRow[]):Promise<TalentRow[]>{
+ const ids=rows.filter(row=>row.image_source!=='none'&&talentId(row.id)).map(row=>row.id!);
+ if(!ids.length)return rows;
+ try{
+  await prepareVisitorSettings();
+  const flags=sqlRows(await executePrivateSql(`SELECT p.id FROM talent_projects p
+   JOIN fpp_visitor_settings s ON s.user_id=p.owner_id
+   WHERE p.status='published' AND p.image_source<>'none' AND ${publicAuthorPhotoWhere}
+   AND p.id IN (${ids.map(()=>'?').join(',')})`,ids));
+  const visible=new Set(flags.map(row=>row.id));
+  return rows.map(row=>({...row,author_has_photo:visible.has(row.id)?'1':'0'}));
+ }catch{
+  return rows.map(row=>({...row,author_has_photo:'0'}));
+ }
+}
 
 export async function getPublishedTalentAuthorPhoto(id:string){
  if(!talentId(id))return null;
@@ -66,10 +79,10 @@ export async function getPublishedTalentAuthorPhoto(id:string){
 
 export async function publicTalentProjects(id?:string,page=1,collaboration?:TalentCollaborationFilter){
  if(id&&!talentId(id))return [];
- await Promise.all([prepareTalentProjects(),prepareVisitorSettings()]);
+ await prepareTalentProjects();
  const filter=!id&&talentCollaborationFilter(collaboration)?collaboration:undefined;
- const sql='SELECT '+publicFields+" FROM talent_projects"+translationJoin+" WHERE status='published'"+(id?' AND id=?':filter==='open'?" AND collaboration<>'none'":filter?' AND collaboration=?':'')+' ORDER BY updated_at DESC,id LIMIT 25 OFFSET ?';
- return sqlRows(await executePrivateSql(sql,[...(id?[id]:filter&&filter!=='open'?[filter]:[]),String((page-1)*24)]));
+ const sql='SELECT '+fields+" FROM talent_projects"+translationJoin+" WHERE status='published'"+(id?' AND id=?':filter==='open'?" AND collaboration<>'none'":filter?' AND collaboration=?':'')+' ORDER BY updated_at DESC,id LIMIT 25 OFFSET ?';
+ return withPublicAuthorPhotos(sqlRows(await executePrivateSql(sql,[...(id?[id]:filter&&filter!=='open'?[filter]:[]),String((page-1)*24)])));
 }
 export async function ownerTalentProjects(userId:string){
  await prepareTalentProjects();
@@ -82,7 +95,7 @@ export async function staffTalentProjects(page=1){
 
 export async function publicCollaborationMatches(postId:unknown){
  if(!talentId(postId))return null;
- await Promise.all([prepareFppCommunity(),prepareTalentProjects(),prepareVisitorSettings()]);
+ await Promise.all([prepareFppCommunity(),prepareTalentProjects()]);
  const requestWhere=collaborationPostWhere;
  const [post]=sqlRows(await executePrivateSql("SELECT p.title,p.body,COALESCE(p.post_type,p.extended_kind,p.kind_override,p.kind) AS kind FROM fpp_posts p WHERE "+requestWhere,[postId]));
  if(!post?.title||!post.body)return null;
@@ -90,10 +103,12 @@ export async function publicCollaborationMatches(postId:unknown){
  if(!request)return null;
  // Exclude the requesting account in SQL, independent of the viewer and display names.
  // Bound the pilot scan and only return public project fields, never private account identifiers.
- const rows=sqlRows(await executePrivateSql("SELECT "+publicFields+" FROM talent_projects"+translationJoin+
+ const rows=sqlRows(await executePrivateSql("SELECT "+fields+" FROM talent_projects"+translationJoin+
  " WHERE status='published' AND kind IN ('project','research') AND collaboration IN ('general','research','university')"+
  " AND EXISTS (SELECT 1 FROM fpp_posts p WHERE "+requestWhere+" AND p.title=? AND p.body=? AND p.user_id<>talent_projects.owner_id)"+
  " ORDER BY updated_at DESC,id LIMIT 201",[postId,post.title,post.body]));
  const matches=rankCollaborationProjects(request,rows.slice(0,200));
- return {request,title:post.title,rows:matches.slice(0,24),limited:rows.length>200||matches.length>24};
+ const selected=matches.slice(0,24);
+ const enriched=await withPublicAuthorPhotos(selected.map(match=>match.row));
+ return {request,title:post.title,rows:selected.map((match,i)=>({...match,row:enriched[i]})),limited:rows.length>200||matches.length>24};
 }
