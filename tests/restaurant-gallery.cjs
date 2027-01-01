@@ -10,15 +10,15 @@ function load(file,mocks={}){
  new Function('module','exports','require',js)(m,m.exports,n=>Object.hasOwn(mocks,n)?mocks[n]:require(n));return m.exports;
 }
 const gallery=load('lib/restaurant-illustrations.ts');
-test('six unique bilingual JPEG menu illustrations are category restricted and under 250 KB',()=>{
- assert.equal(gallery.restaurantIllustrations.length,6);
- assert.equal(new Set(gallery.restaurantIllustrations.map(i=>i.id)).size,6);
+test('ten unique bilingual JPEG menu illustrations are category restricted and under 250 KB',()=>{
+ assert.equal(gallery.restaurantIllustrations.length,10);
+ assert.equal(new Set(gallery.restaurantIllustrations.map(i=>i.id)).size,10);
  for(const item of gallery.restaurantIllustrations){
   assert.ok(item.pt&&item.en);
   const src=gallery.restaurantIllustrationPath(item.id,item.category);
   const bytes=fs.readFileSync(path.join(__dirname,'..','public',src));
   assert.ok(bytes.length<250*1024&&bytes[0]===255&&bytes[1]===216);
-  assert.equal(gallery.restaurantIllustrationPath(item.id,'mains'),null);
+  assert.equal(gallery.restaurantIllustrationPath(item.id,item.category==='mains'?'drinks':'mains'),null);
  }
  assert.equal(gallery.restaurantIllustrationPath('../private'),null);
 });
@@ -61,4 +61,19 @@ test('MeAcha never substitutes an unrelated dish, conflicting translation, or wr
   assert.deepEqual(gallery.menuDiscoveryImage(item,'/restaurant.jpg'),{image:'/restaurant.jpg',restaurantImage:true,menuIllustration:false});
   assert.deepEqual(gallery.menuDiscoveryImage(item),{image:null,restaurantImage:false,menuIllustration:false});
  }
+});
+
+test('fish discovery requires a species-specific dish name and refuses unspecified, mixed or conflicting fish',()=>{
+ const cover='/restaurant.jpg';
+ const unknown=[
+  {name:'Peixe grelhado com salada',nameEn:'Grilled fish with salad',category:'mains'},
+  {name:'Peixe do dia grelhado',category:'mains'},
+  {name:'Grilled sardines with salad',category:'mains'},
+  {name:'Carapau ou garoupa grelhada com salada',category:'mains'},
+  {name:'Tilápia grelhada com salada',nameEn:'Grilled salmon with salad',category:'mains'},
+  {name:'Grilled grouper with salad',category:'drinks'},
+  {name:'Grilled salmon with potatoes',category:'mains'},
+ ];
+ for(const item of unknown)assert.deepEqual(gallery.menuDiscoveryImage(item,cover),{image:cover,restaurantImage:true,menuIllustration:false});
+ assert.deepEqual(gallery.menuDiscoveryImage({name:'Carapau grelhado com salada',category:'mains',photo:'/fish-original.jpg'},cover),{image:'/fish-original.jpg',restaurantImage:false,menuIllustration:false});
 });

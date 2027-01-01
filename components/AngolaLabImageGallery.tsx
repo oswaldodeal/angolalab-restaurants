@@ -20,7 +20,7 @@ export default function AngolaLabImageGallery({language,category,fromMeAcha=fals
   <section className="page-rail py-8 sm:py-10">
     <nav aria-label={pt?'Categorias de imagens':'Image categories'} className="flex flex-wrap gap-2">
       <Link href={categoryPath()} className={button(!selected)} aria-current={!selected?'page':undefined}>{pt?'Todas':'All'}</Link>
-      <Link href={categoryPath('restaurant')} className={button(selected==='restaurant')} aria-current={selected==='restaurant'?'page':undefined}>{pt?'Restaurantes · Bebidas e sobremesas':'Restaurants · Drinks and desserts'}</Link>
+      <Link href={categoryPath('restaurant')} className={button(selected==='restaurant')} aria-current={selected==='restaurant'?'page':undefined}>{pt?'Restaurantes · Ementa':'Restaurants · Menus'}</Link>
       {Object.entries(illustrationCategories).map(([key,label])=><Link key={key} href={categoryPath(key)} className={button(selected===key)} aria-current={selected===key?'page':undefined}>{label[language]}</Link>)}
     </nav>
     <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">

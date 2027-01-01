@@ -5,6 +5,10 @@ export const restaurantIllustrations = [
  {id:'pineapple-juice',category:'drinks',pt:'Sumo de ananás',en:'Pineapple juice'},
  {id:'mucua-icecream',category:'desserts',pt:'Gelado de múcua',en:'Baobab ice cream'},
  {id:'mango-icecream',category:'desserts',pt:'Gelado de manga',en:'Mango ice cream'},
+ {id:'grilled-tilapia-salad',category:'mains',pt:'Tilápia grelhada com salada',en:'Grilled tilapia with salad'},
+ {id:'grilled-horse-mackerel-salad',category:'mains',pt:'Carapau grelhado com salada',en:'Grilled horse mackerel with salad'},
+ {id:'grilled-grouper-salad',category:'mains',pt:'Garoupa grelhada com salada',en:'Grilled grouper with salad'},
+ {id:'grilled-salmon-salad',category:'mains',pt:'Salmão grelhado com salada',en:'Grilled salmon with salad'},
 ] as const;
 export function restaurantIllustration(id:unknown,category?:string|null){
  return restaurantIllustrations.find(item=>item.id===id&&(!category||item.category===category));
