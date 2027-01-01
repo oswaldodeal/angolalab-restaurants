@@ -67,3 +67,70 @@ test('both homepages link to the unrestricted public Talent & Projects catalogue
   assert.ok(card.includes(title));assert.ok(!card.includes('category=talent'));assert.ok(!card.includes('?collaboration=open'));
  }
 });
+
+test('consented author photo overlays upper left on compact and full cards without replacing image or IA mark',()=>{
+ for(const language of ['pt','en'])for(const compact of [true,false]){
+  const html=renderToStaticMarkup(React.createElement(Card,{language,compact,row:row(1,{author_has_photo:'1'})}));
+  assert.ok(html.includes('/api/talent/author-photo/'+id(1)));
+  assert.ok(html.includes('/api/talent/image/'+id(1)));
+  assert.match(html,/absolute left-2 top-2[^"]*rounded-full/);
+  assert.ok(html.includes('AngolaLab IA'));
+  assert.ok(html.includes(language==='pt'?'Fotografia de perfil de Autor 1':'Profile photo of Autor 1'));
+ }
+ for(const overrides of [{author_has_photo:'0'},{author_has_photo:null},{author_has_photo:'1',status:'draft'},{author_has_photo:'1',image_source:'none'}]){
+  assert.ok(!renderToStaticMarkup(React.createElement(Card,{language:'pt',row:row(1,overrides)})).includes('/api/talent/author-photo/'));
+ }
+ assert.ok(!renderToStaticMarkup(React.createElement(Card,{language:'pt',staffPreview:true,row:row(1,{author_has_photo:'1'})})).includes('/api/talent/author-photo/'));
+});
+
+test('published project avatar SQL uses current opt-in, never lists photo bytes or account identifiers, and revocation works',async()=>{
+ const {DatabaseSync}=require('node:sqlite');
+ const db=new DatabaseSync(':memory:');
+ db.exec('CREATE TABLE professional_profiles(user_id TEXT PRIMARY KEY); CREATE TABLE fpp_visitor_settings(user_id TEXT PRIMARY KEY, preferences TEXT)');
+ const turso={
+  executePrivateSql:async(sql,params=[])=>{
+   const stmt=db.prepare(sql);
+   if(/^\s*(SELECT|PRAGMA)/i.test(sql))return stmt.all(...params);
+   return stmt.run(...params);
+  },
+  sqlRows:rs=>rs
+ };
+ const storage=load('lib/fpp-visitor-storage.ts',{'server-only':{},'@/lib/pilot-access-blocks':{},'@/lib/professional-profile':{},'@/lib/turso':turso,'@/lib/fpp-visitor-settings':{}});
+ const talent=load('lib/talent-projects.ts',{'server-only':{},'@/lib/turso':turso,'@/lib/professional-profile':{prepareProfessionalProfiles:async()=>{}},'@/lib/talent-project-fields':fields,'@/lib/fpp-visitor-storage':{...storage,prepareVisitorSettings:async()=>{}},'@/lib/fpp-community':{},'@/lib/collaboration-matching':{}});
+ await talent.prepareTalentProjects();
+ const photo='data:image/png;base64,aGVsbG8=';
+ const insert=db.prepare("INSERT INTO talent_projects(id,owner_id,author_name,kind,stage,title,description,collaboration,image_source,status,created_at,updated_at,image_mime,image_data) VALUES(?,?,'Author','project','idea','Title','Description','general',?,?, 'now','now',?,?)");
+ for(const [n,status,visible,source] of [[1,'published',['photo'],'own'],[2,'published',[],'own'],[3,'pending',['photo'],'own'],[4,'withdrawn',['photo'],'own'],[5,'published',['photo'],'none'],[6,'published',['photo'],'own']]){
+  const owner='private-account-'+n;
+  db.prepare('INSERT INTO professional_profiles VALUES (?)').run(owner);
+  if(n!==6)db.prepare('INSERT INTO fpp_visitor_settings VALUES (?,?)').run(owner,JSON.stringify({visible,photo}));
+  insert.run(id(n),owner,source,status,source==='none'?null:'image/png',source==='none'?null:'aGVsbG8=');
+ }
+ const rows=await talent.publicTalentProjects();
+ assert.equal(rows.find(x=>x.id===id(1)).author_has_photo,'1');
+ assert.equal(rows.find(x=>x.id===id(2)).author_has_photo,'0');
+ assert.equal(rows.find(x=>x.id===id(6)).author_has_photo,'0');
+ assert.ok(!JSON.stringify(rows).includes('private-account-'));
+ assert.ok(!JSON.stringify(rows).includes(photo));
+ assert.equal(await talent.getPublishedTalentAuthorPhoto(id(1)),photo);
+ for(const n of [2,3,4,5,6,7])assert.equal(await talent.getPublishedTalentAuthorPhoto(id(n)),null);
+ assert.equal(await talent.getPublishedTalentAuthorPhoto('invalid'),null);
+ db.prepare('UPDATE fpp_visitor_settings SET preferences=? WHERE user_id=?').run(JSON.stringify({visible:[],photo}),'private-account-1');
+ assert.equal(await talent.getPublishedTalentAuthorPhoto(id(1)),null);
+ assert.equal((await talent.publicTalentProjects(id(1)))[0].author_has_photo,'0');
+});
+
+test('avatar endpoint sends only supported image data and is never cacheable',async()=>{
+ let photo='data:image/png;base64,aGVsbG8=';
+ const {GET}=load('app/api/talent/author-photo/[id]/route.ts',{'@/lib/account-auth':{accountsConfigured:()=>true},'@/lib/talent-project-fields':fields,'@/lib/talent-projects':{getPublishedTalentAuthorPhoto:async()=>photo}});
+ const request=new Request('https://example.test');
+ const get=(project=id(1))=>GET(request,{params:Promise.resolve({id:project})});
+ let result=await get();
+ assert.equal(result.status,200);assert.equal(result.headers.get('content-type'),'image/png');assert.equal(await result.text(),'hello');
+ assert.match(result.headers.get('cache-control'),/no-store/);
+ assert.equal(result.headers.get('x-content-type-options'),'nosniff');
+ for(const invalid of [null,'data:image/svg+xml;base64,PHN2Zz4=','https://example.test/photo.png','data:image/png;base64,invalid!']){
+  photo=invalid;result=await get();assert.equal(result.status,404);assert.match(result.headers.get('cache-control'),/no-store/);
+ }
+ assert.equal((await get('not-an-id')).status,404);
+});

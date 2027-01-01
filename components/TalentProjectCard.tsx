@@ -13,6 +13,8 @@ export default function TalentProjectCard({row,language,share=false,staffPreview
  const displayTitle=useTranslation?row.translated_title:row.title;
  const displayDescription=useTranslation?row.translated_description:row.description;
  const displayLanguage=useTranslation?language:source;
+ const authorPhoto=!staffPreview&&row.status==='published'&&row.image_source!=='none'&&row.author_has_photo==='1'
+  ?<img src={'/api/talent/author-photo/'+row.id} alt={(pt?'Fotografia de perfil de ':'Profile photo of ')+(row.author_name??'')} className="pointer-events-none absolute left-2 top-2 z-[1] h-12 w-12 rounded-full border-2 border-white bg-white object-cover shadow-md sm:h-14 sm:w-14" loading="lazy" referrerPolicy="no-referrer"/>:null;
  if(compact){
   const href=talentPath(language)+'?project='+row.id;
   const kind=talentType(row.kind)?talentTypes[row.kind][language]:'';
@@ -20,7 +22,7 @@ export default function TalentProjectCard({row,language,share=false,staffPreview
   const translation=useTranslation?(pt?'Tradução revista pela AngolaLab':'Translation reviewed by AngolaLab'):(!source||source!==language)?(pt?'Texto original · tradução ainda não revista':'Original text · translation not yet reviewed'):'';
   return <article className="flex h-full min-w-0 flex-col overflow-hidden rounded-xl border border-[#ded8c5] bg-white hover:border-[#b18d32]">
    <Link href={href} className="block focus-visible:outline-2 focus-visible:-outline-offset-2">
-    {row.image_source!=='none'?<div className="relative aspect-video overflow-hidden"><img src={'/api/talent/image/'+row.id} alt={displayTitle??''} className={'block h-full w-full object-cover'+(row.image_source==='angolalab-ai'?' scale-[1.1] origin-top':'')} loading="lazy"/>{row.image_source==='angolalab-ai'&&<AngolaLabIllustrationMark language={language}/>}</div>:<div className="flex aspect-video items-center justify-center bg-[#e9e5db] text-[#76570f]">{kind}</div>}
+    {row.image_source!=='none'?<div className="relative aspect-video overflow-hidden"><img src={'/api/talent/image/'+row.id} alt={displayTitle??''} className={'block h-full w-full object-cover'+(row.image_source==='angolalab-ai'?' scale-[1.1] origin-top':'')} loading="lazy"/>{authorPhoto}{row.image_source==='angolalab-ai'&&<AngolaLabIllustrationMark language={language}/>}</div>:<div className="flex aspect-video items-center justify-center bg-[#e9e5db] text-[#76570f]">{kind}</div>}
     <div className="flex h-40 min-w-0 flex-col p-4">
      <p className="truncate text-xs font-semibold text-[#76570f]">{kind}</p>
      <h3 lang={displayLanguage} title={displayTitle??''} className="mt-1 line-clamp-2 min-h-12 break-words font-semibold leading-6">{displayTitle}</h3>
@@ -36,7 +38,7 @@ export default function TalentProjectCard({row,language,share=false,staffPreview
   </article>;
  }
  return <article className="min-w-0 overflow-hidden rounded-xl border border-[#ded8c5] bg-white">
-  {row.image_source!=='none'&&<div><div className="relative aspect-video overflow-hidden"><img src={(staffPreview?'/staff/review/talent/image/':'/api/talent/image/')+row.id} alt={displayTitle??''} className={'block h-full w-full object-cover'+(row.image_source==='angolalab-ai'?' scale-[1.1] origin-top':'')} loading="lazy"/>{row.image_source==='angolalab-ai'&&<AngolaLabIllustrationMark language={language}/>}</div></div>}
+  {row.image_source!=='none'&&<div><div className="relative aspect-video overflow-hidden"><img src={(staffPreview?'/staff/review/talent/image/':'/api/talent/image/')+row.id} alt={displayTitle??''} className={'block h-full w-full object-cover'+(row.image_source==='angolalab-ai'?' scale-[1.1] origin-top':'')} loading="lazy"/>{authorPhoto}{row.image_source==='angolalab-ai'&&<AngolaLabIllustrationMark language={language}/>}</div></div>}
   <div className="space-y-2 p-5">
    <p className="text-sm font-semibold text-[#76570f]">{talentType(row.kind)?talentTypes[row.kind][language]:''}</p>
    <h2 lang={displayLanguage} className="break-words text-xl font-semibold">{displayTitle}</h2>
