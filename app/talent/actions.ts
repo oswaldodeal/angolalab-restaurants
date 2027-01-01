@@ -12,7 +12,7 @@ import { talentId,talentType,talentStage,talentPath } from '@/lib/talent-project
 import { catalogueImage } from '@/lib/talent-illustration-images';
 
 const choices=['none','employment','university','research','general'];
-function refresh(){for(const p of [talentPath('pt'),talentPath('en'),'/staff/review/talent','/findme'])revalidatePath(p);}
+function refresh(){for(const p of [talentPath('pt'),talentPath('en'),'/staff/review/talent'])revalidatePath(p);}
 function enabled(){return accountsConfigured()&&(process.env.STAFF_REVIEW_PASSWORD?.length??0)>=16;}
 export async function createTalentProject(_previous:string|null,form:FormData):Promise<string>{
  if(!enabled())return 'unavailable';
@@ -20,7 +20,6 @@ export async function createTalentProject(_previous:string|null,form:FormData):P
  if(sourceLanguage!=='pt'&&sourceLanguage!=='en')return 'invalid';
  const title=form.get('title'),description=form.get('description'),kind=form.get('kind'),stage=form.get('stage'),collaboration=form.get('collaboration'),source=form.get('image_source'),photo=form.get('image'),decision=form.get('decision');
  if(typeof title!=='string'||title.trim().length<3||title.length>120||typeof description!=='string'||description.trim().length<10||description.length>3000||!talentType(kind)||!talentStage(stage)||typeof collaboration!=='string'||!choices.includes(collaboration)||!['none','own','angolalab-ai','catalogue'].includes(String(source))||!['draft','pending'].includes(String(decision)))return 'invalid';
- const availableForWork=form.get('available_for_work')==='on';
  if(decision==='pending'&&form.get('consent')!=='on')return 'consent';
  let data:string|null=null,mime:string|null=null;
  if(source==='catalogue'){
@@ -39,10 +38,10 @@ export async function createTalentProject(_previous:string|null,form:FormData):P
   const keys=await verifiedContactKeys(userId);if(!JSON.parse(keys).length)return 'sign-in';
   await prepareTalentProjects();
   const now=new Date().toISOString();
-  const result=await executePrivateSql(`INSERT INTO talent_projects(id,owner_id,author_name,kind,stage,title,description,collaboration,image_source,image_mime,image_data,status,created_at,updated_at,consent_at,source_language,available_for_work)
-   SELECT ?,p.user_id,p.display_name,?,?,?,?,?,?,?,?,?,?,?,?,?,? FROM professional_profiles p WHERE p.user_id=? AND NOT ${pilotContactBlocked}
+  const result=await executePrivateSql(`INSERT INTO talent_projects(id,owner_id,author_name,kind,stage,title,description,collaboration,image_source,image_mime,image_data,status,created_at,updated_at,consent_at,source_language)
+   SELECT ?,p.user_id,p.display_name,?,?,?,?,?,?,?,?,?,?,?,?,? FROM professional_profiles p WHERE p.user_id=? AND NOT ${pilotContactBlocked}
    AND (SELECT COUNT(*) FROM talent_projects t WHERE t.owner_id=p.user_id AND t.status IN ('draft','pending','published'))<30`,
-   [randomUUID(),kind,stage,title.trim(),description.trim(),availableForWork&&collaboration==='none'?'employment':collaboration,source==='catalogue'?'angolalab-ai':String(source),mime,data,String(decision),now,now,decision==='pending'?now:null,sourceLanguage,availableForWork?'1':'0',userId,keys]);
+   [randomUUID(),kind,stage,title.trim(),description.trim(),collaboration,source==='catalogue'?'angolalab-ai':String(source),mime,data,String(decision),now,now,decision==='pending'?now:null,sourceLanguage,userId,keys]);
   if(result.affected_row_count!==1)return 'not-eligible';
   refresh();return decision==='pending'?'submitted':'saved';
  }catch{return 'unavailable';}
@@ -92,37 +91,6 @@ export async function changeTalentFolder(form:FormData){
    }else{
     const write=await executePrivateSql("DELETE FROM talent_project_folders WHERE project_id=? AND EXISTS (SELECT 1 FROM talent_projects WHERE id=talent_project_folders.project_id AND owner_id=? AND status='published')",[id,userId]);
     result=write.affected_row_count===1?'folder-deactivated':'stale';
-   }
-  }
- }catch{}
- refresh();redirect(path+'&result='+result);
-}
-
-
-export async function changeTalentWorkAvailability(form:FormData){
- const lang=form.get('lang')==='pt'?'pt':'en',path=talentPath(lang)+'?view=mine';
- const id=form.get('id'),decision=form.get('decision'),expected=form.get('expected');
- if(!enabled()||!talentId(id)||(decision!=='enable'&&decision!=='disable')||typeof expected!=='string'||expected.length>64)redirect(path+'&result=invalid');
- let result='unavailable';
- try{
-  const {userId}=await auth();
-  if(!userId)result='sign-in';
-  else{
-   await prepareTalentProjects();
-   if(decision==='enable'){
-    const keys=await verifiedContactKeys(userId);
-    if(!JSON.parse(keys).length)result='sign-in';
-    else{
-     const write=await executePrivateSql(`UPDATE talent_projects SET available_for_work=1,
-       collaboration=CASE WHEN collaboration='none' THEN 'employment' ELSE collaboration END,updated_at=?
-       WHERE id=? AND owner_id=? AND updated_at=? AND status IN ('draft','published')
-       AND (status='draft' OR consent_at IS NOT NULL) AND NOT ${pilotContactBlocked}`,[new Date().toISOString(),id,userId,expected,keys]);
-     result=write.affected_row_count===1?'work-enabled':'not-eligible';
-    }
-   }else{
-    // Turning off availability does not close existing collaboration requests or conversations.
-    const write=await executePrivateSql("UPDATE talent_projects SET available_for_work=0,updated_at=? WHERE id=? AND owner_id=? AND updated_at=? AND status IN ('draft','published')",[new Date().toISOString(),id,userId,expected]);
-    result=write.affected_row_count===1?'work-disabled':'stale';
    }
   }
  }catch{}
