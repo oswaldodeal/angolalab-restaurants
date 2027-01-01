@@ -50,6 +50,7 @@ export async function executePrivateSql(sql: string, values: Array<string | null
     if (/no such column:\s*p\.menu_photo_url\b/i.test(detail)) throw new Error('TURSO_MENU_NOT_MIGRATED');
     if (/no such column:\s*d\.(?:description_en|opening_hours_en)\b/i.test(detail)) throw new Error('TURSO_TRANSLATIONS_NOT_MIGRATED');
     if (/no such column:\s*m\.availability\b/i.test(detail)) throw new Error('TURSO_AVAILABILITY_NOT_MIGRATED');
+    if (/no such column:\s*m\.illustration_id\b/i.test(detail)) throw new Error('TURSO_MENU_ILLUSTRATION_NOT_MIGRATED');
     if (/no such column:\s*m\.confirmed_at\b/i.test(detail)) throw new Error('TURSO_MENU_CONFIRMATION_NOT_MIGRATED');
     if (/no such column:\s*m\.name_en\b/i.test(detail)) throw new Error('TURSO_MENU_NAMES_NOT_MIGRATED');
     if (/no such column|has no column/i.test(detail)) throw new Error('TURSO_SCHEMA_MISMATCH');

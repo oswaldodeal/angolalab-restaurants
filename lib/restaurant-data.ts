@@ -1,3 +1,4 @@
+import { restaurantIllustrationPath } from '@/lib/restaurant-illustrations';
 import { readRestaurantMedia, withRestaurantMedia } from '@/lib/restaurant-media';
 import 'server-only';
 import { executePrivateSql, sqlRows } from '@/lib/turso';
@@ -29,6 +30,10 @@ export async function prepareRestaurantDatabase() {
     }
     if (!menuColumns.some(column => column.name === 'confirmed_at')) {
       try { await executePrivateSql('ALTER TABLE restaurant_menu_items ADD COLUMN confirmed_at TEXT'); }
+      catch (error) { if (!(error instanceof Error) || error.message !== 'TURSO_COVER_ALREADY_MIGRATED') throw error; }
+    }
+    if (!menuColumns.some(column => column.name === 'illustration_id')) {
+      try { await executePrivateSql('ALTER TABLE restaurant_menu_items ADD COLUMN illustration_id TEXT'); }
       catch (error) { if (!(error instanceof Error) || error.message !== 'TURSO_COVER_ALREADY_MIGRATED') throw error; }
     }
     // Also invalidate confirmations when older application versions or staff change the commercial facts.
@@ -137,7 +142,7 @@ export async function getPublishedRestaurant(id: string, language: 'pt' | 'en' =
   if (!row) return null;
   const restaurant = withRestaurantMedia(withProfileDetails(publicRestaurant(row),details[0],language),media[0]);
   restaurant.logoUrl = logos[0]?.photo_url ?? undefined;
-  restaurant.menuItems = (await getSavedMenu(id, restaurant.status === 'verified')).map(item => ({ ...item, photo: item.photo && restaurant.menuPhotos.includes(item.photo) ? item.photo : null }));
+  restaurant.menuItems = (await getSavedMenu(id, restaurant.status === 'verified')).map(item => ({ ...item, photo: item.illustrationId ? item.photo : item.photo && restaurant.menuPhotos.includes(item.photo) ? item.photo : null }));
   if (restaurant.profilePlan === 'pro') {
     try {
       const status = sqlRows(await executePrivateSql('SELECT status FROM restaurant_employment_status WHERE restaurant_id=?',[id]))[0]?.status;
@@ -161,7 +166,13 @@ export async function getSavedMenu(id: string, verified: boolean): Promise<Saved
   };
   try {
     let rows;
-    try { rows = await select(`${fields},m.availability,m.name_en,m.offer_price`); }
+    try {
+      try { rows = await select(`${fields},m.availability,m.name_en,m.offer_price,m.illustration_id`); }
+      catch(error) {
+        if (!(error instanceof Error) || error.message !== 'TURSO_MENU_ILLUSTRATION_NOT_MIGRATED') throw error;
+        rows = await select(`${fields},m.availability,m.name_en,m.offer_price`);
+      }
+    }
     catch (error) {
       if (error instanceof Error && error.message === 'TURSO_MENU_NAMES_NOT_MIGRATED') {
         try { rows = await select(`${fields},m.availability`); }
@@ -176,7 +187,7 @@ export async function getSavedMenu(id: string, verified: boolean): Promise<Saved
     }
     const references = rows.length ? await readMenuReferences(id) : [];
     const byItemId = new Map(references.map(reference => [reference.item_id,reference.number]));
-    return rows.map(row => ({...row,confirmedAt:row.confirmed_at && Number.isFinite(Date.parse(row.confirmed_at)) ? row.confirmed_at : null,offerPrice:row.offer_price && Number(row.offer_price) >= 0 && Number(row.offer_price) < Number(row.price) ? row.offer_price : null,referenceCode:byItemId.get(row.id) ? `AL-${byItemId.get(row.id)!.padStart(6,'0')}` : undefined,nameEn:row.name_en ?? '',availability:row.availability === 'unavailable' ? 'unavailable' : 'available'})) as unknown as SavedMenuItem[];
+    return rows.map(row => ({...row,illustrationId:!row.photo&&restaurantIllustrationPath(row.illustration_id,row.category)?row.illustration_id:null,photo:row.photo||restaurantIllustrationPath(row.illustration_id,row.category),confirmedAt:row.confirmed_at && Number.isFinite(Date.parse(row.confirmed_at)) ? row.confirmed_at : null,offerPrice:row.offer_price && Number(row.offer_price) >= 0 && Number(row.offer_price) < Number(row.price) ? row.offer_price : null,referenceCode:byItemId.get(row.id) ? `AL-${byItemId.get(row.id)!.padStart(6,'0')}` : undefined,nameEn:row.name_en ?? '',availability:row.availability === 'unavailable' ? 'unavailable' : 'available'})) as unknown as SavedMenuItem[];
   } catch (error) {
     if (error instanceof Error && error.message === 'TURSO_ITEMS_NOT_MIGRATED') return [];
     throw error;

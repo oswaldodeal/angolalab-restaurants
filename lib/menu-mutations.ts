@@ -1,3 +1,4 @@
+import { restaurantIllustration } from '@/lib/restaurant-illustrations';
 import 'server-only';
 import { randomUUID } from 'node:crypto';
 import { prepareRestaurantDatabase } from '@/lib/restaurant-data';
@@ -29,7 +30,8 @@ export async function mutateMenuItem(form: FormData, ownerId: string | null): Pr
       LEFT JOIN restaurant_profile_media p ON p.id=l.id WHERE l.id=?${ownerGuard}`, ownerId ? [id,ownerId] : [id]))[0];
     if (row) {
       const photos = readMenuPhotos(row.menu_photo_url, row.cover_photo_url);
-      const photo = photoIndex === '' ? null : (/^\d$/.test(photoIndex) ? photos[Number(photoIndex)] : undefined);
+      const illustration = photoIndex.startsWith('gallery:') ? restaurantIllustration(photoIndex.slice(8),category) : undefined;
+      const photo = illustration ? null : photoIndex === '' ? null : (/^\d$/.test(photoIndex) ? photos[Number(photoIndex)] : undefined);
       if (!remove && (photo === undefined || (!row.verified_at && !['mains','drinks'].includes(category)))) {
         result = 'invalid-item';
       } else {
@@ -42,13 +44,13 @@ export async function mutateMenuItem(form: FormData, ownerId: string | null): Pr
         if (remove) {
           changed = await executePrivateSql(`DELETE FROM restaurant_menu_items WHERE restaurant_id=? AND id=? AND updated_at=? AND ${permission}`, [id,itemId,expected,...permissionArgs]);
         } else if (itemId) {
-          changed = await executePrivateSql(`UPDATE restaurant_menu_items SET name_en=CASE WHEN ? IS NOT NULL THEN ? WHEN name != ? THEN NULL ELSE name_en END,name=?,category=?,price=?,offer_price=?,photo=?,availability=COALESCE(?,availability),updated_at=?
+          changed = await executePrivateSql(`UPDATE restaurant_menu_items SET name_en=CASE WHEN ? IS NOT NULL THEN ? WHEN name != ? THEN NULL ELSE name_en END,name=?,category=?,price=?,offer_price=?,photo=?,illustration_id=?,availability=COALESCE(?,availability),updated_at=?
             WHERE restaurant_id=? AND id=? AND updated_at=? AND ${permission} AND ${room}`,
-            [nameEn,nameEn,name,name,category,Number(price).toFixed(2),offer === '' ? null : Number(offer).toFixed(2),photo!,availability,new Date(Math.max(Date.now(),(Date.parse(expected) || 0) + 1)).toISOString(),id,itemId,expected,...permissionArgs,id,itemId]);
+            [nameEn,nameEn,name,name,category,Number(price).toFixed(2),offer === '' ? null : Number(offer).toFixed(2),photo!,illustration?.id??null,availability,new Date(Math.max(Date.now(),(Date.parse(expected) || 0) + 1)).toISOString(),id,itemId,expected,...permissionArgs,id,itemId]);
         } else {
-          changed = await executePrivateSql(`INSERT INTO restaurant_menu_items (id,restaurant_id,name,name_en,category,price,offer_price,photo,availability,updated_at)
-            SELECT ?,?,?,?,?,?,?,?,COALESCE(?,'available'),? WHERE ${permission} AND ${room}`,
-            [randomUUID(),id,name,nameEn,category,Number(price).toFixed(2),offer === '' ? null : Number(offer).toFixed(2),photo!,availability,new Date().toISOString(),...permissionArgs,id,'']);
+          changed = await executePrivateSql(`INSERT INTO restaurant_menu_items (id,restaurant_id,name,name_en,category,price,offer_price,photo,illustration_id,availability,updated_at)
+            SELECT ?,?,?,?,?,?,?,?,?,COALESCE(?,'available'),? WHERE ${permission} AND ${room}`,
+            [randomUUID(),id,name,nameEn,category,Number(price).toFixed(2),offer === '' ? null : Number(offer).toFixed(2),photo!,illustration?.id??null,availability,new Date().toISOString(),...permissionArgs,id,'']);
         }
         if (Number(changed.affected_row_count) === 1) result = remove ? 'item-removed' : 'item-saved';
       }

@@ -1,11 +1,14 @@
 'use client';
 import { useActionState, useState } from 'react';
+import { restaurantIllustrations,restaurantIllustrationPath } from '@/lib/restaurant-illustrations';
 import type { SavedMenuItem } from '@/lib/store';
 
 type Props = { id: string; currency: string; verified: boolean; photoCount: number; photoIndex: string; item?: Omit<SavedMenuItem, 'photo'>; language: 'en' | 'pt'; allowTranslation?: boolean; action: (previous: string, form: FormData) => Promise<string>; confirmAction?: (previous: string, form: FormData) => Promise<string> };
 export default function MenuItemForm({ id, currency, verified, photoCount, photoIndex, item, language, allowTranslation = false, action, confirmAction }: Props) {
   const [result, formAction, pending] = useActionState(action, '');
   const [dirty, setDirty] = useState(false);
+  const [selectedPhoto,setSelectedPhoto]=useState(photoIndex);
+  const [category,setCategory]=useState(item?.category??"mains");
   const pt = language === 'pt';
   const saved = !dirty && result === 'item-saved';
   const error = !dirty && result && !['item-saved','item-removed'].includes(result);
@@ -24,7 +27,7 @@ export default function MenuItemForm({ id, currency, verified, photoCount, photo
       {!allowTranslation && <p className="text-xs text-[#555]">{pt ? 'Se alterar o nome do prato, a equipa poderá preparar uma nova tradução inglesa.' : 'If you change the item name, staff can prepare a new English translation.'}</p>}
       <div className="grid gap-3 sm:grid-cols-2">
         <label>{pt ? 'Categoria' : 'Category'}
-          <select name="category" defaultValue={item?.category ?? 'mains'} className="mt-1 w-full rounded border bg-white p-2">
+          <select name="category" value={category} onChange={e=>{setCategory(e.target.value as SavedMenuItem["category"]);if(selectedPhoto.startsWith("gallery:"))setSelectedPhoto("");}} className="mt-1 w-full rounded border bg-white p-2">
             <option value="mains">{pt ? 'Pratos principais' : 'Main courses'}</option>
             <option value="drinks">{pt ? 'Bebidas' : 'Drinks'}</option>
             {verified && <option value="desserts">{pt ? 'Sobremesas' : 'Desserts'}</option>}
@@ -46,10 +49,12 @@ export default function MenuItemForm({ id, currency, verified, photoCount, photo
         <span className="mt-1 block text-xs text-[#555]">{pt ? 'Os itens indisponíveis continuam visíveis na ementa.' : 'Unavailable items remain visible on the menu.'}</span>
       </label>
       <label className="block">{pt ? 'Fotografia da ementa · opcional' : 'Menu photo · optional'}
-        <select key={`${photoIndex}:${photoCount}`} name="photo" defaultValue={photoIndex} className="mt-1 w-full rounded border bg-white p-2">
+        <select key={`${photoIndex}:${photoCount}`} name="photo" value={selectedPhoto} onChange={e=>setSelectedPhoto(e.target.value)} className="mt-1 w-full rounded border bg-white p-2">
           <option value="">{pt ? 'Sem fotografia' : 'No photo'}</option>
           {Array.from({length: photoCount}, (_, index) => <option key={index} value={index}>{pt ? 'Fotografia' : 'Photo'} {index + 1}</option>)}
+          {restaurantIllustrations.some(i=>i.category===category)&&<optgroup label={pt?'IA Galeria da AngolaLab':'AngolaLab AI Gallery'}>{restaurantIllustrations.filter(i=>i.category===category).map(i=><option key={i.id} value={'gallery:'+i.id}>{i[language]}</option>)}</optgroup>}
         </select>
+        {selectedPhoto.startsWith('gallery:')&&<div className="mt-2"><img src={restaurantIllustrationPath(selectedPhoto.slice(8),category)??undefined} alt="" className="h-24 w-24 rounded object-cover"/><p className="text-xs text-[#555]">{pt?'Imagem ilustrativa · AngolaLab IA':'Illustrative image · AngolaLab AI'}</p></div>}
         <span className="mt-1 block text-xs text-[#555]">{pt ? 'Pode publicar apenas o nome, preço e disponibilidade, sem fotografia.' : 'You can publish the name, price and availability without a photo.'}</span>
       </label>
       <div className="flex flex-wrap gap-3">

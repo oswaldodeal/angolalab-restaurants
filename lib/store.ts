@@ -15,7 +15,7 @@ export function readMenuPhotos(value: string | null | undefined, cover: string |
   }
 }
 
-export type SavedMenuItem = { confirmedAt?: string | null; offerPrice?: string | null; referenceCode?: string; nameEn?: string; availability: 'available' | 'unavailable'; id: string; name: string; category: 'mains' | 'drinks' | 'desserts'; price: string; photo: string | null; updated_at: string };
+export type SavedMenuItem = { illustrationId?: string | null; confirmedAt?: string | null; offerPrice?: string | null; referenceCode?: string; nameEn?: string; availability: 'available' | 'unavailable'; id: string; name: string; category: 'mains' | 'drinks' | 'desserts'; price: string; photo: string | null; updated_at: string };
 
 export type Restaurant = {
   id: string;

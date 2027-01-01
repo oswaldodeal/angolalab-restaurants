@@ -1,4 +1,5 @@
 'use client';
+import AngolaLabIllustrationMark from "@/components/AngolaLabIllustrationMark";
 import { useMenuCategory } from '@/components/MenuCategoryProvider';
 import { useRestaurantBasket } from '@/components/RestaurantBasket';
 import MenuConfirmationMark from '@/components/MenuConfirmationMark';
@@ -20,7 +21,7 @@ export default function SavedRestaurantMenu({ items, country, language }: { item
       const reference = item.referenceCode;
       const canAdd = basket && reference && item.availability === 'available';
       const offer = item.availability === 'available' ? item.offerPrice : null;
-      const photo = item.photo && <div className="relative overflow-hidden"><img src={item.photo} alt={name} loading="lazy" className="aspect-[4/3] w-full object-cover motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-out motion-safe:group-hover/menu:scale-105" />{offer && <span className="absolute bottom-3 right-3 rounded bg-[#76570f] px-3 py-1 font-bold text-white">{pt ? 'Promoção' : 'Offer'}</span>}</div>;
+      const photo = item.photo && <div className="relative overflow-hidden"><img src={item.photo} alt={name} loading="lazy" className="aspect-[4/3] w-full object-cover motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-out motion-safe:group-hover/menu:scale-105" />{item.illustrationId&&<AngolaLabIllustrationMark language={language}/>}{offer && <span className="absolute bottom-3 right-3 rounded bg-[#76570f] px-3 py-1 font-bold text-white">{pt ? 'Promoção' : 'Offer'}</span>}</div>;
       return <article key={item.id} className="group/menu overflow-hidden rounded-xl border border-[#e9e5db] bg-white hover:border-[#b18d32] hover:shadow-md focus-within:border-[#b18d32] motion-safe:transition-[transform,box-shadow,border-color] motion-safe:duration-300 motion-safe:ease-out motion-safe:hover:-translate-y-1">
       {canAdd && photo ? <button type="button" onClick={() => basket.add(reference)}
         aria-label={pt ? `Adicionar ${name} ao cesto` : `Add ${name} to basket`}
@@ -30,7 +31,7 @@ export default function SavedRestaurantMenu({ items, country, language }: { item
         <span className={`mt-2 inline-block rounded-full px-3 py-1 text-xs font-semibold ${item.availability === 'unavailable' ? 'bg-gray-100 text-gray-700' : 'bg-emerald-50 text-emerald-800'}`}>
           {item.availability === 'unavailable' ? (pt ? 'Indisponível' : 'Unavailable') : (pt ? 'Disponível' : 'Available')}
         </span>
-        {item.photo?.startsWith('/demo/') && <p className="mt-1 text-xs text-[#555]">{pt ? 'Imagem ilustrativa' : 'Illustrative image'}</p>}
+        {(item.illustrationId||item.photo?.startsWith('/demo/')) && <p className="mt-1 text-xs text-[#555]">{pt ? 'Imagem ilustrativa' : 'Illustrative image'}</p>}
         {offer && <p className="mt-2 text-sm text-[#555] line-through">{new Intl.NumberFormat(pt ? 'pt-PT' : 'en-GB', { style: 'currency', currency }).format(Number(item.price))}</p>}
         <p className="mt-2 text-lg font-semibold text-emerald-800">{offer && !item.photo && <span className="mr-2 text-sm text-[#76570f]">{pt ? 'Promoção' : 'Offer'}</span>}{new Intl.NumberFormat(pt ? 'pt-PT' : 'en-GB', { style: 'currency', currency }).format(Number(offer ?? item.price))}</p>
         <MenuConfirmationMark confirmedAt={item.confirmedAt} language={language}/>

@@ -41,3 +41,8 @@ test('discovery badge has its accessible date only when confirmed, both image an
  assert.equal((src.match(/<MenuConfirmationMark confirmedAt=\{c.menuConfirmedAt\} language=\{language\} variant="badge"\/>/g)||[]).length,2);
  assert.match(src,/relative flex aspect-video[^>]+>\{c.label\}<MenuConfirmationMark/);
 });
+
+test('AI menu illustration is labelled separately from confirmed price and availability',()=>{
+ const html=renderToStaticMarkup(React.createElement(Photo,{items:[{...row,photo:'/gallery/restaurant/mucua-juice.jpg',illustrationId:'mucua-juice'}],country:'AO',language:'pt'}));
+ assert.ok(html.includes('Imagem ilustrativa gerada por IA'));assert.ok(html.includes('Preço e disponibilidade confirmados'));
+});

@@ -191,7 +191,7 @@ export type FppDirectoryProfile = {
 };
 
 let directoryLinksReady: Promise<unknown> | undefined;
-function prepareDirectoryLinks() {
+export function prepareDirectoryLinks() {
   directoryLinksReady ??= executePrivateSql(`CREATE TABLE IF NOT EXISTS fpp_directory_links (
     user_id TEXT PRIMARY KEY NOT NULL REFERENCES professional_profiles(user_id),
     id TEXT UNIQUE NOT NULL

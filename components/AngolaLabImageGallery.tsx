@@ -1,3 +1,4 @@
+import { restaurantIllustrations,restaurantIllustrationPath } from '@/lib/restaurant-illustrations';
 import Link from 'next/link';
 import AngolaLabIllustrationMark from './AngolaLabIllustrationMark';
 import { illustrationImagePath,talentIllustrations,illustrationCategories,illustrationCategory,galleryPath } from '@/lib/talent-illustrations';
@@ -6,7 +7,7 @@ import { industryRegistrationPath } from '@/lib/industry-sectors';
 import { talentPath,type TalentLanguage } from '@/lib/talent-project-fields';
 
 export default function AngolaLabImageGallery({language,category,fromMeAcha=false}:{language:TalentLanguage;category?:unknown;fromMeAcha?:boolean}){
- const pt=language==='pt',path=galleryPath(language),selected=illustrationCategory(category)?category:undefined;
+ const pt=language==='pt',path=galleryPath(language),selected=category==="restaurant"?"restaurant":illustrationCategory(category)?category:undefined;
  const categoryPath=(key?:string)=>{const query=new URLSearchParams();if(key)query.set('category',key);if(fromMeAcha)query.set('from','meacha');return path+(query.size?'?'+query.toString():'');};
  const items=talentIllustrations.filter(item=>!selected||item.category===selected);
  const button=(active:boolean)=>'rounded-lg border px-4 py-2 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#927018] '+(active?'border-[#252a32] bg-[#252a32] text-white':'border-[#d5c8a9] bg-white text-[#252a32] hover:border-[#927018]');
@@ -19,9 +20,11 @@ export default function AngolaLabImageGallery({language,category,fromMeAcha=fals
   <section className="page-rail py-8 sm:py-10">
     <nav aria-label={pt?'Categorias de imagens':'Image categories'} className="flex flex-wrap gap-2">
       <Link href={categoryPath()} className={button(!selected)} aria-current={!selected?'page':undefined}>{pt?'Todas':'All'}</Link>
+      <Link href={categoryPath('restaurant')} className={button(selected==='restaurant')} aria-current={selected==='restaurant'?'page':undefined}>{pt?'Restaurantes · Bebidas e sobremesas':'Restaurants · Drinks and desserts'}</Link>
       {Object.entries(illustrationCategories).map(([key,label])=><Link key={key} href={categoryPath(key)} className={button(selected===key)} aria-current={selected===key?'page':undefined}>{label[language]}</Link>)}
     </nav>
     <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+      {(!selected||selected==='restaurant')&&restaurantIllustrations.map(item=><article key={item.id} className="overflow-hidden rounded-xl border border-[#ded8c5] bg-white"><div className="relative aspect-square overflow-hidden"><img src={restaurantIllustrationPath(item.id)!} alt={item[language]} loading="lazy" className="h-full w-full object-cover"/><AngolaLabIllustrationMark language={language}/></div><div className="p-4"><h2 className="font-semibold">{item[language]}</h2><p className="text-sm text-[#555]">{pt?'Selecciona esta imagem no editor de ementa.':'Select this image in your menu editor.'}</p><Link href={pt?'/pt/conta':'/en/account'} className="mt-3 inline-block font-semibold text-emerald-800 underline">{pt?'Gerir ementa':'Manage menu'}</Link></div></article>)}
       {items.map(item=>{
         const src=illustrationImagePath(item.id);
         return <article key={item.id} className="flex min-w-0 flex-col overflow-hidden rounded-xl border border-[#ded8c5] bg-white">
