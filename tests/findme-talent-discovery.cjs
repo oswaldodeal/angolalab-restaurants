@@ -45,7 +45,7 @@ test('FindMe separates Talent and Industry from general discovery and preserves 
  assert.match(query,/publicTalentProjects[\s\S]*?WHERE status='published'/);
 });
 
-test('compact discovery cards match menu grid, 16:9 media and 160px body, with no long project description',()=>{
+test('compact discovery cards retain menu grid, 16:9 media and flexible 160px minimum body',()=>{
  const description='Long project description '+('more details '.repeat(100));
  const html=render({rows:[row(1,{description,title:'A very long project title '.repeat(20),folder_active:'1'}),row(2,{image_source:'none',collaboration:'none'})]});
  assert.ok(html.includes('grid items-stretch gap-5 sm:grid-cols-2 lg:grid-cols-3'));
@@ -68,18 +68,22 @@ test('both homepages link to the unrestricted public Talent & Projects catalogue
  }
 });
 
-test('consented author photo overlays upper left on compact and full cards without replacing image or IA mark',()=>{
+test('consented author photo replaces author prefix below the image on compact and full cards',()=>{
  for(const language of ['pt','en'])for(const compact of [true,false]){
   const html=renderToStaticMarkup(React.createElement(Card,{language,compact,row:row(1,{author_has_photo:'1'})}));
   assert.ok(html.includes('/api/talent/author-photo/'+id(1)));
   assert.ok(html.includes('/api/talent/image/'+id(1)));
-  assert.match(html,/absolute left-2 top-2[^"]*rounded-full/);
+  assert.match(html,/h-7 w-7 shrink-0 rounded-full/);
+  assert.ok(!html.includes('absolute left-2 top-2'));
+  assert.ok(html.indexOf('AngolaLab IA')<html.indexOf('/api/talent/author-photo/'+id(1)));
+  assert.ok(!html.includes('>Autor:')&&!html.includes('>Author:'));
   assert.ok(html.includes('AngolaLab IA'));
   assert.ok(html.includes(language==='pt'?'Fotografia de perfil de Autor 1':'Profile photo of Autor 1'));
  }
- for(const overrides of [{author_has_photo:'0'},{author_has_photo:null},{author_has_photo:'1',status:'draft'},{author_has_photo:'1',image_source:'none'}]){
+ for(const overrides of [{author_has_photo:'0'},{author_has_photo:null},{author_has_photo:'1',status:'draft'}]){
   assert.ok(!renderToStaticMarkup(React.createElement(Card,{language:'pt',row:row(1,overrides)})).includes('/api/talent/author-photo/'));
  }
+ assert.ok(renderToStaticMarkup(React.createElement(Card,{language:'pt',row:row(1,{image_source:'none',author_has_photo:'1'})})).includes('/api/talent/author-photo/'));
  assert.ok(!renderToStaticMarkup(React.createElement(Card,{language:'pt',staffPreview:true,row:row(1,{author_has_photo:'1'})})).includes('/api/talent/author-photo/'));
 });
 
@@ -119,7 +123,9 @@ test('published project avatar SQL uses current opt-in, never lists photo bytes 
  assert.ok(!JSON.stringify(rows).includes('private-account-'));
  assert.ok(!JSON.stringify(rows).includes(photo));
  assert.equal(await talent.getPublishedTalentAuthorPhoto(id(1)),photo);
- for(const n of [2,3,4,5,6,7])assert.equal(await talent.getPublishedTalentAuthorPhoto(id(n)),null);
+ assert.equal(await talent.getPublishedTalentAuthorPhoto(id(5)),photo);
+ assert.equal(rows.find(x=>x.id===id(5)).author_has_photo,'1');
+ for(const n of [2,3,4,6,7])assert.equal(await talent.getPublishedTalentAuthorPhoto(id(n)),null);
  assert.equal(await talent.getPublishedTalentAuthorPhoto('invalid'),null);
  db.prepare('UPDATE fpp_visitor_settings SET preferences=? WHERE user_id=?').run(JSON.stringify({visible:[],photo}),'private-account-1');
  assert.equal(await talent.getPublishedTalentAuthorPhoto(id(1)),null);
@@ -148,9 +154,10 @@ test('avatar endpoint sends only supported image data and is never cacheable',as
 
 test('availability badge is opt-in, bilingual and separate from the author photo and AI watermark',()=>{
  for(const language of ['pt','en'])for(const compact of [true,false]){
-  const label=language==='pt'?'Disponível para trabalhar':'Available for work';
+  const label=language==='pt'?'Disponível para trabalho':'Available for work';
   const html=renderToStaticMarkup(React.createElement(Card,{language,compact,row:row(1,{available_for_work:'1',author_has_photo:'1',collaboration:'university'})}));
-  assert.ok(html.includes(label));assert.ok(html.includes('absolute right-2 top-2'));
+  assert.ok(html.includes(label));assert.ok(!html.includes('absolute right-2 top-2'));
+  assert.ok(html.indexOf('AngolaLab IA')<html.indexOf(label));
   assert.ok(html.includes('/api/talent/author-photo/'));assert.ok(html.includes('AngolaLab IA'));
   for(const options of [{available_for_work:'0',collaboration:'employment'},{available_for_work:'1',status:'pending'}]){
    assert.ok(!renderToStaticMarkup(React.createElement(Card,{language,compact,row:row(1,options)})).includes(label));

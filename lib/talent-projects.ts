@@ -59,13 +59,13 @@ const fields='id,author_name,kind,stage,title,description,collaboration,availabl
 const publicAuthorPhotoWhere = `${visiblePhoto} AND json_extract(s.preferences, '$.photo') <> ''`;
 // A photo lookup is optional; never hide the catalogue if visitor settings are unavailable.
 async function withPublicAuthorPhotos(rows:TalentRow[]):Promise<TalentRow[]>{
- const ids=rows.filter(row=>row.image_source!=='none'&&talentId(row.id)).map(row=>row.id!);
+ const ids=rows.filter(row=>row.status==='published'&&talentId(row.id)).map(row=>row.id!);
  if(!ids.length)return rows;
  try{
   await prepareVisitorSettings();
   const flags=sqlRows(await executePrivateSql(`SELECT p.id FROM talent_projects p
    JOIN fpp_visitor_settings s ON s.user_id=p.owner_id
-   WHERE p.status='published' AND p.image_source<>'none' AND ${publicAuthorPhotoWhere}
+   WHERE p.status='published' AND ${publicAuthorPhotoWhere}
    AND p.id IN (${ids.map(()=>'?').join(',')})`,ids));
   const visible=new Set(flags.map(row=>row.id));
   return rows.map(row=>({...row,author_has_photo:visible.has(row.id)?'1':'0'}));
@@ -79,7 +79,7 @@ export async function getPublishedTalentAuthorPhoto(id:string){
  await Promise.all([prepareTalentProjects(),prepareVisitorSettings()]);
  const [row]=sqlRows(await executePrivateSql(`SELECT json_extract(s.preferences, '$.photo') AS photo
  FROM talent_projects p JOIN fpp_visitor_settings s ON s.user_id=p.owner_id
- WHERE p.id=? AND p.status='published' AND p.image_source<>'none' AND ${publicAuthorPhotoWhere}`,[id]));
+ WHERE p.id=? AND p.status='published' AND ${publicAuthorPhotoWhere}`,[id]));
  return row?.photo??null;
 }
 
@@ -92,7 +92,7 @@ export async function publicTalentProjects(id?:string,page=1,collaboration?:Tale
 }
 export async function ownerTalentProjects(userId:string){
  await prepareTalentProjects();
- return sqlRows(await executePrivateSql('SELECT '+fields+' FROM talent_projects'+translationJoin+' WHERE owner_id=? ORDER BY updated_at DESC,id LIMIT 100',[userId]));
+ return withPublicAuthorPhotos(sqlRows(await executePrivateSql('SELECT '+fields+' FROM talent_projects'+translationJoin+' WHERE owner_id=? ORDER BY updated_at DESC,id LIMIT 100',[userId])));
 }
 export async function staffTalentProjects(page=1){
  await prepareTalentProjects();
