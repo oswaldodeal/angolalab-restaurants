@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 
 const card = 'inline-flex min-h-12 min-w-0 items-center justify-center rounded-lg border border-[#d4af37] bg-[#f3f2ef] px-2 py-3 text-center text-sm font-semibold leading-5 text-[#252a32] transition-colors hover:bg-[#fffaf0] hover:text-[#76570f] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#927018] sm:px-4';
@@ -15,6 +15,10 @@ export default function FppCommunityActions({ language, accountHref, canOpenComp
 }) {
   const pt = language === 'pt';
   const [open, setOpen] = useState(false);
+  const composerRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (open) composerRef.current?.scrollIntoView({ block: 'start', behavior: 'instant' });
+  }, [open]);
   const createPostLabel = pt ? 'Criar publicação' : 'Create post';
 
   return (
@@ -31,12 +35,12 @@ export default function FppCommunityActions({ language, accountHref, canOpenComp
             </button>
           : <Link href={accountHref} className={card}>{createPostLabel}</Link>}
       </div>
-      {followedAgencies}
       {canOpenComposer && (
-        <div id={composerId} hidden={!open} className="mt-5 rounded-xl border border-[#ded8c5] border-t-4 border-t-[#b18d32] bg-[#fffdf8] p-5 [&>section]:mt-0 [&>section]:border-t-0 [&>section]:pt-0">
+        <div ref={composerRef} id={composerId} hidden={!open} className="mt-5 scroll-mt-28 rounded-xl border border-[#ded8c5] border-t-4 border-t-[#b18d32] bg-[#fffdf8] p-5 [&>section]:mt-0 [&>section]:border-t-0 [&>section]:pt-0">
           {composer}
         </div>
       )}
+      {followedAgencies}
     </>
   );
 }

@@ -1068,6 +1068,18 @@ async function action(id, decision, consent = true) {
   assert.equal(await submitProfessionalProfile(null, profileForm), 'saved');
   assert.equal(await shareFppPost(null, postForm), 'submitted');
   const businessPost = (await getOwnFppPosts(clerkUserId))[0];
+  const personalOwnerPost = new FormData();
+  personalOwnerPost.set('kind', 'question');
+  personalOwnerPost.set('title', 'Owner personal identity test');
+  personalOwnerPost.set('body', 'A separate personal community question by the restaurant owner.');
+  personalOwnerPost.set('consent', 'on');
+  assert.equal(await shareFppPost(null, personalOwnerPost), 'submitted');
+  const personalOwnerRow = db.prepare('SELECT restaurant_id, author_name, status FROM fpp_posts WHERE user_id=? AND title=?').get(clerkUserId, 'Owner personal identity test');
+  assert.equal(personalOwnerRow.restaurant_id, '');
+  assert.equal(personalOwnerRow.author_name, 'Community owner');
+  assert.equal(personalOwnerRow.status, 'pending');
+  assert.equal(db.prepare('SELECT restaurant_id FROM fpp_posts WHERE id=?').get(businessPost.id).restaurant_id, another.id);
+
   const { saveFppVisitorSettings } = load('app/professional-profile/visitor-actions');
   const photoSettings = new FormData();
   for (const key of ['interests', 'publication', 'founder', 'instagram', 'facebook', 'city', 'country']) photoSettings.set(key, '');

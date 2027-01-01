@@ -9,7 +9,8 @@ import { parseCollaborationPost } from '@/lib/collaboration-matching';
 import { matchPostIntent } from '@/lib/fpp-matching';
 import { detectDemand } from '@/lib/meacha-demand-rules';
 import { accountsConfigured } from '@/lib/account-auth';
-import {readMeAchaIdentity} from '@/lib/meacha-identity';
+import {readMeAchaProfile} from '@/lib/meacha-identity';
+import ProfessionalProfileForm from './ProfessionalProfileForm';
 import {MeAchaNetworks,MeAchaAccountPanel} from '@/components/MeAchaNetworkShell';
 import FppParticipation from './FppParticipation';
 import FppCommunityActions from './FppCommunityActions';
@@ -22,16 +23,17 @@ export default async function FppCommunity({ language, restaurantId, postId, pos
   const pt = language === 'pt';
   const configured = accountsConfigured();
   const user = configured ? await auth() : null;
-  const identity = user?.userId ? await readMeAchaIdentity(user.userId).catch(()=>({name:'',photo:'',business:false})) : null;
+  const activeProfile = user?.userId ? await readMeAchaProfile(user.userId).catch(()=>null) : null;
+  const identity = user?.userId ? activeProfile?.identity ?? {name:'',photo:'',business:false} : null;
   const posts = configured
     ? await getPublishedFppPosts(postId, postType, user?.userId ?? undefined).catch(() => null)
     : null;
   const comments = await getPublishedFppComments(posts?.map(post => post.id) ?? []).catch(() => null);
-  const profile = user?.userId ? await getProfessionalProfile(user.userId).catch(() => null) : null;
+  const profile = user?.userId ? await getProfessionalProfile(user.userId).catch(() => undefined) : null;
   const participation = user?.userId && profile ? await Promise.all([
     getOwnFppPosts(user.userId),
     verifiedContactKeys(user.userId).then(isPilotContactBlocked),
-    getFppBusinesses(user.userId),
+    getFppBusinesses(user.userId).catch(() => null),
   ]).catch(() => null) : null;
   const commentsByPost = new Map<string, NonNullable<typeof comments>>();
   for (const comment of comments ?? []) {
@@ -58,14 +60,21 @@ export default async function FppCommunity({ language, restaurantId, postId, pos
         <FppCommunityActions
           language={language}
           accountHref={account + '#professional-profile'}
-          canOpenComposer={Boolean(user?.userId && profile)}
+          canOpenComposer={Boolean(user?.userId)}
           followedAgencies={!postId && user?.userId ? <div id="community-following" className="scroll-mt-28">
             <FollowedPeople userId={user.userId} language={language} />
             <FollowedBusinesses userId={user.userId} language={language} />
           </div> : null}
-          composer={user?.userId && profile ? participation
-            ? <FppParticipation language={language} posts={participation[0]} blocked={participation[1]} businesses={participation[2]} />
-            : <p role="status" className="text-red-700">{pt ? 'Não foi possível carregar o formulário. Tenta novamente.' : 'Unable to load the post form. Please try again.'}</p>
+          composer={user?.userId ? profile === undefined
+            ? <p role="status" className="text-red-700">{pt ? 'O perfil está temporariamente indisponível. Tenta novamente.' : 'Your profile is temporarily unavailable. Please try again.'}</p>
+            : profile === null
+              ? <div><h3 className="font-semibold">{pt ? 'Configurar o meu perfil pessoal' : 'Set up my personal profile'}</h3>
+                <p className="mt-2 text-sm">{pt ? 'Guarda um nome de apresentação para publicar em nome pessoal ou de um negócio que geres. Não é necessário publicar uma morada nem solicitar verificação.' : 'Save a display name to post personally or on behalf of a business you manage. No public address or verification upgrade is required.'}</p>
+                <ProfessionalProfileForm language={language} profile={null} />
+              </div>
+              : participation
+                ? <FppParticipation language={language} posts={participation[0]} blocked={participation[1]} businesses={participation[2]} activeRestaurantId={activeProfile?.activeKey.startsWith('restaurant:') ? activeProfile.activeKey.slice('restaurant:'.length) : undefined} />
+                : <p role="status" className="text-red-700">{pt ? 'Não foi possível carregar o formulário. Tenta novamente.' : 'Unable to load the post form. Please try again.'}</p>
             : null}
         />
         {!postId && <form method="get" action={pt ? '/pt/profissionais' : '/en/professionals'} className="mt-6 flex flex-wrap items-end gap-3">

@@ -8,13 +8,15 @@ import type { FppPost } from '@/lib/fpp-community';
 const button = 'rounded-lg bg-[#252a32] px-4 py-2 font-semibold text-white disabled:opacity-60';
 const input = 'mt-1 block w-full rounded-lg border border-[#ded8c5] bg-white px-3 py-2';
 
-export default function FppParticipation({ language, blocked, posts, businesses }: {
+export default function FppParticipation({ language, blocked, posts, businesses, activeRestaurantId }: {
   language: 'en' | 'pt';
   blocked: boolean;
-  businesses: Array<{ id: string; name: string }>;
+  businesses: Array<{ id: string; name: string }> | null;
+  activeRestaurantId?: string;
   posts: Array<Pick<FppPost, 'id' | 'kind' | 'title' | 'status'>>;
 }) {
   const pt = language === 'pt';
+  const initialRestaurantId = businesses?.some(business => business.id === activeRestaurantId) ? activeRestaurantId : '';
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
   const [postResult, sendPost, sending] = useActionState(async (_previous: string | null, formData: FormData) => {
@@ -33,10 +35,11 @@ export default function FppParticipation({ language, blocked, posts, businesses 
         <form action={sendPost} className="mt-3 space-y-4">
           <p>{pt ? 'A equipa analisa cada publicação antes de aparecer na comunidade.' : 'Staff review each post before it appears in the community.'}</p>
           <fieldset disabled={sending} className="space-y-4">
-            {businesses.length > 0 && <label className="block">{pt ? 'Publicar como' : 'Post as'}
-              <select name="restaurantId" className={input}>
+            {businesses === null && <p role="status" className="text-sm text-[#76570f]">{pt ? 'Os perfis empresariais estão temporariamente indisponíveis. Podes publicar com o perfil pessoal.' : 'Business profiles are temporarily unavailable. You can post as your personal profile.'}</p>}
+            {Boolean(businesses?.length) && <label className="block">{pt ? 'Publicar como' : 'Post as'}
+              <select name="restaurantId" className={input} defaultValue={initialRestaurantId}>
                 <option value="">{pt ? 'Perfil pessoal' : 'Personal profile'}</option>
-                {businesses.map(business => <option key={business.id} value={business.id}>{business.name}</option>)}
+                {businesses?.map(business => <option key={business.id} value={business.id}>{business.name}</option>)}
               </select>
             </label>}
             <label className="block">{pt ? 'Tipo de publicação' : 'Post type'}
@@ -59,7 +62,8 @@ export default function FppParticipation({ language, blocked, posts, businesses 
           {postResult && <p role="status" className={postResult === 'submitted' ? 'text-emerald-800' : 'text-red-700'}>
             {postResult === 'submitted' ? (pt ? 'Publicação enviada para análise.' : 'Post submitted for review.')
               : postResult === 'invalid' ? (pt ? 'Verifica o título, o texto e a autorização.' : 'Check the title, text and permission to publish.')
-              : (pt ? 'Não foi possível enviar. Verifica o teu acesso e tenta novamente.' : 'We couldn’t submit your post. Check your access and try again.')}
+              : postResult === 'not-eligible' ? (pt ? 'Verifica se o perfil pessoal está guardado e se tens autorização para publicar com o perfil escolhido.' : 'Check that your personal profile is saved and you have permission to post as the selected profile.')
+              : (pt ? 'Não foi possível enviar. Tenta novamente.' : 'We couldn’t submit your post. Please try again.')}
           </p>}
         </form>}
       {posts.length > 0 && <div className="mt-5">

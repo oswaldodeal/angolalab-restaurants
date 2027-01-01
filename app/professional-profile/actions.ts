@@ -7,7 +7,6 @@ import { submitFppPost } from '@/lib/fpp-community';
 import { isFppPostType } from '@/lib/fpp-posts';
 import { revalidateFpp } from '@/lib/fpp-revalidation';
 import { auth } from '@clerk/nextjs/server';
-import { revalidatePath } from 'next/cache';
 import { accountsConfigured } from '@/lib/account-auth';
 import { verifiedContactKeys } from '@/lib/pilot-access-blocks';
 import { saveProfessionalProfile } from '@/lib/professional-profile';
@@ -33,8 +32,7 @@ export async function submitProfessionalProfile(_previous: ProfessionalProfileRe
   } catch {
     return 'unavailable';
   }
-  revalidatePath('/en/account');
-  revalidatePath('/pt/conta');
+  revalidateFpp();
   return 'saved';
 }
 
