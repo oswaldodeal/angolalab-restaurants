@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import AngolaLabIllustrationMark from './AngolaLabIllustrationMark';
 import type { ReactNode } from 'react';
-import { talentTypes,talentStages,talentType,talentStage,talentPath,talentWorkAvailabilityLabel,type TalentLanguage } from '@/lib/talent-project-fields';
+import { talentTypes,talentStages,talentType,talentStage,talentPath,talentId,talentWorkAvailabilityLabel,type TalentLanguage } from '@/lib/talent-project-fields';
 import type { TalentRow } from '@/lib/talent-projects';
 const collaborationLabels:Record<string,{pt:string;en:string}>={
  none:{pt:'',en:''},employment:{pt:'Aberto a oportunidades de emprego',en:'Open to employment opportunities'},university:{pt:'Aberto a colaboração universitária',en:'Open to university collaboration'},research:{pt:'Aberto a colaboração em investigação',en:'Open to research collaboration'},general:{pt:'Aberto a colaboração',en:'Open to collaboration'},
@@ -18,7 +18,12 @@ export default function TalentProjectCard({row,language,share=false,staffPreview
  const authorPhoto=!staffPreview&&row.status==='published'&&row.author_has_photo==='1'
   ?<img src={'/api/talent/author-photo/'+row.id} alt={(pt?'Fotografia de perfil de ':'Profile photo of ')+authorName} className="h-7 w-7 shrink-0 rounded-full border border-[#ded8c5] bg-white object-cover" loading="lazy" referrerPolicy="no-referrer"/>
   :<span aria-hidden="true" className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#e9e5db] text-xs font-semibold text-[#76570f]">{initials}</span>;
- const authorIdentity=<div className="flex min-w-0 items-center gap-2" aria-label={(pt?'Autor: ':'Author: ')+authorName}>{authorPhoto}<span title={authorName} className="min-w-0 truncate text-sm font-medium text-emerald-800">{authorName}</span></div>;
+ const authorContent=<>{authorPhoto}<span title={authorName} className="min-w-0 truncate text-sm font-medium text-emerald-800">{authorName}</span></>;
+ const profileHref=!staffPreview&&row.status==='published'&&talentId(row.author_profile_id)
+  ?(pt?'/pt/profissionais/perfil/':'/en/professionals/profile/')+row.author_profile_id:null;
+ const authorIdentity=profileHref
+  ?<Link href={profileHref} className="flex min-w-0 items-center gap-2 rounded focus-visible:outline-2 focus-visible:outline-offset-2 hover:underline" aria-label={(pt?'Perfil profissional de ':'Professional profile of ')+authorName}>{authorContent}</Link>
+  :<div className="flex min-w-0 items-center gap-2" aria-label={(pt?'Autor: ':'Author: ')+authorName}>{authorContent}</div>;
  const workAvailable=row.status==='published'&&row.available_for_work==='1';
  const workBadge=workAvailable?<p className="text-xs font-semibold leading-4 text-emerald-800">{talentWorkAvailabilityLabel[language]}</p>:null;
  if(compact){
@@ -29,15 +34,15 @@ export default function TalentProjectCard({row,language,share=false,staffPreview
   return <article className="flex h-full min-w-0 flex-col overflow-hidden rounded-xl border border-[#ded8c5] bg-white hover:border-[#b18d32]">
    <Link href={href} className="block focus-visible:outline-2 focus-visible:-outline-offset-2">
     {row.image_source!=='none'?<div className="relative aspect-video overflow-hidden"><img src={'/api/talent/image/'+row.id} alt={displayTitle??''} className={'block h-full w-full object-cover'+(row.image_source==='angolalab-ai'?' scale-[1.1] origin-top':'')} loading="lazy"/>{row.image_source==='angolalab-ai'&&<AngolaLabIllustrationMark language={language}/>}</div>:<div className="relative flex aspect-video items-center justify-center bg-[#e9e5db] text-[#76570f]">{kind}</div>}
+   </Link>
     <div className="flex min-h-40 min-w-0 flex-col p-4">
      <p className="truncate text-xs font-semibold text-[#76570f]">{kind}</p>
-     <h3 lang={displayLanguage} title={displayTitle??''} className="mt-1 line-clamp-2 min-h-12 break-words font-semibold leading-6">{displayTitle}</h3>
+     <h3 lang={displayLanguage} title={displayTitle??''} className="mt-1 line-clamp-2 min-h-12 break-words font-semibold leading-6"><Link href={href} className="hover:underline focus-visible:outline-2">{displayTitle}</Link></h3>
      {authorIdentity}
      <p title={stage} className="mt-1 truncate text-xs font-semibold text-[#555]">{stage}</p>
      {workBadge}
      {translation&&<p title={translation} className="mt-auto truncate text-xs text-[#555]">{translation}</p>}
     </div>
-   </Link>
    <div className={'mt-auto grid gap-2 px-4 pb-4 '+(children?'grid-cols-2':'grid-cols-1')}>
     <Link href={href} className="flex min-h-10 items-center justify-center rounded-lg border border-[#b18d32] px-2 py-2 text-center text-sm font-semibold leading-tight text-[#76570f] hover:bg-[#fbf7ed]">{pt?'Ver projecto':'View project'}</Link>
     {children}

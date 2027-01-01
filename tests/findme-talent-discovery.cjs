@@ -90,7 +90,7 @@ test('consented author photo replaces author prefix below the image on compact a
 test('published project avatar SQL uses current opt-in, never lists photo bytes or account identifiers, and revocation works',async()=>{
  const {DatabaseSync}=require('node:sqlite');
  const db=new DatabaseSync(':memory:');
- db.exec('CREATE TABLE professional_profiles(user_id TEXT PRIMARY KEY); CREATE TABLE fpp_visitor_settings(user_id TEXT PRIMARY KEY, preferences TEXT)');
+ db.exec('CREATE TABLE professional_profiles(user_id TEXT PRIMARY KEY); CREATE TABLE fpp_visitor_settings(user_id TEXT PRIMARY KEY, preferences TEXT); CREATE TABLE fpp_posts(id TEXT PRIMARY KEY,user_id TEXT,status TEXT,restaurant_id TEXT,published_at TEXT); CREATE TABLE fpp_directory_links(user_id TEXT PRIMARY KEY,id TEXT)');
  let failPhotoLookup=false;
  const turso={
   executePrivateSql:async(sql,params=[])=>{
@@ -102,7 +102,7 @@ test('published project avatar SQL uses current opt-in, never lists photo bytes 
   sqlRows:rs=>rs
  };
  const storage=load('lib/fpp-visitor-storage.ts',{'server-only':{},'@/lib/pilot-access-blocks':{},'@/lib/professional-profile':{},'@/lib/turso':turso,'@/lib/fpp-visitor-settings':{}});
- const talent=load('lib/talent-projects.ts',{'server-only':{},'@/lib/turso':turso,'@/lib/professional-profile':{prepareProfessionalProfiles:async()=>{}},'@/lib/talent-project-fields':fields,'@/lib/fpp-visitor-storage':{...storage,prepareVisitorSettings:async()=>{}},'@/lib/fpp-community':{},'@/lib/collaboration-matching':{}});
+ const talent=load('lib/talent-projects.ts',{'server-only':{},'@/lib/turso':turso,'@/lib/professional-profile':{prepareProfessionalProfiles:async()=>{}},'@/lib/talent-project-fields':fields,'@/lib/fpp-visitor-storage':{...storage,prepareVisitorSettings:async()=>{}},'@/lib/fpp-community':{prepareFppCommunity:async()=>{},prepareDirectoryLinks:async()=>{}},'@/lib/collaboration-matching':{}});
  await talent.prepareTalentProjects();
  const photo='data:image/png;base64,aGVsbG8=';
  const insert=db.prepare("INSERT INTO talent_projects(id,owner_id,author_name,kind,stage,title,description,collaboration,image_source,status,created_at,updated_at,image_mime,image_data) VALUES(?,?,'Author','project','idea','Title','Description','general',?,?, 'now','now',?,?)");
@@ -112,7 +112,24 @@ test('published project avatar SQL uses current opt-in, never lists photo bytes 
   if(n!==6)db.prepare('INSERT INTO fpp_visitor_settings VALUES (?,?)').run(owner,JSON.stringify({visible,photo}));
   insert.run(id(n),owner,source,status,source==='none'?null:'image/png',source==='none'?null:'aGVsbG8=');
  }
+ // The personal profile must belong to the project owner, rather than sharing a name.
+ const post=db.prepare('INSERT INTO fpp_posts VALUES(?,?,?,?,?)');
+ post.run(id(101),'private-account-1','published',null,'2026-01-01');
+ post.run(id(102),'private-account-1','published',null,'2026-02-01');
+ post.run(id(103),'private-account-1','published','restaurant','2026-03-01');
+ post.run(id(104),'private-account-1','pending',null,'2026-04-01');
+ post.run(id(105),'private-account-2','removed',null,'2026-04-01');
+ post.run(id(106),'private-account-6','published','restaurant','2026-03-01');
+ db.prepare('INSERT INTO fpp_directory_links VALUES (?,?)').run('private-account-2',id(202));
+ db.prepare('INSERT INTO fpp_directory_links VALUES (?,?)').run('private-account-5',id(205));
+ db.prepare('UPDATE fpp_visitor_settings SET preferences=? WHERE user_id=?').run(JSON.stringify({visible:[],photo,directoryDetails:true}),'private-account-2');
  const rows=await talent.publicTalentProjects();
+ assert.equal(rows.find(x=>x.id===id(1)).author_profile_id,id(102));
+ assert.equal(rows.find(x=>x.id===id(2)).author_profile_id,id(202));
+ assert.equal(rows.find(x=>x.id===id(5)).author_profile_id,null);
+ assert.equal(rows.find(x=>x.id===id(6)).author_profile_id,null);
+ db.prepare('UPDATE fpp_visitor_settings SET preferences=? WHERE user_id=?').run(JSON.stringify({visible:[],directoryDetails:false}),'private-account-2');
+ assert.equal((await talent.publicTalentProjects(id(2)))[0].author_profile_id,null);
  assert.equal(rows.find(x=>x.id===id(1)).author_has_photo,'1');
  assert.equal(rows.find(x=>x.id===id(2)).author_has_photo,'0');
  assert.equal(rows.find(x=>x.id===id(6)).author_has_photo,'0');
@@ -212,4 +229,20 @@ test('new project creation explicitly opts into availability without replacing c
    assert.equal(row.collaboration,expected);assert.equal(row.available_for_work,Number(available));
   }
  }finally{if(old===undefined)delete process.env.STAFF_REVIEW_PASSWORD;else process.env.STAFF_REVIEW_PASSWORD=old}
+});
+
+
+test('author photo and name link to the existing public profile in both languages without nested links',()=>{
+ for(const language of ['pt','en'])for(const compact of [true,false]){
+  const href=(language==='pt'?'/pt/profissionais/perfil/':'/en/professionals/profile/')+id(102);
+  const html=renderToStaticMarkup(React.createElement(Card,{language,compact,row:row(1,{author_has_photo:'1',author_profile_id:id(102)})}));
+  const link=html.match(new RegExp('<a href="'+href+'"[^>]*>([\\s\\S]*?)</a>'));
+  assert.ok(link);assert.ok(link[1].includes('/api/talent/author-photo/'+id(1)));assert.ok(link[1].includes('Autor 1'));
+  assert.ok(!/<a\s[^>]*>(?:(?!<\/a>)[\s\S])*<a[ >]/.test(html),'anchors must not be nested');
+  for(const overrides of [{author_profile_id:null},{author_profile_id:'private-account-id'},{author_profile_id:id(102),status:'pending'}]){
+   const invalid=renderToStaticMarkup(React.createElement(Card,{language,compact,row:row(1,overrides)}));
+   assert.ok(!invalid.includes(href));
+  }
+  assert.ok(!renderToStaticMarkup(React.createElement(Card,{language,compact,staffPreview:true,row:row(1,{author_profile_id:id(102)})})).includes(href));
+ }
 });

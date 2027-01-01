@@ -4,7 +4,7 @@ import { prepareProfessionalProfiles } from '@/lib/professional-profile';
 import { talentId,talentCollaborationFilter,type TalentCollaborationFilter } from '@/lib/talent-project-fields';
 
 import { prepareVisitorSettings,visiblePhoto } from '@/lib/fpp-visitor-storage';
-import { prepareFppCommunity } from '@/lib/fpp-community';
+import { prepareFppCommunity,prepareDirectoryLinks } from '@/lib/fpp-community';
 import { parseCollaborationPost,rankCollaborationProjects,collaborationPostWhere } from '@/lib/collaboration-matching';
 
 export type TalentRow=Record<string,string|null>;
@@ -74,6 +74,32 @@ async function withPublicAuthorPhotos(rows:TalentRow[]):Promise<TalentRow[]>{
  }
 }
 
+// Resolve the existing public professional profile by account ownership, never display name.
+async function withPublicAuthorProfiles(rows:TalentRow[]):Promise<TalentRow[]>{
+ const ids=rows.filter(row=>row.status==='published'&&talentId(row.id)).map(row=>row.id!);
+ if(!ids.length)return rows;
+ try{
+  await prepareFppCommunity();
+  await prepareVisitorSettings();
+  await prepareDirectoryLinks();
+  const links=sqlRows(await executePrivateSql(`SELECT t.id,COALESCE(
+   (SELECT p.id FROM fpp_posts p WHERE p.user_id=t.owner_id AND p.status='published'
+    AND COALESCE(p.restaurant_id,'')='' ORDER BY p.published_at DESC,p.id DESC LIMIT 1),
+   (SELECT d.id FROM fpp_directory_links d JOIN fpp_visitor_settings s ON s.user_id=d.user_id
+    WHERE d.user_id=t.owner_id AND json_extract(s.preferences,'$.directoryDetails')=1)
+   ) AS author_profile_id FROM talent_projects t
+   WHERE t.status='published' AND t.id IN (${ids.map(()=>'?').join(',')})`,ids));
+  const profiles=new Map(links.filter(link=>talentId(link.author_profile_id)).map(link=>[link.id,link.author_profile_id]));
+  return rows.map(row=>({...row,author_profile_id:profiles.get(row.id)??null}));
+ }catch{
+  // Profile enrichment is optional; do not interrupt the existing project catalogue.
+  return rows.map(row=>({...row,author_profile_id:null}));
+ }
+}
+async function withPublicAuthorIdentity(rows:TalentRow[]){
+ return withPublicAuthorProfiles(await withPublicAuthorPhotos(rows));
+}
+
 export async function getPublishedTalentAuthorPhoto(id:string){
  if(!talentId(id))return null;
  await Promise.all([prepareTalentProjects(),prepareVisitorSettings()]);
@@ -88,11 +114,11 @@ export async function publicTalentProjects(id?:string,page=1,collaboration?:Tale
  await prepareTalentProjects();
  const filter=!id&&talentCollaborationFilter(collaboration)?collaboration:undefined;
  const sql='SELECT '+fields+" FROM talent_projects"+translationJoin+" WHERE status='published'"+(id?' AND id=?':filter==='open'?" AND collaboration<>'none'":filter==='available'?' AND available_for_work=1':filter?' AND collaboration=?':'')+' ORDER BY updated_at DESC,id LIMIT 25 OFFSET ?';
- return withPublicAuthorPhotos(sqlRows(await executePrivateSql(sql,[...(id?[id]:filter&&filter!=='open'&&filter!=='available'?[filter]:[]),String((page-1)*24)])));
+ return withPublicAuthorIdentity(sqlRows(await executePrivateSql(sql,[...(id?[id]:filter&&filter!=='open'&&filter!=='available'?[filter]:[]),String((page-1)*24)])));
 }
 export async function ownerTalentProjects(userId:string){
  await prepareTalentProjects();
- return withPublicAuthorPhotos(sqlRows(await executePrivateSql('SELECT '+fields+' FROM talent_projects'+translationJoin+' WHERE owner_id=? ORDER BY updated_at DESC,id LIMIT 100',[userId])));
+ return withPublicAuthorIdentity(sqlRows(await executePrivateSql('SELECT '+fields+' FROM talent_projects'+translationJoin+' WHERE owner_id=? ORDER BY updated_at DESC,id LIMIT 100',[userId])));
 }
 export async function staffTalentProjects(page=1){
  await prepareTalentProjects();
@@ -115,6 +141,6 @@ export async function publicCollaborationMatches(postId:unknown){
  " ORDER BY updated_at DESC,id LIMIT 201",[postId,post.title,post.body]));
  const matches=rankCollaborationProjects(request,rows.slice(0,200));
  const selected=matches.slice(0,24);
- const enriched=await withPublicAuthorPhotos(selected.map(match=>match.row));
+ const enriched=await withPublicAuthorIdentity(selected.map(match=>match.row));
  return {request,title:post.title,rows:selected.map((match,i)=>({...match,row:enriched[i]})),limited:rows.length>200||matches.length>24};
 }
