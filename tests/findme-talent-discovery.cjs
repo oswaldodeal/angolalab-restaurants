@@ -112,6 +112,10 @@ test('published project avatar SQL uses current opt-in, never lists photo bytes 
  assert.equal(rows.find(x=>x.id===id(1)).author_has_photo,'1');
  assert.equal(rows.find(x=>x.id===id(2)).author_has_photo,'0');
  assert.equal(rows.find(x=>x.id===id(6)).author_has_photo,'0');
+ assert.ok(rows.every(row=>row.available_for_work===0));
+ db.prepare('UPDATE talent_projects SET available_for_work=1 WHERE id IN (?,?)').run(id(1),id(3));
+ const available=await talent.publicTalentProjects(undefined,1,'available');
+ assert.deepEqual(available.map(row=>row.id),[id(1)]);
  assert.ok(!JSON.stringify(rows).includes('private-account-'));
  assert.ok(!JSON.stringify(rows).includes(photo));
  assert.equal(await talent.getPublishedTalentAuthorPhoto(id(1)),photo);
@@ -139,4 +143,66 @@ test('avatar endpoint sends only supported image data and is never cacheable',as
   photo=invalid;result=await get();assert.equal(result.status,404);assert.match(result.headers.get('cache-control'),/no-store/);
  }
  assert.equal((await get('not-an-id')).status,404);
+});
+
+
+test('availability badge is opt-in, bilingual and separate from the author photo and AI watermark',()=>{
+ for(const language of ['pt','en'])for(const compact of [true,false]){
+  const label=language==='pt'?'Disponível para trabalhar':'Available for work';
+  const html=renderToStaticMarkup(React.createElement(Card,{language,compact,row:row(1,{available_for_work:'1',author_has_photo:'1',collaboration:'university'})}));
+  assert.ok(html.includes(label));assert.ok(html.includes('absolute right-2 top-2'));
+  assert.ok(html.includes('/api/talent/author-photo/'));assert.ok(html.includes('AngolaLab IA'));
+  for(const options of [{available_for_work:'0',collaboration:'employment'},{available_for_work:'1',status:'pending'}]){
+   assert.ok(!renderToStaticMarkup(React.createElement(Card,{language,compact,row:row(1,options)})).includes(label));
+  }
+  assert.ok(renderToStaticMarkup(React.createElement(Card,{language,compact,row:row(1,{image_source:'none',available_for_work:'1'})})).includes(label));
+ }
+ assert.ok(render({rows:[row(1,{available_for_work:'1'})]}).includes('collaboration=available'));
+});
+
+test('availability action changes only owned published/draft projects, protects stale writes and preserves collaboration',async()=>{
+ const {DatabaseSync}=require('node:sqlite');
+ const db=new DatabaseSync(':memory:');
+ db.exec("CREATE TABLE talent_projects(id TEXT PRIMARY KEY,owner_id TEXT,updated_at TEXT,status TEXT,consent_at TEXT,collaboration TEXT,available_for_work INTEGER)");
+ const insert=db.prepare('INSERT INTO talent_projects VALUES(?,?,?,?,?,?,?)');
+ insert.run(id(1),'owner','old','published','consent','university',0);
+ insert.run(id(2),'other','old','published','consent','none',0);
+ insert.run(id(3),'owner','old','pending','consent','none',0);
+ insert.run(id(4),'owner','old','published','consent','none',0);
+ let currentUser='owner';
+ const action=load('app/talent/actions.ts',{'@clerk/nextjs/server':{auth:async()=>({userId:currentUser})},'next/cache':{revalidatePath:()=>{}},'next/navigation':{redirect:path=>{throw Error(path)}},'@/lib/account-auth':{accountsConfigured:()=>true},'@/lib/pilot-access-blocks':{verifiedContactKeys:async()=>'["verified"]',pilotContactBlocked:'(0 AND ? IS NULL)'},'@/lib/turso':{executePrivateSql:async(sql,args)=>({affected_row_count:db.prepare(sql).run(...args).changes})},'@/lib/talent-projects':{prepareTalentProjects:async()=>{}},'@/lib/talent-project-fields':fields,'@/lib/talent-illustration-images':{}});
+ const old=process.env.STAFF_REVIEW_PASSWORD;
+ process.env.STAFF_REVIEW_PASSWORD='test-password-only-12345';
+ const update=async(n,decision,expected='old')=>{const f=new FormData();f.set('lang','pt');f.set('id',id(n));f.set('decision',decision);f.set('expected',expected);try{await action.changeTalentWorkAvailability(f)}catch(e){return e.message}};
+ const get=n=>db.prepare('SELECT * FROM talent_projects WHERE id=?').get(id(n));
+ try{
+  assert.match(await update(1,'enable'),/work-enabled/);
+  assert.equal(get(1).available_for_work,1);assert.equal(get(1).collaboration,'university');
+  assert.match(await update(1,'disable'),/stale/);assert.equal(get(1).available_for_work,1);
+  assert.match(await update(1,'disable',get(1).updated_at),/work-disabled/);assert.equal(get(1).collaboration,'university');
+  assert.match(await update(2,'enable'),/not-eligible/);assert.equal(get(2).available_for_work,0);
+  assert.match(await update(3,'enable'),/not-eligible/);assert.equal(get(3).available_for_work,0);
+  assert.match(await update(4,'enable'),/work-enabled/);assert.equal(get(4).collaboration,'employment');
+  assert.match(await update(4,'disable',get(4).updated_at),/work-disabled/);assert.equal(get(4).collaboration,'employment');
+  currentUser=null;assert.match(await update(4,'enable',get(4).updated_at),/sign-in/);
+ }finally{if(old===undefined)delete process.env.STAFF_REVIEW_PASSWORD;else process.env.STAFF_REVIEW_PASSWORD=old}
+});
+
+
+test('new project creation explicitly opts into availability without replacing collaboration interests',async()=>{
+ const {DatabaseSync}=require('node:sqlite');
+ const db=new DatabaseSync(':memory:');
+ db.exec("CREATE TABLE professional_profiles(user_id TEXT PRIMARY KEY,display_name TEXT); INSERT INTO professional_profiles VALUES('owner','Author'); CREATE TABLE talent_projects(id TEXT PRIMARY KEY,owner_id TEXT,author_name TEXT,kind TEXT,stage TEXT,title TEXT,description TEXT,collaboration TEXT,image_source TEXT,image_mime TEXT,image_data TEXT,status TEXT,created_at TEXT,updated_at TEXT,consent_at TEXT,source_language TEXT,available_for_work INTEGER NOT NULL DEFAULT 0)");
+ const action=load('app/talent/actions.ts',{'@clerk/nextjs/server':{auth:async()=>({userId:'owner'})},'next/cache':{revalidatePath:()=>{}},'next/navigation':{redirect:()=>{}},'@/lib/account-auth':{accountsConfigured:()=>true},'@/lib/pilot-access-blocks':{verifiedContactKeys:async()=>'["verified"]',pilotContactBlocked:'(0 AND ? IS NULL)'},'@/lib/turso':{executePrivateSql:async(sql,args)=>({affected_row_count:db.prepare(sql).run(...args).changes})},'@/lib/talent-projects':{prepareTalentProjects:async()=>{}},'@/lib/talent-project-fields':fields,'@/lib/talent-illustration-images':{}});
+ const old=process.env.STAFF_REVIEW_PASSWORD;process.env.STAFF_REVIEW_PASSWORD='test-password-only-12345';
+ try{
+  for(const [collaboration,available,expected] of [['none',false,'none'],['none',true,'employment'],['university',true,'university']]){
+   const f=new FormData();
+   for(const [k,v] of Object.entries({source_language:'pt',title:'New project',description:'A sufficiently long description',kind:'project',stage:'idea',collaboration,image_source:'none',decision:'draft'}))f.set(k,v);
+   if(available)f.set('available_for_work','on');
+   assert.equal(await action.createTalentProject(null,f),'saved');
+   const row=db.prepare('SELECT collaboration,available_for_work FROM talent_projects ORDER BY rowid DESC LIMIT 1').get();
+   assert.equal(row.collaboration,expected);assert.equal(row.available_for_work,Number(available));
+  }
+ }finally{if(old===undefined)delete process.env.STAFF_REVIEW_PASSWORD;else process.env.STAFF_REVIEW_PASSWORD=old}
 });

@@ -15,6 +15,8 @@ export const talentId=(v:unknown):v is string=>typeof v==='string'&&/^[a-f0-9]{8
 export const talentType=(v:unknown):v is keyof typeof talentTypes=>typeof v==='string'&&Object.hasOwn(talentTypes,v);
 export const talentStage=(v:unknown):v is keyof typeof talentStages=>typeof v==='string'&&Object.hasOwn(talentStages,v);
 
-export const talentCollaborationFilters={open:{pt:'Abertos a colaboração',en:'Open to collaboration'},employment:{pt:'Emprego',en:'Employment'},university:{pt:'Universidades',en:'Universities'},research:{pt:'Investigação',en:'Research'},general:{pt:'Colaboração geral',en:'General collaboration'}} as const;
+export const talentCollaborationFilters={open:{pt:'Abertos a colaboração',en:'Open to collaboration'},available:{pt:'Disponíveis para trabalhar',en:'Available for work'},employment:{pt:'Emprego',en:'Employment'},university:{pt:'Universidades',en:'Universities'},research:{pt:'Investigação',en:'Research'},general:{pt:'Colaboração geral',en:'General collaboration'}} as const;
 export type TalentCollaborationFilter=keyof typeof talentCollaborationFilters;
 export const talentCollaborationFilter=(value:unknown):value is TalentCollaborationFilter=>typeof value==='string'&&Object.hasOwn(talentCollaborationFilters,value);
+
+export const talentWorkAvailabilityLabel={pt:'Disponível para trabalhar',en:'Available for work'} as const;

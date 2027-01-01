@@ -31,6 +31,12 @@ export function prepareTalentProjects(){
    try{await executePrivateSql("ALTER TABLE talent_projects ADD COLUMN source_language TEXT CHECK(source_language IN ('pt','en'))");}
    catch(error){if(!await hasLanguage())throw error;}
   }
+  // A separate, voluntary work status; existing authors are not opted in automatically.
+  async function hasAvailability(){return sqlRows(await executePrivateSql('PRAGMA table_info(talent_projects)')).some(c=>c.name==='available_for_work');}
+  if(!await hasAvailability()){
+   try{await executePrivateSql("ALTER TABLE talent_projects ADD COLUMN available_for_work INTEGER NOT NULL DEFAULT 0 CHECK(available_for_work IN (0,1))");}
+   catch(error){if(!await hasAvailability())throw error;}
+  }
   await executePrivateSql(`CREATE TABLE IF NOT EXISTS talent_project_translations (
    project_id TEXT PRIMARY KEY NOT NULL REFERENCES talent_projects(id) ON DELETE CASCADE,
    original_language TEXT NOT NULL CHECK(original_language IN ('pt','en')),
@@ -48,7 +54,7 @@ export function prepareTalentProjects(){
  return ready;
 }
 const translationJoin=" LEFT JOIN talent_project_translations tr ON tr.project_id=talent_projects.id AND tr.original_title=talent_projects.title AND tr.original_description=talent_projects.description AND (talent_projects.source_language IS NULL OR talent_projects.source_language=tr.original_language)";
-const fields='id,author_name,kind,stage,title,description,collaboration,image_source,status,created_at,updated_at,CASE WHEN EXISTS (SELECT 1 FROM talent_project_folders f WHERE f.project_id=talent_projects.id) THEN \'1\' ELSE \'0\' END AS folder_active,COALESCE(talent_projects.source_language,tr.original_language) AS source_language,tr.translated_title,tr.translated_description';
+const fields='id,author_name,kind,stage,title,description,collaboration,available_for_work,image_source,status,created_at,updated_at,CASE WHEN EXISTS (SELECT 1 FROM talent_project_folders f WHERE f.project_id=talent_projects.id) THEN \'1\' ELSE \'0\' END AS folder_active,COALESCE(talent_projects.source_language,tr.original_language) AS source_language,tr.translated_title,tr.translated_description';
 // Only the same opt-in photo used by the public community may appear on a project.
 const publicAuthorPhotoWhere = `${visiblePhoto} AND json_extract(s.preferences, '$.photo') <> ''`;
 // A photo lookup is optional; never hide the catalogue if visitor settings are unavailable.
@@ -81,8 +87,8 @@ export async function publicTalentProjects(id?:string,page=1,collaboration?:Tale
  if(id&&!talentId(id))return [];
  await prepareTalentProjects();
  const filter=!id&&talentCollaborationFilter(collaboration)?collaboration:undefined;
- const sql='SELECT '+fields+" FROM talent_projects"+translationJoin+" WHERE status='published'"+(id?' AND id=?':filter==='open'?" AND collaboration<>'none'":filter?' AND collaboration=?':'')+' ORDER BY updated_at DESC,id LIMIT 25 OFFSET ?';
- return withPublicAuthorPhotos(sqlRows(await executePrivateSql(sql,[...(id?[id]:filter&&filter!=='open'?[filter]:[]),String((page-1)*24)])));
+ const sql='SELECT '+fields+" FROM talent_projects"+translationJoin+" WHERE status='published'"+(id?' AND id=?':filter==='open'?" AND collaboration<>'none'":filter==='available'?' AND available_for_work=1':filter?' AND collaboration=?':'')+' ORDER BY updated_at DESC,id LIMIT 25 OFFSET ?';
+ return withPublicAuthorPhotos(sqlRows(await executePrivateSql(sql,[...(id?[id]:filter&&filter!=='open'&&filter!=='available'?[filter]:[]),String((page-1)*24)])));
 }
 export async function ownerTalentProjects(userId:string){
  await prepareTalentProjects();
