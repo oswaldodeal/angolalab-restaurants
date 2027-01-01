@@ -36,3 +36,29 @@ test('menu gallery selection validates category, preserves confirmation and perm
  assert.equal(await mutation.mutateMenuItem(f,'owner'),'item-saved');
  row=db.prepare('SELECT * FROM restaurant_menu_items').get();assert.equal(row.illustration_id,null);assert.equal(row.confirmed_at,'confirmed');
 });
+
+test('MeAcha fills photo-less menu cards with the matching bilingual illustration only',()=>{
+ const cover='/restaurant.jpg';
+ for(const ill of gallery.restaurantIllustrations){
+  for(const title of [ill.pt,ill.en,ill.pt.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ /g,'-')]){
+   const item={name:title,category:ill.category,photo:null};
+   assert.deepEqual(gallery.menuDiscoveryImage(item,cover),{image:gallery.restaurantIllustrationPath(ill.id),restaurantImage:false,menuIllustration:true});
+   assert.equal(item.photo,null,'No menu mutation');
+  }
+ }
+ assert.deepEqual(gallery.menuDiscoveryImage({name:'Gelado de múcua',category:'desserts',photo:'/owner.jpg'},cover),{image:'/owner.jpg',restaurantImage:false,menuIllustration:false});
+ assert.deepEqual(gallery.menuDiscoveryImage({name:'Gelado de múcua',category:'desserts',photo:'/gallery/restaurant/mango-icecream.jpg',illustrationId:'mango-icecream'},cover),{image:'/gallery/restaurant/mango-icecream.jpg',restaurantImage:false,menuIllustration:true});
+});
+
+test('MeAcha never substitutes an unrelated dish, conflicting translation, or wrong category',()=>{
+ for(const item of [
+  {name:'Gelado de chocolate',category:'desserts'},
+  {name:'Gelado de múcua e manga',category:'desserts'},
+  {name:'Gelado de múcua',nameEn:'Mango ice cream',category:'desserts'},
+  {name:'Gelado de múcua',category:'drinks'},
+  {name:'Cocktail de tamarindo',category:'drinks'},
+ ]){
+  assert.deepEqual(gallery.menuDiscoveryImage(item,'/restaurant.jpg'),{image:'/restaurant.jpg',restaurantImage:true,menuIllustration:false});
+  assert.deepEqual(gallery.menuDiscoveryImage(item),{image:null,restaurantImage:false,menuIllustration:false});
+ }
+});

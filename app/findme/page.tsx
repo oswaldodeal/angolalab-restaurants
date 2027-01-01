@@ -1,3 +1,4 @@
+import {menuDiscoveryImage} from '@/lib/restaurant-illustrations';
 import MenuConfirmationMark from '@/components/MenuConfirmationMark';
 import FollowedBankFeed from '@/components/FollowedBankFeed';
 import {followedBanks} from '@/lib/bank-follows';
@@ -189,7 +190,7 @@ export default async function FindMe({ searchParams }: PageProps<'/findme'>) {
     if (all || selected?.id==='menus') for (const item of p.menuItems??[]) {
       if (item.availability!=='available') continue;
       const promo=item.offerPrice!=null && Number(item.offerPrice)<Number(item.price);
-      cards.push({id:'menu-'+p.id+'-'+item.id,href,title:pt?item.name:item.nameEn||item.name,label:promo?(pt?'Promoção':'Offer'):(pt?'Item do menu':'Menu item'),detail:p.name,image:item.photo||p.photos[0],restaurantImage:!item.photo&&Boolean(p.photos[0]),menuConfirmedAt:item.confirmedAt,menuIllustration:Boolean(item.illustrationId),price:money(promo?item.offerPrice!:item.price,p.country)});
+      cards.push({id:'menu-'+p.id+'-'+item.id,href,title:pt?item.name:item.nameEn||item.name,label:promo?(pt?'Promoção':'Offer'):(pt?'Item do menu':'Menu item'),detail:p.name,...menuDiscoveryImage(item,p.photos[0]),menuConfirmedAt:item.confirmedAt,price:money(promo?item.offerPrice!:item.price,p.country)});
     }
     if ((all || selected?.id==='jobs') && p.employmentStatus==='hiring') cards.push({id:'job-'+p.id,href,title:pt?'Vagas de emprego disponíveis':'Job vacancies available',label:pt?'Emprego':'Jobs',detail:p.name,image:p.photos[0]});
   }
@@ -217,7 +218,7 @@ export default async function FindMe({ searchParams }: PageProps<'/findme'>) {
     const name = (id:string|null) => travel.records.find(d=>d.id===id)?.[language]??id??'';
     cards.unshift({id:'travel-'+o.id,href:agencyPath+'/'+encodeURIComponent(o.agency_id)+'#offer-'+o.id,title:name(o.origin_id)+' → '+name(o.destination_id),label:pt?'Oferta de viagem':'Travel offer',detail:o.agency_name??'',destination:o.destination_id??'',price:new Intl.NumberFormat(pt?'pt-PT':'en-GB',{style:'currency',currency:o.currency??'AOA'}).format(Number(o.fare_minor)/100),extra:pt?'Por pessoa':'Per person'});
   }
-  if (selected?.id==='offers') for (const {restaurant,item} of offers) cards.push({id:'offer-'+restaurant.id+'-'+item.id,href:restaurantPath+'/'+encodeURIComponent(restaurant.id),title:pt?item.name:item.nameEn||item.name,label:pt?'Promoção':'Offer',detail:restaurant.name,image:item.photo||restaurant.photos[0],restaurantImage:!item.photo&&Boolean(restaurant.photos[0]),menuConfirmedAt:item.confirmedAt,menuIllustration:Boolean(item.illustrationId),price:money(item.offerPrice!,restaurant.country)});
+  if (selected?.id==='offers') for (const {restaurant,item} of offers) cards.push({id:'offer-'+restaurant.id+'-'+item.id,href:restaurantPath+'/'+encodeURIComponent(restaurant.id),title:pt?item.name:item.nameEn||item.name,label:pt?'Promoção':'Offer',detail:restaurant.name,...menuDiscoveryImage(item,restaurant.photos[0]),menuConfirmedAt:item.confirmedAt,price:money(item.offerPrice!,restaurant.country)});
   const followed = new Set<string>();
  const researchFollowed = new Set<string>();
  let researchFollowUnavailable = false;

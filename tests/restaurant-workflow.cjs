@@ -1024,13 +1024,13 @@ async function action(id, decision, consent = true) {
   visitorPreferences.append('visible', 'skills');
   visitorPreferences.set('introductions', 'on');
   assert.equal(await saveVisitorProfile(null, visitorPreferences), 'saved');
-  const [directoryWithoutConsent] = await getFppDirectory();
+  const directoryWithoutConsent = (await getFppDirectory()).find(entry => entry.id === idea.id);
   assert.deepEqual(directoryWithoutConsent, {
-    id: idea.id, name: 'João Updated', profession: '', skills: '', languages: '', hasPhoto: false, introductions: true,
+    id: idea.id, name: 'João Updated', profession: '', skills: '', languages: '', hasPhoto: false, logoUrl: undefined, introductions: true,
   });
   visitorPreferences.set('directoryDetails', 'on');
   assert.equal(await saveVisitorProfile(null, visitorPreferences), 'saved');
-  const directory = await getFppDirectory();
+  const directory = (await getFppDirectory()).filter(entry => !entry.business);
   assert.equal(directory.length, 1);
   assert.equal(directory[0].skills, 'Web design');
   assert.equal(directory[0].profession, '');
@@ -1054,7 +1054,7 @@ async function action(id, decision, consent = true) {
   assert.deepEqual((await getFppVisitorProfile(idea.id, 'en')).details, []);
   assert.deepEqual((await getFppProfilePosts(idea.id)).map(post => post.id), [idea.id]);
   assert.equal(await staffDecision(idea.id, 'removed'), '/staff/review/fpp?result=saved');
-  assert.deepEqual(await getFppDirectory(), [], 'A removed post no longer lists its author');
+  assert.ok(!(await getFppDirectory()).some(entry => entry.id === idea.id || entry.name === 'João Updated'), 'A removed post no longer lists its author');
   assert.equal(await getFppVisitorProfile(idea.id, 'en'), null, 'Removed posts do not lead to visitor profiles');
   assert.equal((await getPublishedFppPosts()).length, 0);
   assert.equal(await staffDecision(idea.id, 'published'), '/staff/review/fpp?result=stale');
@@ -1103,14 +1103,15 @@ async function action(id, decision, consent = true) {
   const businessDetails = (await getFppVisitorProfile(businessPost.id, 'en')).details;
   assert.deepEqual(businessDetails.map(detail => detail.value), ['Cozinha angolana em Luanda.', 'Catering para eventos.', 'Wholesale food, Drinks suppliers']);
   assert.equal((await getFppVisitorProfile(businessPost.id, 'pt')).details[2].value, 'Alimentos por grosso, Fornecedores de bebidas');
-  businessForm.delete('published');
-  assert.equal(await saveBusinessProfile('', businessForm), 'saved');
-  assert.deepEqual((await getFppVisitorProfile(businessPost.id, 'en')).details, []);
-  const [directoryBusiness] = await getFppDirectory();
+  const directoryBusiness = (await getFppDirectory()).find(entry => entry.id === businessPost.id);
   assert.equal(directoryBusiness.id, businessPost.id);
   assert.equal(directoryBusiness.name, 'Second counter test');
   assert.equal(directoryBusiness.business, true);
   assert.equal(directoryBusiness.profession, '');
+  businessForm.delete('published');
+  assert.equal(await saveBusinessProfile('', businessForm), 'saved');
+  assert.deepEqual((await getFppVisitorProfile(businessPost.id, 'en')).details, []);
+  assert.ok(!(await getFppDirectory()).some(entry => entry.id === businessPost.id), 'An unpublished business profile is no longer listed in the directory');
   assert.ok((await getFppNewProfiles(1)).some(profile => profile.kind === 'business' && profile.user_id === another.id));
   const [basicPost] = await getPublishedFppPosts();
   assert.equal(basicPost.business_tier, 'basic');
