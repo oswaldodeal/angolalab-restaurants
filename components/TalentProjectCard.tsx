@@ -25,10 +25,12 @@ export default function TalentProjectCard({row,language,share=false,staffPreview
   ?<Link href={profileHref} className="flex min-w-0 items-center gap-2 rounded focus-visible:outline-2 focus-visible:outline-offset-2 hover:underline" aria-label={(pt?'Perfil profissional de ':'Professional profile of ')+authorName}>{authorContent}</Link>
   :<div className="flex min-w-0 items-center gap-2" aria-label={(pt?'Autor: ':'Author: ')+authorName}>{authorContent}</div>;
  const workAvailable=row.status==='published'&&row.available_for_work==='1'&&!row.organisation_key;
- const organisationMatch=/^(restaurant|agency|accommodation):([a-zA-Z0-9-]{1,100})$/.exec(row.organisation_key??'');
+ const organisationMatch=/^(restaurant|agency|accommodation|producer):([a-zA-Z0-9-]{1,100})$/.exec(row.organisation_key??'');
+ const producerSector=({agriculture:['agricultura','agriculture'],fisheries:['pescas','fisheries'],poultry:['avicultura','poultry'],livestock:['pecuaria','livestock']} as Record<string,string[]>)[row.organisation_sector??''];
+ const producerHref=organisationMatch?.[1]==='producer'&&producerSector?(pt?'/pt/industria/':'/en/industry-connection/')+producerSector[pt?0:1]+'/'+organisationMatch[2]:null;
  const recruitment=organisationMatch&&row.organisation_hiring==='1'&&!staffPreview&&row.status==='published'&&row.organisation_name
-  ?(pt?'/pt/conta':'/en/account')+'?'+({restaurant:'restaurant',agency:'agency',accommodation:'accommodationJob'}[organisationMatch[1]] as string)+'='+encodeURIComponent(organisationMatch[2])+'#'+({restaurant:'recruitment',agency:'travel-recruitment',accommodation:'accommodation-recruitment'}[organisationMatch[1]] as string):null;
- const organisationBadge=!staffPreview&&row.status==='published'&&row.organisation_name?<div className="mt-2 text-xs"><p className="font-semibold text-[#555]">{pt?'Organização: ':'Organisation: '}{row.organisation_name}</p>{recruitment&&<p className="mt-1 font-semibold text-emerald-800">{pt?'VAGAS DE EMPREGO DISPONÍVEIS':'JOB OPPORTUNITIES AVAILABLE'} <span aria-hidden="true">|</span> <Link href={recruitment} className="text-[#76570f] underline">{pt?'Pergunta sobre vagas':'Ask about vacancies'}</Link></p>}</div>:null;
+  ?organisationMatch[1]==='producer'?producerHref:(pt?'/pt/conta':'/en/account')+'?'+({restaurant:'restaurant',agency:'agency',accommodation:'accommodationJob'}[organisationMatch[1]] as string)+'='+encodeURIComponent(organisationMatch[2])+'#'+({restaurant:'recruitment',agency:'travel-recruitment',accommodation:'accommodation-recruitment'}[organisationMatch[1]] as string):null;
+ const organisationBadge=!staffPreview&&row.status==='published'&&row.organisation_name?<div className="mt-2 text-xs"><p className="text-sm font-semibold text-emerald-800">{pt?'Organização: ':'Organisation: '}{producerHref?<Link href={producerHref} className="text-emerald-800 underline">{row.organisation_name}</Link>:row.organisation_name}</p>{recruitment&&<p className="mt-1 font-semibold text-emerald-800">{pt?'VAGAS DE EMPREGO DISPONÍVEIS':'JOB OPPORTUNITIES AVAILABLE'} <span aria-hidden="true">|</span> <Link href={recruitment} className="text-[#76570f] underline">{pt?'Pergunta sobre vagas':'Ask about vacancies'}</Link></p>}</div>:null;
  const workBadge=workAvailable?<p className="text-xs font-semibold leading-4 text-emerald-800">{talentWorkAvailabilityLabel[language]}</p>:null;
  if(compact){
   const href=talentPath(language)+'?project='+row.id;
@@ -42,9 +44,9 @@ export default function TalentProjectCard({row,language,share=false,staffPreview
     <div className="flex min-h-40 min-w-0 flex-col p-4">
      <p className="truncate text-xs font-semibold text-[#76570f]">{kind}</p>
      <h3 lang={displayLanguage} title={displayTitle??''} className="mt-1 line-clamp-2 min-h-12 break-words font-semibold leading-6"><Link href={href} className="hover:underline focus-visible:outline-2">{displayTitle}</Link></h3>
-     {authorIdentity}
+     {organisationBadge?null:authorIdentity}
      <p title={stage} className="mt-1 truncate text-xs font-semibold text-[#555]">{stage}</p>
-     {workBadge}{organisationBadge}
+     {workBadge}{organisationBadge}{organisationBadge&&row.collaboration!=='none'&&<p className="mt-1 text-xs font-semibold text-emerald-800">{row.collaboration==='employment'?(pt?'Procura profissionais':'Seeking professionals'):(pt?'Procura colaboradores':'Seeking collaborators')}</p>}
      {translation&&<p title={translation} className="mt-auto truncate text-xs text-[#555]">{translation}</p>}
     </div>
    <div className={'mt-auto grid gap-2 px-4 pb-4 '+(children?'grid-cols-2':'grid-cols-1')}>
@@ -58,7 +60,7 @@ export default function TalentProjectCard({row,language,share=false,staffPreview
   <div className="space-y-2 p-5">
    <p className="text-sm font-semibold text-[#76570f]">{talentType(row.kind)?talentTypes[row.kind][language]:''}</p>
    <h2 lang={displayLanguage} className="break-words text-xl font-semibold">{displayTitle}</h2>
-   {authorIdentity}
+   {organisationBadge?null:authorIdentity}
    {workBadge}{organisationBadge}
    <p className="text-sm font-semibold">{talentStage(row.stage)?talentStages[row.stage][language]:''}</p>
    <p lang={displayLanguage} className="whitespace-pre-wrap break-words text-sm leading-6">{displayDescription}</p>

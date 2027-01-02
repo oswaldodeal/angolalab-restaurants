@@ -270,3 +270,35 @@ test('organisation ownership and current verification/hiring are checked in SQL'
  db.exec("UPDATE restaurant_employment_status SET status='not_hiring'");result=await org.withTalentOrganisations(rows);assert.equal(result[0].organisation_hiring,'0');
  db.exec("UPDATE restaurant_verified_contacts SET is_active=0");result=await org.withTalentOrganisations(rows);assert.equal(result[0].organisation_name,null);
 });
+
+test('industrial projects require current producer ownership and active Pro approval',async()=>{
+ const {DatabaseSync}=require('node:sqlite');const db=new DatabaseSync(':memory:');
+ db.exec(`CREATE TABLE industry_producers(id TEXT,owner_id TEXT,name TEXT,status TEXT,verified_at TEXT,sector TEXT);
+ CREATE TABLE industry_producer_pro(producer_id TEXT,producer_verified_at TEXT,request_id TEXT,status TEXT);
+ CREATE TABLE industry_producer_employment(producer_id TEXT,pro_request_id TEXT,status TEXT);
+ CREATE TABLE talent_projects(id TEXT,owner_id TEXT,status TEXT,organisation_key TEXT);
+ INSERT INTO industry_producers VALUES('p','owner','Fazenda Pedra Dura','basic','v1','agriculture');
+ INSERT INTO industry_producer_pro VALUES('p','v1','r1','active');
+ INSERT INTO industry_producer_employment VALUES('p','r1','hiring');
+ INSERT INTO talent_projects VALUES('valid','owner','published','producer:p'),('spoof','other','published','producer:p'),('draft','owner','draft','producer:p'),('personal','owner','published',NULL)`);
+ const org=load('lib/talent-organisations.ts',{'server-only':{},'@/lib/turso':{executePrivateSql:async(sql,args)=>db.prepare(sql).all(...args),sqlRows:r=>r}});
+ assert.deepEqual(await org.ownedTalentOrganisations('owner'),[{key:'producer:p',name:'Fazenda Pedra Dura'}]);
+ assert.deepEqual(await org.ownedTalentOrganisations('other'),[]);
+ const guard=org.talentOrganisationDiscoveryGuards().find(g=>g.kind==='producer');
+ assert.deepEqual(db.prepare("SELECT id FROM talent_projects WHERE status='published' AND "+guard.sql).all('producer').map(r=>r.id),['valid']);
+ const rows=[{id:'valid',status:'published',organisation_key:'producer:p'},{id:'spoof',status:'published',organisation_key:'producer:p'}];
+ let enriched=await org.withTalentOrganisations(rows);
+ assert.equal(enriched[0].organisation_name,'Fazenda Pedra Dura');assert.equal(enriched[0].organisation_hiring,'1');assert.equal(enriched[0].organisation_sector,'agriculture');assert.equal(enriched[1].organisation_name,null);
+ db.exec("UPDATE industry_producer_pro SET request_id='r2'");enriched=await org.withTalentOrganisations(rows);assert.equal(enriched[0].organisation_hiring,'0');
+ db.exec("UPDATE industry_producer_pro SET status='revoked'");assert.equal(db.prepare("SELECT id FROM talent_projects WHERE status='published' AND "+guard.sql).all('producer').length,0);
+ assert.equal((await org.withTalentOrganisations(rows))[0].organisation_name,null);
+});
+test('company project cards display the company rather than the personal avatar, and link to the actual producer',()=>{
+ for(const language of ['pt','en']){
+  const html=renderToStaticMarkup(React.createElement(Card,{language,compact:true,row:row(1,{author_has_photo:'1',organisation_key:'producer:'+id(123),organisation_name:'Fazenda Pedra Dura',organisation_sector:'agriculture',organisation_hiring:'1',available_for_work:'1'})}));
+  assert.ok(html.includes('Fazenda Pedra Dura'));assert.ok(!html.includes('/api/talent/author-photo/'));
+  assert.ok(html.includes((language==='pt'?'/pt/industria/agricultura/':'/en/industry-connection/agriculture/')+id(123)));
+  assert.ok(html.includes(language==='pt'?'Procura colaboradores':'Seeking collaborators'));
+  assert.ok(!html.includes(language==='pt'?'Disponível para trabalho':'Available for work'));
+ }
+});

@@ -1,5 +1,5 @@
 import 'server-only';
-import {withTalentOrganisations} from '@/lib/talent-organisations';
+import {withTalentOrganisations,talentOrganisationDiscoveryGuards} from '@/lib/talent-organisations';
 import { executePrivateSql,sqlRows } from '@/lib/turso';
 import { prepareProfessionalProfiles } from '@/lib/professional-profile';
 import { talentId,talentCollaborationFilter,type TalentCollaborationFilter } from '@/lib/talent-project-fields';
@@ -121,6 +121,17 @@ export async function publicTalentProjects(id?:string,page=1,collaboration?:Tale
  const filter=!id&&talentCollaborationFilter(collaboration)?collaboration:undefined;
  const sql='SELECT '+fields+" FROM talent_projects"+translationJoin+" WHERE status='published'"+(id?' AND id=?':filter==='open'?" AND collaboration<>'none'":filter==='available'?' AND available_for_work=1 AND organisation_key IS NULL':filter?' AND collaboration=?':'')+' ORDER BY updated_at DESC,id LIMIT 25 OFFSET ?';
  return withPublicAuthorIdentity(sqlRows(await executePrivateSql(sql,[...(id?[id]:filter&&filter!=='open'&&filter!=='available'?[filter]:[]),String((page-1)*24)])));
+}
+// Only eligible, published business projects; never infer company affiliation from a title.
+export async function publicOrganisationTalentProjects(){
+ await prepareTalentProjects();
+ const groups=await Promise.allSettled(talentOrganisationDiscoveryGuards().map(({kind,sql})=>
+  executePrivateSql("SELECT "+fields+" FROM talent_projects"+translationJoin+
+   " WHERE status='published' AND "+sql+" ORDER BY updated_at DESC,id LIMIT 24",[kind]).then(sqlRows)));
+ if(groups.every(group=>group.status==='rejected'))throw new Error('Organisation projects unavailable');
+ const rows=groups.flatMap(group=>group.status==='fulfilled'?group.value:[])
+  .sort((a,b)=>(b.updated_at??'').localeCompare(a.updated_at??'')||(a.id??'').localeCompare(b.id??'')).slice(0,24);
+ return (await withTalentOrganisations(rows)).filter(row=>Boolean(row.organisation_name));
 }
 export async function ownerTalentProjects(userId:string){
  await prepareTalentProjects();

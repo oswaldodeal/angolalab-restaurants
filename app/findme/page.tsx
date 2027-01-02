@@ -1,3 +1,4 @@
+import IndustryOrganisationProjects from '@/components/IndustryOrganisationProjects';
 import {menuDiscoveryImage} from '@/lib/restaurant-illustrations';
 import MenuConfirmationMark from '@/components/MenuConfirmationMark';
 import FollowedBankFeed from '@/components/FollowedBankFeed';
@@ -367,6 +368,7 @@ export default async function FindMe({ searchParams }: PageProps<'/findme'>) {
           <MeAchaNetworks language={language} active="industry"/>
           {signedIn&&<MeAchaAccountPanel language={language} identity={{name:identityName,photo:identityPhoto,business:identityIsBusiness}} group="industry"/>}
           <Link href={industryPath(language)} className="mt-4 inline-block rounded-lg border border-[#b18d32] bg-white px-4 py-2 text-sm font-semibold text-emerald-800">{pt?'Explorar sectores e produtores':'Explore sectors and producers'} →</Link>
+          {!producerFollowingOnly&&!industryProvince&&!city&&<IndustryOrganisationProjects language={language}/>}
         </div>:<>
         <h1 className="text-4xl font-semibold">{pt ? 'MeAcha' : 'FindMe'}</h1>
         <p className="mt-3 text-[#555]">
