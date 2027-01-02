@@ -15,13 +15,13 @@ const Discovery=load('components/FindMeTalentDiscovery.tsx',{'next/link':Link,'.
 const id=n=>'00000000-0000-0000-0000-'+String(n).padStart(12,'0');
 const row=(n,overrides={})=>({id:id(n),title:'Projecto '+n,description:'Descrição',author_name:'Autor '+n,source_language:'pt',kind:'project',stage:'ongoing',collaboration:'general',status:'published',image_source:'angolalab-ai',...overrides});
 const render=(props)=>renderToStaticMarkup(React.createElement(Discovery,{language:'pt',page:1,rows:[],...props}));
-test('published projects show existing authors, images and contact link; private or invalid rows never render',()=>{
+test('published projects show existing authors, images and a single project action; private or invalid rows never render',()=>{
  const html=render({rows:[row(1,{title:'Redes de Computadores'}),row(2,{status:'pending',title:'PRIVATE_PENDING'}),row(3,{status:'draft',title:'PRIVATE_DRAFT'}),row(4,{status:'withdrawn',title:'PRIVATE_WITHDRAWN'}),row(5,{id:'bad',title:'INVALID_ID'}),row(6,{collaboration:'none'})]});
- assert.ok(html.includes('Redes de Computadores'));assert.ok(html.includes('Autor:'));assert.ok(html.includes('/api/talent/image/'+id(1)));assert.ok(html.includes('AngolaLab IA'));assert.ok(html.includes('/pt/profissionais/projectos?project='+id(1)+'#contact'));assert.ok(!html.includes(id(6)+'#contact'));assert.ok(!/PRIVATE_|INVALID_ID|Pro Verificado/.test(html));
+ assert.ok(html.includes('Redes de Computadores'));assert.ok(html.includes('Autor:'));assert.ok(html.includes('/api/talent/image/'+id(1)));assert.ok(html.includes('AngolaLab IA'));assert.ok(html.includes('/pt/profissionais/projectos?project='+id(1)));assert.equal((html.match(/>Ver projecto</g)||[]).length,2);assert.ok(!html.includes('#contact'));assert.ok(!html.includes('Contactar autor'));assert.ok(!/PRIVATE_|INVALID_ID|Pro Verificado/.test(html));
 });
 test('EN uses reviewed translations and public project routes',()=>{
  const html=render({language:'en',rows:[row(1,{translated_title:'Computer networks',translated_description:'Reviewed description'})]});
- assert.ok(html.includes('Computer networks'));assert.ok(html.includes('Author:'));assert.ok(html.includes('Translation reviewed by AngolaLab'));assert.ok(html.includes('/en/professionals/projects?project='+id(1)));assert.ok(html.includes('Contact author'));
+ assert.ok(html.includes('Computer networks'));assert.ok(html.includes('Author:'));assert.ok(html.includes('Translation reviewed by AngolaLab'));assert.ok(html.includes('/en/professionals/projects?project='+id(1)));assert.ok(!html.includes('Contact author'));assert.equal((html.match(/>View project</g)||[]).length,1);
 });
 test('dedicated talent page paginates 24 and retains collaboration and owner entry points',()=>{
  const rows=Array.from({length:25},(_,i)=>row(i+1));
@@ -53,9 +53,9 @@ test('compact discovery cards retain menu grid, 16:9 media and flexible 160px mi
  assert.equal((html.match(/aspect-video/g)||[]).length,2);
  assert.ok(html.includes('line-clamp-2 min-h-12'));
  assert.ok(!html.includes('Long project description'));assert.ok(!html.includes('Ficheiros do projecto'));
- assert.ok(html.includes('Contactar autor'));assert.ok(html.includes('Ver projecto'));
+ assert.ok(!html.includes('Contactar autor'));assert.ok(html.includes('Ver projecto'));
  const detail=renderToStaticMarkup(React.createElement(Card,{language:'pt',row:row(1,{description,folder_active:'1'}),share:true}));
- assert.ok(detail.includes(description));assert.ok(detail.includes('Ficheiros do projecto'));assert.ok(detail.includes('Ver e partilhar projecto'));assert.ok(!detail.includes('h-40 min-w-0'));
+ assert.ok(detail.includes(description));assert.ok(detail.includes('Ficheiros do projecto'));assert.ok(detail.includes('Ver projecto'));assert.ok(!detail.includes('h-40 min-w-0'));
 });
 
 test('both homepages link to the unrestricted public Talent & Projects catalogue before Industry Connection',()=>{
@@ -300,5 +300,26 @@ test('company project cards display the company rather than the personal avatar,
   assert.ok(html.includes((language==='pt'?'/pt/industria/agricultura/':'/en/industry-connection/agriculture/')+id(123)));
   assert.ok(html.includes(language==='pt'?'Procura colaboradores':'Seeking collaborators'));
   assert.ok(!html.includes(language==='pt'?'Disponível para trabalho':'Available for work'));
+ }
+});
+
+test('Industry Connection and public catalogue use one project action while details preserve collaboration contact',async()=>{
+ const projects=[row(1,{organisation_name:'Fazenda Pedra Dura',organisation_key:'producer:'+id(123),organisation_sector:'agriculture',organisation_hiring:'1',collaboration:'employment'})];
+ const paths={'@/lib/talent-project-fields':fields,'next/link':Link};
+ const Industry=load('components/IndustryOrganisationProjects.tsx',{...paths,'@/components/TalentProjectCard':Card,'@/lib/talent-projects':{publicOrganisationTalentProjects:async()=>projects}}).default;
+ const Contact=load('components/TalentContactRequest.tsx',{...paths,'@/lib/talent-collaboration':{talentContactState:async()=> 'eligible'},'@/lib/talent-collaboration-fields':load('lib/talent-collaboration-fields.ts',{'@/lib/talent-project-fields':fields}),'@/app/talent/collaboration-actions':{sendTalentCollaboration:async()=>{}}}).default;
+ for(const language of ['pt','en']){
+  const button=language==='pt'?'Ver projecto':'View project',contact=language==='pt'?'Contactar autor':'Contact author';
+  const html=renderToStaticMarkup(await Industry({language}));
+  assert.equal(html.split('>'+button+'<').length-1,1);
+  assert.ok(!html.includes('#contact'));assert.ok(!html.includes(contact));assert.ok(html.includes('Fazenda Pedra Dura'));assert.ok(html.includes(language==='pt'?'Pergunta sobre vagas':'Ask about vacancies'));
+  const form=renderToStaticMarkup(await Contact({language,projectId:id(1),userId:'test-user'}));
+  assert.ok(form.includes('id="contact"'));assert.ok(form.includes(contact));assert.ok(form.includes('name="project_id" value="'+id(1)+'"'));assert.ok(form.includes('name="message"'));
+  const contactStub=({projectId})=>React.createElement('section',{id:'contact'},projectId);
+  const Page=load('components/TalentProjectsPage.tsx',{...paths,'@clerk/nextjs/server':{auth:async()=>({userId:'test-user'})},'@/lib/account-auth':{accountsConfigured:()=>true},'@/lib/professional-profile':{getProfessionalProfile:async()=>null},'@/lib/talent-projects':{publicTalentProjects:async()=>projects},'@/lib/talent-organisations':{ownedTalentOrganisations:async()=>[]},'@/app/talent/actions':{},'./TalentProjectCard':Card,'@/lib/talent-illustrations':{galleryPath:l=>'/'+l+'/gallery',illustrationId:()=>false},'./TalentProjectForm':()=>null,'./TalentContactRequest':contactStub}).default;
+  const catalogue=renderToStaticMarkup(await Page({language,query:{}}));
+  assert.equal(catalogue.split('>'+button+'<').length-1,1);assert.ok(!catalogue.includes('id="contact"'));assert.ok(!catalogue.includes('#contact'));
+  const detail=renderToStaticMarkup(await Page({language,query:{project:id(1)}}));
+  assert.ok(detail.includes('id="contact"'));assert.ok(!detail.includes('>'+button+'<'));
  }
 });
