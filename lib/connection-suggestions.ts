@@ -1,4 +1,5 @@
 import 'server-only';
+import {activeCommunityIdentity} from '@/lib/active-community-identity';
 import {relationshipContext} from '@/lib/community-relationships';
 import {connectionRows} from '@/lib/community-connections';
 import {getFppDirectory} from '@/lib/fpp-community';
@@ -17,7 +18,8 @@ export async function connectionSuggestions():Promise<Record<string,ConnectionSu
  const data=new Map(directory.map(p=>[route(p),p]));
  const text=(p:typeof directory[number])=>[p.profession,p.skills,p.services,p.travelAgency?'travel':p.business?'restaurant':''].join(' ').normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
  const result:Record<string,ConnectionSuggestion[]>={};
- for(const actor of identities.filter(p=>p.owners.includes(userId))){
+ const active=await activeCommunityIdentity(userId,identities);
+ for(const actor of active?[active]:[]){
  const source=data.get(actor.route);if(!source)continue;
  const existing=await connectionRows(actor.key);
  result[actor.route]=identities.flatMap(target=>{

@@ -1,6 +1,7 @@
 'use server';
 import {auth} from '@clerk/nextjs/server';
 import {verifiedContactKeys,isPilotContactBlocked} from '@/lib/pilot-access-blocks';
+import {activeCommunityIdentity} from '@/lib/active-community-identity';
 import {relationshipContext} from '@/lib/community-relationships';
 import {prepareConnections} from '@/lib/community-connections';
 import {executePrivateSql} from '@/lib/turso';
@@ -10,8 +11,8 @@ export async function changeConnection(_previous:string,form:FormData):Promise<s
  const {userId}=await auth();if(!userId)return 'error';
  const keys=await verifiedContactKeys(userId);if(!JSON.parse(keys).length||await isPilotContactBlocked(keys))return 'error';
  const profiles=await relationshipContext();
- const source=profiles.find(p=>p.route===form.get('source')&&p.owners.includes(userId)),target=profiles.find(p=>p.route===form.get('target'));
- if(!source||!target||source.key===target.key||source.owners.some(o=>target.owners.includes(o)))return 'error';
+ const source=await activeCommunityIdentity(userId,profiles),target=profiles.find(p=>p.route===form.get('target'));
+ if(!source||source.route!==form.get('source')||!target||source.key===target.key||source.owners.some(o=>target.owners.includes(o)))return 'error';
  const [a,b]=[source.key,target.key].sort();const intent=form.get('intent');
  await prepareConnections();
  let result;

@@ -19,7 +19,7 @@ export async function switchMeAchaProfile(_previous:ProfileSwitchResult,form:For
   if(!maySelectProfile(key,businesses))return 'invalid';
   const jar=await cookies();
   jar.set(identityCookie,JSON.stringify({userId,key}),{httpOnly:true,sameSite:'lax',secure:process.env.NODE_ENV==='production',path:'/',maxAge:60*60*24*30});
-  revalidatePath('/findme');revalidatePath('/pt/conta');revalidatePath('/en/account');
+  revalidatePath('/findme');revalidatePath('/pt/conta');revalidatePath('/en/account');revalidatePath('/pt/profissionais','layout');revalidatePath('/en/professionals','layout');
   return 'updated';
  }catch{return 'unavailable';}
 }

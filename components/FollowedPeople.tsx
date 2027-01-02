@@ -1,5 +1,6 @@
 import 'server-only';
 import Link from 'next/link';
+import {activeCommunityIdentity} from '@/lib/active-community-identity';
 import { relationshipContext, relationshipEdges } from '@/lib/community-relationships';
 import DirectoryFollowButton from './DirectoryFollowButton';
 
@@ -8,10 +9,10 @@ export default async function FollowedPeople({ userId, language }: { userId: str
   const directory = pt ? '/pt/profissionais/diretorio' : '/en/professionals/directory';
   const profileBase = pt ? '/pt/profissionais/perfil/' : '/en/professionals/profile/';
   try {
-    const sourceKey = 'person:' + userId;
     const profiles = await relationshipContext();
-    const source = profiles.find(profile => profile.key === sourceKey && profile.owners.includes(userId));
-    const edges = await relationshipEdges(sourceKey);
+    const source = await activeCommunityIdentity(userId,profiles);
+    const sourceKey = source?.key;
+    const edges = sourceKey ? await relationshipEdges(sourceKey) : [];
     const targets = new Set(edges.filter(edge => edge.source === sourceKey && edge.target?.startsWith('person:')).map(edge => edge.target));
     const people = profiles.filter(profile => targets.has(profile.key));
     return (

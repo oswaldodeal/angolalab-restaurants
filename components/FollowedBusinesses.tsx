@@ -1,6 +1,8 @@
 import 'server-only';
 import Link from 'next/link';
 import { followedTravelAgencies } from '@/lib/community-follows';
+import {readMeAchaProfile} from '@/lib/meacha-identity';
+import {activeCommunityIdentity,communityIdentityKey} from '@/lib/active-community-identity';
 import { relationshipContext, relationshipEdges } from '@/lib/community-relationships';
 import DirectoryFollowButton from './DirectoryFollowButton';
 import TravelFollowButton from './TravelFollowButton';
@@ -11,11 +13,12 @@ export default async function FollowedBusinesses({ userId, language }: { userId:
   const restaurantBase = pt ? '/pt/restaurantes/' : '/en/restaurants/';
   const agencyBase = pt ? '/pt/viagens/' : '/en/travelling/';
   try {
-    const sourceKey = 'person:' + userId;
-    const legacyAgencies = await followedTravelAgencies(userId);
     const profiles = await relationshipContext();
-    const source = profiles.find(profile => profile.key === sourceKey && profile.owners.includes(userId));
-    const edges = await relationshipEdges(sourceKey);
+    const selection=await readMeAchaProfile(userId);
+    const source = await activeCommunityIdentity(userId,profiles,selection);
+    const sourceKey = communityIdentityKey(userId,selection);
+    const legacyAgencies=sourceKey==='person:'+userId?await followedTravelAgencies(userId):[];
+    const edges = sourceKey ? await relationshipEdges(sourceKey) : [];
     const targets = new Set(edges.filter(edge => edge.source === sourceKey).map(edge => edge.target));
     const businesses = new Map<string, { key: string; name: string; href: string; kind: 'restaurant' | 'travel'; route?: string; legacyId?: string }>();
 
