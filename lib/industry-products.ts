@@ -1,5 +1,4 @@
 import 'server-only';
-import {withIndustryPublishers} from '@/lib/industry-publisher';
 import { industryProductSearchKeys } from '@/lib/industry-product-labels';
 import type { IndustryLanguage } from '@/lib/industry-sectors';
 import { prepareIndustryFollows } from '@/lib/industry-follows';
@@ -45,7 +44,7 @@ const current="p.status='basic' AND p.verified_at IS NOT NULL AND p.verified_at=
 export async function publicProducts(id:string) {
   if(!producerId(id)) return [];
   await prepareIndustryProducts();
-  return withIndustryPublishers(sqlRows(await executePrivateSql(`SELECT ${fields}, ${hiringField}, CASE WHEN ph.status='approved' THEN ph.photo_id END AS photo_id,CASE WHEN ph.status='approved' THEN ph.illustration_id END AS photo_illustration_id FROM industry_products i JOIN industry_producers p ON p.id=i.producer_id LEFT JOIN industry_product_photos ph ON ph.product_id=i.id WHERE p.id=? AND ${current} AND i.status='approved' AND i.expires_on>=? ORDER BY i.updated_at DESC,i.id LIMIT 100`,[id,new Date().toISOString().slice(0,10)])));
+  return sqlRows(await executePrivateSql(`SELECT ${fields}, ${hiringField}, CASE WHEN ph.status='approved' THEN ph.photo_id END AS photo_id,CASE WHEN ph.status='approved' THEN ph.illustration_id END AS photo_illustration_id FROM industry_products i JOIN industry_producers p ON p.id=i.producer_id LEFT JOIN industry_product_photos ph ON ph.product_id=i.id WHERE p.id=? AND ${current} AND i.status='approved' AND i.expires_on>=? ORDER BY i.updated_at DESC,i.id LIMIT 100`,[id,new Date().toISOString().slice(0,10)]));
 }
 export async function ownerProducts(userId:string) {
   await prepareIndustryProducts();
@@ -79,14 +78,14 @@ export async function publicProductGroups(sector:string,query:string,region:stri
 export async function publicRegionalProducts(sector:string,product:string,province:string,page:number,listing='') {
   await prepareIndustryProducts();
   const today=new Date().toISOString().slice(0,10);
-  return withIndustryPublishers(sqlRows(await executePrivateSql(`SELECT ${fields},${hiringField},p.name AS producer_name,p.sector,p.province,p.municipality,p.address AS public_address,p.phone AS public_phone,
+  return sqlRows(await executePrivateSql(`SELECT ${fields},${hiringField},p.name AS producer_name,p.sector,p.province,p.municipality,p.address AS public_address,p.phone AS public_phone,
     CASE WHEN EXISTS (SELECT 1 FROM industry_producer_pro pr WHERE pr.producer_id=p.id AND pr.producer_verified_at=p.verified_at AND pr.status='active') THEN '1' ELSE '0' END AS pro_active,
     CASE WHEN ph.status='approved' THEN ph.photo_id END AS photo_id,CASE WHEN ph.status='approved' THEN ph.illustration_id END AS photo_illustration_id
     FROM industry_products i JOIN industry_producers p ON p.id=i.producer_id
     LEFT JOIN industry_product_photos ph ON ph.product_id=i.id
     WHERE p.sector=? AND ${publicGroupGuard} AND ${productKey}=lower(trim(?)) AND ${provinceKey}=lower(trim(?))
     ORDER BY CASE WHEN i.id=? THEN 0 ELSE 1 END,CASE WHEN i.availability='available' THEN 0 ELSE 1 END,i.updated_at DESC,i.id
-    LIMIT ? OFFSET ?`,[sector,today,product,province,listing,String(industryGroupPageSize+1),String((page-1)*industryGroupPageSize)])));
+    LIMIT ? OFFSET ?`,[sector,today,product,province,listing,String(industryGroupPageSize+1),String((page-1)*industryGroupPageSize)]));
 }
 
 /** MeAcha discovery requires the independently approved Pro tier on the same producer verification. */
@@ -95,13 +94,13 @@ export async function publicProIndustryProducts(city?:{country:string;pt:string;
   if(city&&city.country!=='AO')return [];
   await prepareIndustryProducts();
   const today=new Date().toISOString().slice(0,10);
-  return withIndustryPublishers(sqlRows(await executePrivateSql(`SELECT ${fields},${hiringField},p.name AS producer_name,p.sector,p.province,p.municipality,
+  return sqlRows(await executePrivateSql(`SELECT ${fields},${hiringField},p.name AS producer_name,p.sector,p.province,p.municipality,
     CASE WHEN ph.status='approved' THEN ph.photo_id END AS photo_id,CASE WHEN ph.status='approved' THEN ph.illustration_id END AS photo_illustration_id
     FROM industry_products i JOIN industry_producers p ON p.id=i.producer_id
     JOIN industry_producer_pro pr ON pr.producer_id=p.id AND pr.producer_verified_at=p.verified_at AND pr.status='active'
     LEFT JOIN industry_product_photos ph ON ph.product_id=i.id
     WHERE ${publicGroupGuard} ${jobsOnly?`AND ${industryHiringSql('p')}`:''} ${city?"AND lower(trim(p.municipality)) IN (lower(trim(?)),lower(trim(?)))":""}
-    ${region.clause} ORDER BY i.updated_at DESC,i.id LIMIT 100`,[today,...(city?[city.pt,city.en]:[]),...region.params])));
+    ${region.clause} ORDER BY i.updated_at DESC,i.id LIMIT 100`,[today,...(city?[city.pt,city.en]:[]),...region.params]));
 }
 
 export const followedIndustryPageSize=24;
@@ -112,7 +111,7 @@ export async function publicFollowedIndustryProducts(userId:string,city:{country
  await prepareIndustryFollows();
  await prepareIndustryProducts();
  const today=new Date().toISOString().slice(0,10);
- return withIndustryPublishers(sqlRows(await executePrivateSql(`SELECT ${fields},${hiringField},p.name AS producer_name,p.sector,p.province,p.municipality,
+ return sqlRows(await executePrivateSql(`SELECT ${fields},${hiringField},p.name AS producer_name,p.sector,p.province,p.municipality,
   CASE WHEN ph.status='approved' THEN ph.photo_id END AS photo_id,CASE WHEN ph.status='approved' THEN ph.illustration_id END AS photo_illustration_id
   FROM industry_producer_follows f JOIN industry_producers p ON p.id=f.producer_id
   JOIN industry_producer_pro pr ON pr.producer_id=p.id AND pr.producer_verified_at=p.verified_at AND pr.status='active'
@@ -121,5 +120,5 @@ export async function publicFollowedIndustryProducts(userId:string,city:{country
   WHERE f.user_id=? AND ${publicGroupGuard}
   ${city?"AND lower(trim(p.municipality)) IN (lower(trim(?)),lower(trim(?)))":""}
   ${producer?"AND p.id=?":""} ${region.clause}
-  ORDER BY i.updated_at DESC,i.id LIMIT ? OFFSET ?`,[userId,today,...(city?[city.pt,city.en]:[]),...(producer?[producer]:[]),...region.params,String(followedIndustryPageSize+1),String((page-1)*followedIndustryPageSize)])));
+  ORDER BY i.updated_at DESC,i.id LIMIT ? OFFSET ?`,[userId,today,...(city?[city.pt,city.en]:[]),...(producer?[producer]:[]),...region.params,String(followedIndustryPageSize+1),String((page-1)*followedIndustryPageSize)]));
 }

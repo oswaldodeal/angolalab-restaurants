@@ -34,7 +34,8 @@ test('recruitment binds to real owner, rejects forgery, new enquiries require cu
 });
 test('producer profile shows one publisher identity in header and hides duplicate product attribution only there',()=>{
  const header=fs.readFileSync('components/ProducerProfile.tsx','utf8'),product=fs.readFileSync('components/IndustryPublicProductCard.tsx','utf8');
- assert.match(header,/Publicado por:.*<IndustryPublisherIdentity.*header/);assert.match(header,/<IndustryPublicProductCard hidePublisher/);assert.match(product,/!hidePublisher&&/);
+ assert.match(header,/Publicado por:.*<IndustryPublisherIdentity.*header/);assert.match(header,/<IndustryPublicProductCard row=/);assert.doesNotMatch(product,/IndustryPublisherIdentity|publisher_has_photo|publisher_name/);
+ const productQueries=fs.readFileSync('lib/industry-products.ts','utf8');assert.doesNotMatch(productQueries,/withIndustryPublishers|industry-publisher/);
  const Identity=load('components/IndustryPublisherIdentity.tsx',{'next/link':({children,...props})=>React.createElement('a',props,children)}).default;
  const html=renderToStaticMarkup(React.createElement(Identity,{name:'User2',producerId:id,hasPhoto:true,language:'pt',header:true}));assert.match(html,/publisher-photo/);assert.match(html,/text-\[#f2c94c\]/);
 });

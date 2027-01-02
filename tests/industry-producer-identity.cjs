@@ -19,11 +19,12 @@ test('public producer name appears in a small independent link to the correct bi
 });
 test('product feed places the correct producer name below the product image, independent of the product link',()=>{
  const src=fs.readFileSync(require('node:path').resolve(__dirname,'../app/findme/page.tsx'),'utf8');
- assert.match(src,/industryProducerName:item.producer_name,industryPublisherName:item.publisher_name,industryPublisherProfileId:item.publisher_profile_id/);
+ assert.match(src,/industryProducerName:item.producer_name,industrySector:sector.id/);
+ assert.doesNotMatch(src,/IndustryPublisherIdentity|industryPublisherName|industryPublisherProfileId|industryPublisherHasPhoto/);
  assert.match(src,/<IndustryProducerIdentity name=\{c.industryProducerName\} producerId=\{c.industryProducerId\} sector=\{c.industrySector\} language=\{language\}\/>/);
  assert.match(src,/const details=.*IndustryProducerIdentity/);
  assert.match(src,/c.industryProducerId\?<><Link href=\{c.href\} className="block">\{media\}<\/Link>\{details\}<\/>/);
  assert.doesNotMatch(src,/IndustryProducerIdentity[^\n]*?language=\{language\} overlay/);
  const regional=fs.readFileSync(require('node:path').resolve(__dirname,'../components/IndustryPublicProductCard.tsx'),'utf8');
- assert.match(regional,/row.photo_id&&<IndustryProductImage/);assert.doesNotMatch(regional,/IndustryProducerIdentity[^\n]*?overlay/);assert.match(regional,/name=\{row.producer_name\} producerId=\{row.producer_id\}/);
+ assert.match(regional,/row.photo_id&&<IndustryProductImage/);assert.doesNotMatch(regional,/IndustryPublisherIdentity|publisher_has_photo|publisher_name/);assert.doesNotMatch(regional,/IndustryProducerIdentity[^\n]*?overlay/);assert.match(regional,/name=\{row.producer_name\} producerId=\{row.producer_id\}/);
 });
