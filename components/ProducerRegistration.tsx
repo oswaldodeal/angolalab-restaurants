@@ -2,6 +2,7 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { useActionState } from 'react';
+import {changeIndustryPublisher} from '@/app/industry/publisher-actions';
 import { changeProducerEmployment } from '@/app/industry/employment-actions';
 import { changeProducerPro } from '@/app/industry/pro-actions';
 import { submitProducer, requestProducerVerification } from '@/app/industry/actions';
@@ -9,7 +10,7 @@ import { industryPath, industrySectors, industryRegistrationPath, type IndustryL
 import type { ProducerRow } from '@/lib/industry-producers';
 
 const inputClass='mt-1 block w-full rounded-lg border border-[#d9d5c9] bg-white px-4 py-3 text-[#222] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b38b23]';
-export default function ProducerRegistration({language, rows, loadFailed, requestResult, children}:{language:IndustryLanguage;rows:ProducerRow[];loadFailed:boolean;requestResult?:string;children?:ReactNode}) {
+export default function ProducerRegistration({language, rows, loadFailed, requestResult, children,publisherChoices,publisherSettings}:{language:IndustryLanguage;rows:ProducerRow[];loadFailed:boolean;requestResult?:string;children?:ReactNode;publisherChoices:{key:string;name:string}[];publisherSettings:Record<string,string|null>}) {
   const pt=language==='pt';
   const [result,action,pending]=useActionState(submitProducer,null);
   const fields = [
@@ -22,6 +23,8 @@ export default function ProducerRegistration({language, rows, loadFailed, reques
     ['email',pt?'Email comercial (privado)':'Business email (private)','email'],
   ];
   const messages:Record<string,string>={
+    'publisher-saved':pt?'Identidade pública actualizada.':'Public publisher identity updated.',
+    'publisher-invalid':pt?'Confirma a publicação da identidade.':'Confirm the publisher identity.',
     saved:pt?'Perfil Básico publicado. Pode pedir verificação quando estiver preparado.':'Basic profile published. Request verification when you are ready.',
     'employment-saved':pt?'Estado de recrutamento actualizado.':'Recruitment status updated.',
     'employment-invalid':pt?'Pedido de recrutamento inválido.':'Invalid recruitment request.',
@@ -54,6 +57,14 @@ export default function ProducerRegistration({language, rows, loadFailed, reques
             <input type="hidden" name="id" value={row.id??''}/><input type="hidden" name="lang" value={language}/>
             <label className="flex items-start gap-2 text-sm"><input required type="checkbox" name="confirm" className="mt-1"/> {pt?'Autorizo a análise da identidade e a publicação da morada comercial e do telefone se a verificação for aprovada.':'I consent to identity review and publication of the business address and phone if verification is approved.'}</label>
             <button type="submit" className="rounded-lg border border-[#b18a23] px-4 py-2 font-semibold text-[#75570d] hover:bg-[#fff6df]">{pt?'Pedir verificação':'Request verification'}</button>
+          </form>}
+          {row.status==='basic'&&row.verified_at&&<form action={changeIndustryPublisher} className="mt-4 space-y-3 rounded-lg border border-[#ded8c5] p-4">
+            <h3 className="font-semibold">{pt?'Identidade pública do responsável':'Public publisher identity'}</h3>
+            <p className="text-sm text-[#555]">{pt?'Selecciona o teu nome de apresentação ou uma empresa Pro Verificada que geres. Apenas o nome seleccionado será mostrado com os produtos. A ligação não certifica propriedade legal.':'Select your display name or a Pro Verified business you manage. Only the selected name will be shown with products. This link does not certify legal ownership.'}</p>
+            <input type="hidden" name="id" value={row.id??''}/><input type="hidden" name="lang" value={language}/>
+            <label className="block text-sm font-medium">{pt?'Publicado por':'Published by'}<select name="publisher" defaultValue={publisherSettings[row.id??'']??''} className={inputClass}><option value="">{pt?'Não mostrar':'Do not display'}</option>{publisherSettings[row.id??'']&&!publisherChoices.some(c=>c.key===publisherSettings[row.id??''])&&<option value={publisherSettings[row.id??'']??''} disabled>{pt?'Identidade indisponível':'Identity unavailable'}</option>}{publisherChoices.filter(c=>c.key!=='producer:'+row.id).map(c=><option key={c.key} value={c.key}>{c.name}</option>)}</select></label>
+            <label className="flex items-start gap-2 text-sm"><input type="checkbox" name="confirm" required className="mt-1"/>{pt?'Autorizo esta alteração da identidade pública.':'I authorise this public identity change.'}</label>
+            <button type="submit" className="rounded-lg border border-[#b18a23] px-4 py-2 font-semibold text-[#75570d]">{pt?'Guardar identidade':'Save identity'}</button>
           </form>}
           {row.status==='basic'&&row.verified_at&&<form action={changeProducerPro} className="mt-4 space-y-3 rounded-lg border border-[#ded8c5] p-4"><h3 className="font-semibold">{pt?'Pro Verificado · MeAcha':'Pro Verified · FindMe'}</h3><p className="text-sm text-[#555]">{row.pro_status==='active'?(pt?'A participação está activa. Apenas produtos com verificação válida aparecem no MeAcha.':'Participation is active. Only currently verified products appear on FindMe.'):row.pro_status==='pending'?(pt?'Pedido a aguardar análise.':'Request awaiting review.'):(pt?'Peça a inclusão de produtos verificados no MeAcha. Piloto sem pagamentos.':'Request inclusion of verified products on FindMe. Pilot without payments.')}</p><input type="hidden" name="id" value={row.id??''}/><input type="hidden" name="lang" value={language}/><input type="hidden" name="request_id" value={row.pro_request_id??''}/><label className="flex items-start gap-2 text-sm"><input type="checkbox" name="confirm" required className="mt-1"/>{row.pro_status==='active'||row.pro_status==='pending'?(pt?'Confirmo a retirada da participação Pro.':'I confirm withdrawal of Pro participation.'):(pt?'Autorizo a apresentação dos meus produtos verificados no MeAcha após aprovação.':'I authorise discovery of my verified products on FindMe after approval.')}</label><button name="decision" value={row.pro_status==='active'||row.pro_status==='pending'?'withdraw':'request'} className="rounded-lg border border-[#b18a23] px-4 py-2 font-semibold text-[#75570d]">{row.pro_status==='active'||row.pro_status==='pending'?(pt?'Retirar participação Pro':'Withdraw Pro participation'):(pt?'Pedir Pro Verificado':'Request Pro Verified')}</button></form>}
           {row.status==='basic'&&row.verified_at&&row.pro_status==='active'&&<form action={changeProducerEmployment} className="mt-4 space-y-3 rounded-lg border border-[#b18a23] p-4">

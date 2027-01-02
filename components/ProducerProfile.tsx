@@ -1,3 +1,4 @@
+import {industryPublisherNames} from '@/lib/industry-publisher';
 import { notFound } from 'next/navigation';
 import { publicProducts } from '@/lib/industry-products';
 import Link from 'next/link';
@@ -12,11 +13,13 @@ export default async function ProducerProfile({language,sector,id}:{language:Ind
     return <section className="bg-white py-10 text-[#222]"><div className="page-rail"><p role="alert">{pt?'Não foi possível carregar o perfil.':'Unable to load the profile.'}</p></div></section>;
   }
   if(!row) notFound();
+  const publisher=(await industryPublisherNames([id])).get(id);
   let products:Awaited<ReturnType<typeof publicProducts>>|null=null;
   if(row.verified_at)try{products=await publicProducts(id);}catch{}
   return <div className="min-h-screen bg-[#f3f2ef] text-[#222]"><section className="lab-dark-section py-10 sm:py-14"><div className="page-rail">
     <p className="mb-2 font-semibold text-[#f2c94c]">{sector.title[language]}</p>
     <h1 className="text-3xl font-bold sm:text-4xl">{row.name}</h1>
+    {publisher&&<p className="mt-2 text-sm text-slate-200">{pt?'Publicado por: ':'Published by: '}<span className="font-semibold text-[#f2c94c]">{publisher}</span></p>}
     <p className="mt-3 text-slate-200">{row.municipality}, {row.province}, Angola</p>
   </div></section><section className="page-rail py-10">
     {(!products||products.length===0)&&<div className="rounded-xl border border-[#ded8c5] bg-white p-6">

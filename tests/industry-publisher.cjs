@@ -1,0 +1,44 @@
+const assert=require('node:assert/strict');
+const {test}=require('node:test');
+const fs=require('node:fs');
+const ts=require('typescript');
+const {DatabaseSync}=require('node:sqlite');
+function load(file,mocks={}){
+ const code=ts.transpileModule(fs.readFileSync(require('node:path').resolve(__dirname,'..',file),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,esModuleInterop:true}}).outputText;
+ const m={exports:{}};new Function('module','exports','require',code)(m,m.exports,name=>Object.hasOwn(mocks,name)?mocks[name]:require(name));return m.exports;
+}
+test('publisher opt-in is owner scoped, rejects unrelated businesses, rechecks active verification and never exposes private login data',async()=>{
+ const db=new DatabaseSync(':memory:');
+ const id='a1234567-1234-1234-1234-123456789abc';
+ db.exec(`CREATE TABLE industry_producers(id TEXT PRIMARY KEY,owner_id TEXT,name TEXT,status TEXT,verified_at TEXT);
+ CREATE TABLE professional_profiles(user_id TEXT,display_name TEXT);
+ CREATE TABLE restaurant_listings(id TEXT,name TEXT);
+ CREATE TABLE restaurant_owners(restaurant_id TEXT,clerk_user_id TEXT);
+ CREATE TABLE restaurant_verified_contacts(id TEXT,is_active INTEGER,verified_at TEXT,public_address TEXT,public_phone TEXT);
+ CREATE TABLE restaurant_pro_plans(id TEXT,profile_tier TEXT);
+ CREATE TABLE restaurant_employment_status(restaurant_id TEXT,status TEXT);
+ INSERT INTO industry_producers VALUES('${id}','owner','Fazenda Pedra Dura','basic','v1');
+ INSERT INTO professional_profiles VALUES('owner','Ngola'),('imposter','Other');
+ INSERT INTO restaurant_listings VALUES('r1','NgolaTesting'),('r2','Unrelated');
+ INSERT INTO restaurant_owners VALUES('r1','owner'),('r2','imposter');
+ INSERT INTO restaurant_verified_contacts VALUES('r1',1,'v1','address','phone'),('r2',1,'v1','address','phone');
+ INSERT INTO restaurant_pro_plans VALUES('r1','pro'),('r2','pro');`);
+ const executePrivateSql=async(sql,args=[])=>/^(?:SELECT|PRAGMA)/i.test(sql.trim())?db.prepare(sql).all(...args):{affected_row_count:db.prepare(sql).run(...args).changes};
+ const sqlRows=x=>x;
+ const org=load('lib/talent-organisations.ts',{'server-only':{},'@/lib/turso':{executePrivateSql,sqlRows}});
+ const publisher=load('lib/industry-publisher.ts',{'server-only':{},'@/lib/turso':{executePrivateSql,sqlRows},'@/lib/professional-profile':{getProfessionalProfile:async()=>({displayName:'Ngola'})},'@/lib/talent-organisations':org,'@/lib/pilot-access-blocks':{pilotContactBlocked:'(0 AND ? IS NULL)'},'@/lib/industry-producers':{producerId:v=>v===id}});
+ assert.equal((await publisher.industryPublisherNames([id])).size,0);
+ assert.equal(await publisher.saveIndustryPublisher(id,'imposter','restaurant:r2','[]'),false);
+ assert.equal(await publisher.saveIndustryPublisher(id,'owner','restaurant:r2','[]'),false);
+ assert.equal(await publisher.saveIndustryPublisher(id,'owner','restaurant:r1','[]'),true);
+ assert.equal((await publisher.industryPublisherNames([id])).get(id),'NgolaTesting');
+ db.exec("UPDATE restaurant_pro_plans SET profile_tier='verified' WHERE id='r1'");
+ assert.equal((await publisher.industryPublisherNames([id])).size,0);
+ assert.equal(await publisher.saveIndustryPublisher(id,'owner','personal','[]'),true);
+ assert.equal((await publisher.industryPublisherNames([id])).get(id),'Ngola');
+ db.exec("UPDATE professional_profiles SET display_name='private@example.test' WHERE user_id='owner'");
+ assert.equal((await publisher.industryPublisherNames([id])).size,0);
+ assert.equal(await publisher.saveIndustryPublisher(id,'imposter','','[]'),false);
+ assert.equal(await publisher.saveIndustryPublisher(id,'owner','','[]'),true);
+ assert.equal((await publisher.industryPublisherNames([id])).size,0);
+});
