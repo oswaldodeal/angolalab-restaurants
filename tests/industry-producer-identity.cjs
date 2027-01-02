@@ -13,14 +13,17 @@ const Identity=load('components/IndustryProducerIdentity.tsx',{'next/link':({chi
 const id='a1234567-1234-1234-1234-123456789abc';
 const render=(props)=>renderToStaticMarkup(React.createElement(Identity,{name:'Fazenda Pedra Dura',producerId:id,sector:'agriculture',language:'pt',...props}));
 test('public producer name appears in a small independent link to the correct bilingual producer profile',()=>{
- const pt=render({overlay:true});assert.match(pt,/href="\/pt\/industria\/agricultura\//);assert.ok(pt.includes(id));assert.ok(pt.includes('Fazenda Pedra Dura'));assert.match(pt,/right-2 top-2/);
- const en=render({language:'en',overlay:true});assert.match(en,/href="\/en\/industry-connection\/agriculture\//);assert.ok(en.includes('View producer profile: Fazenda Pedra Dura'));
+ const pt=render({});assert.match(pt,/href="\/pt\/industria\/agricultura\//);assert.ok(pt.includes(id));assert.ok(pt.includes('Fazenda Pedra Dura'));assert.doesNotMatch(pt,/absolute|top-2|right-2/);
+ const en=render({language:'en'});assert.match(en,/href="\/en\/industry-connection\/agriculture\//);assert.ok(en.includes('View producer profile: Fazenda Pedra Dura'));
  assert.doesNotMatch(render({producerId:'private-user-id'}),/<a /);assert.doesNotMatch(render({sector:'invalid'}),/<a /);assert.equal(render({name:null}),'');
 });
-test('product feed overlays use public names from the correct producer, independent of the product link',()=>{
+test('product feed places the correct producer name below the product image, independent of the product link',()=>{
  const src=fs.readFileSync(require('node:path').resolve(__dirname,'../app/findme/page.tsx'),'utf8');
  assert.match(src,/industryProducerName:item.producer_name,industrySector:sector.id/);
- assert.match(src,/<IndustryProducerIdentity name=\{c.industryProducerName\} producerId=\{c.industryProducerId\} sector=\{c.industrySector\} language=\{language\} overlay\/>\}<Link href=\{c.href\}/);
+ assert.match(src,/<IndustryProducerIdentity name=\{c.industryProducerName\} producerId=\{c.industryProducerId\} sector=\{c.industrySector\} language=\{language\}\/>/);
+ assert.match(src,/const details=.*IndustryProducerIdentity/);
+ assert.match(src,/c.industryProducerId\?<><Link href=\{c.href\} className="block">\{media\}<\/Link>\{details\}<\/>/);
+ assert.doesNotMatch(src,/IndustryProducerIdentity[^\n]*?language=\{language\} overlay/);
  const regional=fs.readFileSync(require('node:path').resolve(__dirname,'../components/IndustryPublicProductCard.tsx'),'utf8');
- assert.match(regional,/row.photo_id&&<><IndustryProducerIdentity/);assert.match(regional,/name=\{row.producer_name\} producerId=\{row.producer_id\}/);
+ assert.match(regional,/row.photo_id&&<IndustryProductImage/);assert.doesNotMatch(regional,/IndustryProducerIdentity[^\n]*?overlay/);assert.match(regional,/name=\{row.producer_name\} producerId=\{row.producer_id\}/);
 });

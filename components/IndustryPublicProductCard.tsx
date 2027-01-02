@@ -7,8 +7,8 @@ import IndustryProductDetails from '@/components/IndustryProductDetails';
 
 export default function IndustryPublicProductCard({row,language}:{row:ProductRow;language:IndustryLanguage}){
  const pt=language==='pt',name=industryProductName(row.name,language);
- return <article id={row.id??undefined} className="relative scroll-mt-24 overflow-hidden rounded-xl border border-[#ded8c5] bg-white">
-  {row.photo_id&&<><IndustryProducerIdentity name={row.producer_name} producerId={row.producer_id} sector={row.sector} language={language} overlay/><IndustryProductImage src={'/api/industry/product-photo/'+row.photo_id} name={name} language={language} illustration={Boolean(row.photo_illustration_id)}/></>}
+ return <article id={row.id??undefined} className="scroll-mt-24 overflow-hidden rounded-xl border border-[#ded8c5] bg-white">
+  {row.photo_id&&<IndustryProductImage src={'/api/industry/product-photo/'+row.photo_id} name={name} language={language} illustration={Boolean(row.photo_illustration_id)}/>}
   <div className="p-5 sm:p-6">
    <h3 className="text-xl font-semibold">{name}</h3>
    <p className="mt-1 text-sm font-semibold text-emerald-800">{pt?'Produto Verificado':'Verified product'}</p>
