@@ -16,7 +16,7 @@ import { Fragment as ResearchFragment } from 'react';
 import { publications, streams } from '@/lib/aeis-research';
 import { researchTopics } from '@/lib/aeis-topics';
 import DirectoryFollowButton from '@/components/DirectoryFollowButton';
-import {readMeAchaIdentity} from '@/lib/meacha-identity';
+import {readMeAchaProfile} from '@/lib/meacha-identity';
 import {MeAchaNetworks,MeAchaAccountPanel} from '@/components/MeAchaNetworkShell';
 import {auth} from '@clerk/nextjs/server';
 import {accountsConfigured} from '@/lib/account-auth';
@@ -82,9 +82,9 @@ async function changeResearchFollow(form: FormData) {
  if(form.get('following')==='1') query.set('following','1');
  redirect('/findme?'+query.toString());
 }
-async function talentAccountIdentity(){
+async function talentAccountProfile(){
  if(!accountsConfigured())return null;
- try{const {userId}=await auth();return userId?await readMeAchaIdentity(userId):null;}catch{return null;}
+ try{const {userId}=await auth();return userId?await readMeAchaProfile(userId):null;}catch{return null;}
 }
 
 export default async function FindMe({ searchParams }: PageProps<'/findme'>) {
@@ -100,13 +100,13 @@ export default async function FindMe({ searchParams }: PageProps<'/findme'>) {
   if(params.category==='talent'){
     const page=typeof params.talentPage==='string'&&/^\d{1,5}$/.test(params.talentPage)?Math.max(1,Number(params.talentPage)):1;
     const filter=talentCollaborationFilter(params.collaboration)?params.collaboration:undefined;
-    const [rows,identity]=await Promise.all([publicTalentProjects(undefined,page,filter).catch(()=>null),talentAccountIdentity()]);
+    const [rows,activeProfile]=await Promise.all([publicTalentProjects(undefined,page,filter).catch(()=>null),talentAccountProfile()]);
     return <main className="min-h-screen bg-[#f3f2ef] text-[#242424]"><section className="page-rail py-12">
       <Link href={'/findme?lang='+language} className="text-sm font-semibold text-emerald-800 underline">← {pt?'Voltar ao MeAcha':'Back to FindMe'}</Link>
       <h1 className="mt-4 text-4xl font-semibold">{pt?'Talentos e Projectos':'Talent & Projects'}</h1>
       <p className="mt-3 text-[#555]">{pt?'Descobre competências e projectos publicados pela comunidade.':'Discover published skills and projects from the community.'}</p>
       <MeAchaNetworks language={language} active="talent"/>
-      {identity&&<MeAchaAccountPanel language={language} identity={identity} group="talent"/>}
+      {activeProfile&&<MeAchaAccountPanel language={language} identity={activeProfile.identity} profile={activeProfile} group="talent"/>}
       <div id="findme-results" className="mt-6 space-y-4 scroll-mt-28">
         <h2 className="text-2xl font-semibold">{pt?'Descubra talentos e projectos':'Discover talent & projects'}</h2>
         <nav className="flex flex-wrap gap-2" aria-label={pt?'Filtrar colaboração':'Filter collaboration'}>
@@ -228,9 +228,7 @@ export default async function FindMe({ searchParams }: PageProps<'/findme'>) {
   let followingUnavailable = false;
   let signedIn = false;
   let currentUserId:string|undefined;
-  let identityName = '';
-  let identityPhoto = '';
-  let identityIsBusiness = false;
+  let activeProfile:Awaited<ReturnType<typeof readMeAchaProfile>>|null=null;
   let personalRoute: string | undefined;
   const targetRoutes = new Map<string,string>();
   if (accountsConfigured()) {
@@ -240,8 +238,7 @@ export default async function FindMe({ searchParams }: PageProps<'/findme'>) {
       currentUserId=userId??undefined;
  if(userId) { try { await prepareResearchFollows(); for(const row of sqlRows(await executePrivateSql('SELECT stream FROM aeis_stream_follows WHERE user_id=?',[userId]))) if(row.stream) researchFollowed.add(row.stream); } catch { researchFollowUnavailable=true; } }
       if (userId) {
-        const identity = await readMeAchaIdentity(userId);
-        identityName=identity.name; identityPhoto=identity.photo; identityIsBusiness=identity.business;
+        activeProfile = await readMeAchaProfile(userId);
         const profiles = await relationshipContext();
         const source = 'person:'+userId;
         personalRoute = profiles.find(p=>p.key===source && p.owners.includes(userId))?.route;
@@ -368,7 +365,7 @@ export default async function FindMe({ searchParams }: PageProps<'/findme'>) {
           <h1 className="mt-4 text-4xl font-semibold">{pt?'Ligação Industrial':'Industry Connection'}</h1>
           <p className="mt-3 text-[#555]">{pt?'Descobre produtos de produtores Pro Verificados.':'Discover products from Pro Verified producers.'}</p>
           <MeAchaNetworks language={language} active="industry"/>
-          {signedIn&&<MeAchaAccountPanel language={language} identity={{name:identityName,photo:identityPhoto,business:identityIsBusiness}} group="industry"/>}
+          {signedIn&&<MeAchaAccountPanel language={language} identity={activeProfile?.identity??{name:"",photo:"",business:false}} profile={activeProfile} group="industry"/>}
           <Link href={industryPath(language)} className="mt-4 inline-block rounded-lg border border-[#b18d32] bg-white px-4 py-2 text-sm font-semibold text-emerald-800">{pt?'Explorar sectores e produtores':'Explore sectors and producers'} →</Link>
           {!producerFollowingOnly&&!industryProvince&&!city&&<IndustryOrganisationProjects language={language}/>}
         </div>:<>
@@ -388,7 +385,7 @@ export default async function FindMe({ searchParams }: PageProps<'/findme'>) {
           <Link href={(pt?'/pt/ia/galeria':'/en/ai/gallery')+'?from=meacha'} className="flex min-h-11 min-w-0 items-center justify-between gap-2 rounded-lg border border-[#b18d32] bg-white px-3 py-2.5 text-sm font-semibold leading-snug text-[#76570f] hover:bg-[#fbf7ed] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#927018] sm:px-4"><span className="min-w-0 break-words">{pt?'IA Galeria da AngolaLab':'AngolaLab AI Gallery'}</span><span aria-hidden="true" className="shrink-0">→</span></Link>
           <a href={'https://angolalab-63iw-git-feature-global-a84e48-oswaldodeal-s-projects.vercel.app/'+language+'/tech-academy?from=meacha'} className="flex min-h-11 min-w-0 items-center justify-between gap-2 rounded-lg border border-[#b18d32] bg-white px-3 py-2.5 text-sm font-semibold leading-snug text-[#76570f] hover:bg-[#fbf7ed] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#927018] sm:px-4"><span className="min-w-0 break-words">Tech Academy</span><span aria-hidden="true" className="shrink-0">→</span></a>
         </div>
-        {signedIn && <MeAchaAccountPanel language={language} identity={{name:identityName,photo:identityPhoto,business:identityIsBusiness}} group="discover" followingHref={'/findme?'+followingQuery.toString()}/>}
+        {signedIn && <MeAchaAccountPanel language={language} identity={activeProfile?.identity??{name:"",photo:"",business:false}} profile={activeProfile} group="discover" followingHref={'/findme?'+followingQuery.toString()}/>}
         <ul aria-label={pt ? "Categorias" : "Categories"} className="mt-7 flex gap-2 overflow-x-auto pb-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           <li className="shrink-0"><Link href={`/findme?${new URLSearchParams([["lang",language],...(city?[["city",city.id]]:[])])}`} aria-current={all && !followingOnly ? "true" : undefined} className={`block whitespace-nowrap rounded-lg border px-4 py-2 text-sm font-semibold ${all && !followingOnly ? "border-[#242424] bg-[#242424] text-white" : "border-[#ded8c5] bg-white"}`}>{pt ? "Todos" : "All"}</Link></li>
           {signedIn&&<li className="shrink-0"><Link href={'/findme?'+followingQuery.toString()} aria-current={followingOnly?'true':undefined} className={`block whitespace-nowrap rounded-lg border px-4 py-2 text-sm font-semibold ${followingOnly?'border-[#242424] bg-[#242424] text-white':'border-[#ded8c5] bg-white'}`}>{pt?'A seguir':'Following'}</Link></li>}

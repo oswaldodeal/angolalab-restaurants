@@ -56,7 +56,7 @@ export default async function FppCommunity({ language, restaurantId, postId, pos
         </h1>
         <p className="mt-3">{pt ? 'Procure produtos a preços acessíveis, partilhe ideias e colabore com profissionais e estudantes com o suporte do MeAcha.' : 'Find affordable products, share ideas and collaborate with professionals and students with support from FindMe.'}</p>
         <MeAchaNetworks language={language} active="community"/>
-        {identity&&<MeAchaAccountPanel language={language} identity={identity} group="community"/>}
+        {identity&&<MeAchaAccountPanel language={language} identity={identity} profile={activeProfile} group="community"/>}
         <FppCommunityActions
           language={language}
           accountHref={account + '#professional-profile'}
