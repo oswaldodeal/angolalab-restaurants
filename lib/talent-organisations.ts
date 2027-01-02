@@ -25,10 +25,10 @@ export async function ownedTalentOrganisations(owner:string):Promise<TalentOrgan
  }));
  return results.flat();
 }
-export function talentOrganisationGuard(key:unknown,ownerColumn:'talent_projects.owner_id'|'industry_producers.owner_id'='talent_projects.owner_id'){
+export function talentOrganisationGuard(key:unknown){
  const entry=parseTalentOrganisation(key);if(!entry)return null;
  const p=providers[entry.kind];
- return {sql:`EXISTS(SELECT 1 FROM ${p.from} WHERE ${p.id}=? AND ${p.owner}=${ownerColumn} AND ${p.eligible})`,id:entry.id};
+ return {sql:`EXISTS(SELECT 1 FROM ${p.from} WHERE ${p.id}=? AND ${p.owner}=talent_projects.owner_id AND ${p.eligible})`,id:entry.id};
 }
 // Query each provider independently: an unavailable optional business table must not hide other companies.
 export function talentOrganisationDiscoveryGuards(){
@@ -48,11 +48,11 @@ export async function withTalentOrganisations(rows:TalentRow[]):Promise<TalentRo
  return rows.map(r=>({...r,organisation_name:byId.get(r.id)?.organisation_name??null,organisation_sector:byId.get(r.id)?.organisation_sector??null,organisation_hiring:byId.get(r.id)?.organisation_hiring??'0'}));
 }
 
-export function industryPublisherBusinessQuery(key:unknown){
- const entry=parseTalentOrganisation(key);if(!entry)return null;
- const p=providers[entry.kind];
- return `SELECT a.producer_id,b.name AS publisher_name FROM industry_producer_publishers a
- JOIN industry_producers f ON f.id=a.producer_id AND f.owner_id=a.owner_id
- JOIN (SELECT ${p.id} AS id,${p.name} AS name,${p.owner} AS owner FROM ${p.from} WHERE ${p.eligible}) b ON a.publisher_key='${entry.kind}:'||b.id AND f.owner_id=b.owner
- WHERE f.status='basic' AND f.verified_at IS NOT NULL`;
+// The public business fallback is determined by current ownership, never chosen by a visitor.
+export function industryPublisherBusinessQueries(){
+ return Object.entries(providers).filter(([kind])=>kind!=='producer').map(([kind,p])=>
+  `SELECT f.id AS producer_id,b.name AS publisher_name,'${kind}:'||b.id AS publisher_key
+   FROM industry_producers f
+   JOIN (SELECT ${p.id} AS id,${p.name} AS name,${p.owner} AS owner FROM ${p.from} WHERE ${p.eligible}) b ON f.owner_id=b.owner
+   WHERE f.status='basic' AND f.verified_at IS NOT NULL`);
 }

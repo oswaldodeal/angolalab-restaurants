@@ -1,61 +1,64 @@
 import 'server-only';
 import {executePrivateSql,sqlRows} from '@/lib/turso';
-import {getProfessionalProfile} from '@/lib/professional-profile';
-import {ownedTalentOrganisations,industryPublisherBusinessQuery,talentOrganisationGuard} from '@/lib/talent-organisations';
-import {pilotContactBlocked} from '@/lib/pilot-access-blocks';
+import {industryPublisherBusinessQueries} from '@/lib/talent-organisations';
 import {producerId} from '@/lib/industry-producers';
+import {visiblePhoto} from '@/lib/fpp-visitor-storage';
 
-let ready:Promise<unknown>|undefined;
-export function prepareIndustryPublishers(){
- ready??=executePrivateSql(`CREATE TABLE IF NOT EXISTS industry_producer_publishers (
-  producer_id TEXT PRIMARY KEY NOT NULL REFERENCES industry_producers(id),
-  owner_id TEXT NOT NULL, publisher_key TEXT NOT NULL, consent_at TEXT NOT NULL
- )`).catch(error=>{ready=undefined;throw error});
- return ready;
-}
+type Publisher={name:string;profileId:string|null;hasPhoto:boolean};
 function publicName(name:unknown):name is string{return typeof name==='string'&&Boolean(name.trim())&&!name.includes('@');}
-export async function industryPublisherChoices(owner:string){
- const [profile,businesses]=await Promise.all([getProfessionalProfile(owner).catch(()=>null),ownedTalentOrganisations(owner)]);
- return [...(publicName(profile?.displayName)?[{key:'personal',name:profile.displayName}]:[]),...businesses.filter(b=>publicName(b.name))];
-}
-export async function ownedIndustryPublisherSettings(owner:string){
- await prepareIndustryPublishers();
- return sqlRows(await executePrivateSql("SELECT a.producer_id,a.publisher_key FROM industry_producer_publishers a JOIN industry_producers f ON f.id=a.producer_id AND f.owner_id=a.owner_id WHERE a.owner_id=?",[owner]));
-}
-export async function saveIndustryPublisher(id:string,owner:string,key:string,verifiedKeys:string){
- await prepareIndustryPublishers();
- if(key===''){
-  return (await executePrivateSql("DELETE FROM industry_producer_publishers WHERE producer_id=? AND owner_id=? AND EXISTS(SELECT 1 FROM industry_producers WHERE id=? AND owner_id=?)",[id,owner,id,owner])).affected_row_count===1;
+// An association is always sourced from the immutable producer owner_id. Only identities already published on AngolaLab are eligible.
+const publicAccountQueries=[
+ `SELECT f.id AS producer_id,p.author_name AS publisher_name,p.id AS profile_id
+ FROM industry_producers f JOIN fpp_posts p ON p.user_id=f.owner_id
+ WHERE f.status='basic' AND f.verified_at IS NOT NULL AND p.status='published'
+ AND COALESCE(p.restaurant_id,'')='' AND p.id=(SELECT pp.id FROM fpp_posts pp WHERE pp.user_id=f.owner_id AND pp.status='published' AND COALESCE(pp.restaurant_id,'')='' ORDER BY pp.published_at DESC,pp.id DESC LIMIT 1)`,
+ `SELECT f.id AS producer_id,p.display_name AS publisher_name,d.id AS profile_id
+ FROM industry_producers f JOIN professional_profiles p ON p.user_id=f.owner_id JOIN fpp_visitor_settings s ON s.user_id=f.owner_id
+ LEFT JOIN fpp_directory_links d ON d.user_id=f.owner_id
+ WHERE f.status='basic' AND f.verified_at IS NOT NULL AND json_extract(s.preferences,'$.directoryDetails')=1`,
+ `SELECT f.id AS producer_id,t.author_name AS publisher_name,NULL AS profile_id
+ FROM industry_producers f JOIN talent_projects t ON t.owner_id=f.owner_id
+ WHERE f.status='basic' AND f.verified_at IS NOT NULL AND t.status='published' AND t.organisation_key IS NULL
+ AND t.id=(SELECT tt.id FROM talent_projects tt WHERE tt.owner_id=f.owner_id AND tt.status='published' AND tt.organisation_key IS NULL ORDER BY tt.updated_at DESC,tt.id DESC LIMIT 1)`
+];
+export async function industryPublishers(ids:string[]){
+ const unique=[...new Set(ids.filter(producerId))],map=new Map<string,Publisher>();
+ if(!unique.length)return map;
+ const placeholders=unique.map(()=>'?').join(',');
+ const queries=await Promise.allSettled(publicAccountQueries.map(sql=>executePrivateSql(sql+` AND f.id IN (${placeholders})`,unique).then(sqlRows)));
+ // Prefer published personal identity and profile link; otherwise use another already-public personal attribution.
+ for(const result of queries)if(result.status==='fulfilled')for(const row of result.value){
+  if(row.producer_id&&publicName(row.publisher_name)&&!map.has(row.producer_id))map.set(row.producer_id,{name:row.publisher_name.trim(),profileId:producerId(row.profile_id)?row.profile_id:null,hasPhoto:false});
  }
- if(key==='producer:'+id)return false;
- const personal=key==='personal';
- const guard=personal?null:talentOrganisationGuard(key,'industry_producers.owner_id');
- if(!personal&&!guard)return false;
- const eligible=personal?"EXISTS(SELECT 1 FROM professional_profiles p WHERE p.user_id=industry_producers.owner_id AND trim(p.display_name)<>'' AND instr(p.display_name,'@')=0)":guard!.sql;
- const result=await executePrivateSql(`INSERT INTO industry_producer_publishers(producer_id,owner_id,publisher_key,consent_at)
- SELECT id,owner_id,?,? FROM industry_producers WHERE id=? AND owner_id=? AND status='basic' AND verified_at IS NOT NULL AND NOT (${pilotContactBlocked}) AND ${eligible}
- ON CONFLICT(producer_id) DO UPDATE SET owner_id=excluded.owner_id,publisher_key=excluded.publisher_key,consent_at=excluded.consent_at`,[key,new Date().toISOString(),id,owner,verifiedKeys,...(guard?[guard.id]:[])]);
- return result.affected_row_count===1;
-}
-// Never reveal a private login, owner ID, or representative: only resolve an explicitly selected public identity.
-export async function industryPublisherNames(ids:string[]){
- const unique=[...new Set(ids.filter(producerId))];if(!unique.length)return new Map<string,string>();
- try{
-  await prepareIndustryPublishers();
-  const placeholders=unique.map(()=>'?').join(',');
-  const settings=sqlRows(await executePrivateSql(`SELECT a.publisher_key FROM industry_producer_publishers a JOIN industry_producers f ON f.id=a.producer_id AND f.owner_id=a.owner_id WHERE a.producer_id IN (${placeholders}) AND f.status='basic' AND f.verified_at IS NOT NULL`,unique));
-  const queries=new Set<string>();
-  for(const row of settings){
-   if(row.publisher_key==='personal')queries.add("SELECT a.producer_id,p.display_name AS publisher_name FROM industry_producer_publishers a JOIN industry_producers f ON f.id=a.producer_id AND f.owner_id=a.owner_id JOIN professional_profiles p ON p.user_id=f.owner_id WHERE a.publisher_key='personal' AND f.status='basic' AND f.verified_at IS NOT NULL");
-   else {const query=industryPublisherBusinessQuery(row.publisher_key);if(query)queries.add(query);}
+ // A single currently eligible public business is a safe account attribution; never pick one of multiple businesses arbitrarily.
+ const remaining=unique.filter(id=>!map.has(id));
+ if(remaining.length){
+  const business=await Promise.allSettled(industryPublisherBusinessQueries().map(sql=>executePrivateSql(sql+` AND f.id IN (${remaining.map(()=>'?').join(',')})`,remaining).then(sqlRows)));
+  const groups=new Map<string,Map<string,string>>();
+  for(const result of business)if(result.status==='fulfilled')for(const r of result.value)if(r.producer_id&&r.publisher_key&&publicName(r.publisher_name)){
+   const group=groups.get(r.producer_id)??new Map<string,string>();group.set(r.publisher_key,r.publisher_name.trim());groups.set(r.producer_id,group);
   }
-  const results=await Promise.allSettled([...queries].map(sql=>executePrivateSql(sql+` AND a.producer_id IN (${placeholders})`,unique).then(sqlRows)));
-  const map=new Map<string,string>();
-  for(const result of results)if(result.status==='fulfilled')for(const row of result.value)if(row.producer_id&&publicName(row.publisher_name))map.set(row.producer_id,row.publisher_name.trim());
-  return map;
- }catch{return new Map<string,string>();}
+  for(const [id,group] of groups)if(group.size===1)map.set(id,{name:[...group.values()][0],profileId:null,hasPhoto:false});
+ }
+ // Same existing photo consent used in Talent & Projects. Never render a private login-provider avatar.
+ const personalIds=unique.filter(id=>map.get(id)&&queries.some(q=>q.status==='fulfilled'&&q.value.some(r=>r.producer_id===id&&publicName(r.publisher_name))));
+ if(personalIds.length)try{
+  const photos=sqlRows(await executePrivateSql(`SELECT f.id AS producer_id FROM industry_producers f JOIN fpp_visitor_settings s ON s.user_id=f.owner_id
+   WHERE f.status='basic' AND f.verified_at IS NOT NULL AND ${visiblePhoto} AND json_extract(s.preferences,'$.photo')<>'' AND f.id IN (${personalIds.map(()=>'?').join(',')})`,personalIds));
+  for(const r of photos){const identity=map.get(r.producer_id??'');if(identity)identity.hasPhoto=true;}
+ }catch{}
+ return map;
+}
+export async function getIndustryPublisherPhoto(id:string){
+ if(!producerId(id)||(await industryPublishers([id])).get(id)?.hasPhoto!==true)return null;
+ const rows=sqlRows(await executePrivateSql(`SELECT json_extract(s.preferences,'$.photo') AS photo FROM industry_producers f JOIN fpp_visitor_settings s ON s.user_id=f.owner_id WHERE f.id=? AND f.status='basic' AND f.verified_at IS NOT NULL AND ${visiblePhoto} AND json_extract(s.preferences,'$.photo')<>''`,[id]));
+ return rows[0]?.photo??null;
+}
+export async function industryPublisherNames(ids:string[]){
+ const identities=await industryPublishers(ids);
+ return new Map([...identities].map(([id,identity])=>[id,identity.name]));
 }
 export async function withIndustryPublishers<T extends Record<string,string|null>>(rows:T[]){
- const names=await industryPublisherNames(rows.map(r=>r.producer_id??''));
- return rows.map(row=>({...row,publisher_name:names.get(row.producer_id??'')??null}));
+ const identities=await industryPublishers(rows.map(r=>r.producer_id??''));
+ return rows.map(row=>{const identity=identities.get(row.producer_id??'');return {...row,publisher_name:identity?.name??null,publisher_profile_id:identity?.profileId??null,publisher_has_photo:identity?.hasPhoto?'1':'0'};});
 }

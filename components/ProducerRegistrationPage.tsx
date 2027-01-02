@@ -1,4 +1,3 @@
-import {industryPublisherChoices,ownedIndustryPublisherSettings} from '@/lib/industry-publisher';
 import { auth } from '@clerk/nextjs/server';
 import { redirect } from 'next/navigation';
 import { accountsConfigured } from '@/lib/account-auth';
@@ -19,6 +18,5 @@ export default async function ProducerRegistrationPage({language,result}:{langua
   let products:Awaited<ReturnType<typeof ownerProducts>>=[];
   let productsFailed=loadFailed;
   try { products=await ownerProducts(userId); } catch { productsFailed=true; }
-  const [publisherChoices,publisherSettings]=await Promise.all([industryPublisherChoices(userId).catch(()=>[]),ownedIndustryPublisherSettings(userId).catch(()=>[])]);
-  return <ProducerRegistration publisherChoices={publisherChoices} publisherSettings={Object.fromEntries(publisherSettings.map(r=>[r.producer_id,r.publisher_key]))} language={language} rows={rows} loadFailed={loadFailed} requestResult={result}><OwnerProduction language={language} producers={rows} products={products} failed={productsFailed}/></ProducerRegistration>;
+  return <ProducerRegistration language={language} rows={rows} loadFailed={loadFailed} requestResult={result}><OwnerProduction language={language} producers={rows} products={products} failed={productsFailed}/></ProducerRegistration>;
 }
