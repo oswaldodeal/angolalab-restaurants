@@ -1,3 +1,5 @@
+import IndustryRecruitmentInbox from './IndustryRecruitmentInbox';
+import {industryRecruitmentReferral} from '@/lib/industry-recruitment-path';
 import AccommodationRecruitmentInbox from './AccommodationRecruitmentInbox';
 import {accommodationRecruitmentReferral} from '@/lib/accommodation-recruitment';
 import TravelRecruitmentInbox from '@/components/TravelRecruitmentInbox';
@@ -33,11 +35,12 @@ type Props = {
   accountReturn?: boolean;
   findmeReturn?: string | string[];
   accommodationJob?: string | string[];
+  producerJob?: string | string[];
   accommodationReturn?: string | string[];
   mode: 'sign-in' | 'sign-up' | 'account';
 };
 
-export default async function PilotAccountPage({ language, mode, restaurantId, agencyId, travelRegistration, accommodationRegistration, industryRegistration, bankRegistration, bankReturn, accountReturn, findmeReturn, accommodationReturn, accommodationJob }: Props) {
+export default async function PilotAccountPage({ language, mode, restaurantId, agencyId, travelRegistration, accommodationRegistration, industryRegistration, bankRegistration, bankReturn, accountReturn, findmeReturn, accommodationReturn, accommodationJob, producerJob }: Props) {
   if (!accountsConfigured()) return <AccountUnavailable language={language} />;
 
   const pt = language === 'pt';
@@ -54,17 +57,19 @@ export default async function PilotAccountPage({ language, mode, restaurantId, a
   const propertyReturn = propertyId ? (pt ? '/pt/alojamentos/' : '/en/accommodation/') + propertyId + '?comments=1#comments' : undefined;
   const withPropertyReturn = (url:string) => propertyId ? url+(url.includes('?')?'&':'?')+'accommodationReturn='+encodeURIComponent(propertyId) : url;
   const jobId=accommodationRecruitmentReferral(accommodationJob);
+  const producerJobId=industryRecruitmentReferral(producerJob);
+  const withProducerJob=(url:string)=>producerJobId?url+(url.includes('?')?'&':'?')+'producerJob='+encodeURIComponent(producerJobId):url;
   const withJob=(url:string)=>jobId?url+(url.includes('?')?'&':'?')+'accommodationJob='+encodeURIComponent(jobId):url;
   const withIndustry = (url:string) => industryRegistration ? url+(url.includes('?')?'&':'?')+'industryRegistration=1' : url;
   const withAccountReturn = (url:string) => accountReturn ? url+(url.includes('?')?'&':'?')+'accountReturn=1' : url;
   const bankId=typeof bankReturn==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(bankReturn)?bankReturn:undefined;
   const bankProfileReturn=bankId?(pt?'/pt/bancos/':'/en/banks/')+bankId:undefined;
   const withBank=(url:string)=>bankRegistration?url+(url.includes('?')?'&':'?')+'bankRegistration=1':bankId?url+(url.includes('?')?'&':'?')+'bankReturn='+encodeURIComponent(bankId):url;
-  const authUrl=(url:string)=>withBank(withAccountReturn(withIndustry(withJob(withPropertyReturn(withAccommodation(withReturn(addAgency(withRestaurantReferral(url,restaurantId)))))))));
+  const authUrl=(url:string)=>withProducerJob(withBank(withAccountReturn(withIndustry(withJob(withPropertyReturn(withAccommodation(withReturn(addAgency(withRestaurantReferral(url,restaurantId))))))))));
   const signInUrl = authUrl(pt?'/pt/entrar':'/en/signin');
   const signUpUrl = authUrl(pt?'/pt/registar':'/en/signup');
-  const accountUrl = withJob(addAgency(withRestaurantReferral(pt ? '/pt/conta' : '/en/account', restaurantId)))+(jobId?'#accommodation-recruitment':'');
-  const explicitDestination = bankRegistration ? (pt?'/pt/bancos/registar':'/en/banks/register') : industryRegistration ? industryRegistrationPath(language) : accommodationRegistration ? (pt ? '/pt/alojamentos/registar' : '/en/accommodation/register') : travelRegistration ? (pt ? '/pt/viagens/registar' : '/en/travelling/register') : (bankProfileReturn ?? propertyReturn ?? returnPath ?? (accountReturn||restaurantId||agencyId||jobId?accountUrl:undefined));
+  const accountUrl = withProducerJob(withJob(addAgency(withRestaurantReferral(pt ? '/pt/conta' : '/en/account', restaurantId))))+(producerJobId?'#industry-recruitment':jobId?'#accommodation-recruitment':'');
+  const explicitDestination = bankRegistration ? (pt?'/pt/bancos/registar':'/en/banks/register') : industryRegistration ? industryRegistrationPath(language) : accommodationRegistration ? (pt ? '/pt/alojamentos/registar' : '/en/accommodation/register') : travelRegistration ? (pt ? '/pt/viagens/registar' : '/en/travelling/register') : (bankProfileReturn ?? propertyReturn ?? returnPath ?? (accountReturn||restaurantId||agencyId||jobId||producerJobId?accountUrl:undefined));
   const signInDestination = explicitDestination ?? '/findme?lang='+language;
   const signUpDestination = explicitDestination ?? accountUrl;
   const { userId } = await auth();
@@ -96,6 +101,7 @@ export default async function PilotAccountPage({ language, mode, restaurantId, a
           <div className="w-full max-w-4xl self-start rounded-xl border border-[#ded8c5] p-8">
             <h1 className="text-3xl font-semibold">{pt ? 'A sua conta AngolaLab' : 'Your AngolaLab account'}</h1>
             <p className="mt-4">{pt ? 'Sessão iniciada no piloto privado.' : 'You are signed in to the private pilot.'}</p>
+            {userId&&producerJobId&&<IndustryRecruitmentInbox language={language} producerId={producerJobId}/>}
             {userId&&<MeAchaProfileSwitch userId={userId} language={language}/>}
             <Link href={'/'+language+'/aeis/investors'} className="mt-5 block rounded-xl border border-[#ded8c5] p-4 font-semibold text-emerald-800">{pt?'Conta de Investidor':'Investors Account'} →</Link>
             <Link href={(pt?'/pt/profissionais/projectos':'/en/professionals/projects')+'?collaboration=open'} className="mt-5 block rounded-xl border border-[#b18d32] bg-[#fffdf8] p-4 hover:bg-[#fbf7ed]"><span className="block font-semibold text-emerald-800">{pt?'Descobre talentos e projectos':'Discover talent and projects'} →</span><span className="mt-1 block text-sm text-[#555]">{pt?'Para empresas e instituições: emprego, investigação e colaboração.':'For businesses and institutions: employment, research and collaboration.'}</span></Link>
@@ -110,6 +116,7 @@ export default async function PilotAccountPage({ language, mode, restaurantId, a
             {userId && <FollowedBanks userId={userId} language={language}/>}
             {userId && <RecruitmentInbox language={language} restaurantId={restaurantId}/>}
             {userId && <TravelRecruitmentInbox language={language} agencyId={agencyId}/>}
+            {userId && !producerJobId&&<IndustryRecruitmentInbox language={language}/>}
             {userId && <AccommodationRecruitmentInbox language={language} propertyId={jobId}/>}
             {userId && <CustomerTravelOrders userId={userId} language={language} />}
             {userId && <OwnerTravelAgencies userId={userId} language={language} />}

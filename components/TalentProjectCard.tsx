@@ -1,3 +1,4 @@
+import {industryRecruitmentPath} from '@/lib/industry-recruitment-path';
 import Link from 'next/link';
 import AngolaLabIllustrationMark from './AngolaLabIllustrationMark';
 import type { ReactNode } from 'react';
@@ -29,7 +30,7 @@ export default function TalentProjectCard({row,language,share=false,staffPreview
  const producerSector=({agriculture:['agricultura','agriculture'],fisheries:['pescas','fisheries'],poultry:['avicultura','poultry'],livestock:['pecuaria','livestock']} as Record<string,string[]>)[row.organisation_sector??''];
  const producerHref=organisationMatch?.[1]==='producer'&&producerSector?(pt?'/pt/industria/':'/en/industry-connection/')+producerSector[pt?0:1]+'/'+organisationMatch[2]:null;
  const recruitment=organisationMatch&&row.organisation_hiring==='1'&&!staffPreview&&row.status==='published'&&row.organisation_name
-  ?organisationMatch[1]==='producer'?producerHref:(pt?'/pt/conta':'/en/account')+'?'+({restaurant:'restaurant',agency:'agency',accommodation:'accommodationJob'}[organisationMatch[1]] as string)+'='+encodeURIComponent(organisationMatch[2])+'#'+({restaurant:'recruitment',agency:'travel-recruitment',accommodation:'accommodation-recruitment'}[organisationMatch[1]] as string):null;
+  ?organisationMatch[1]==='producer'?industryRecruitmentPath(language,organisationMatch[2]):(pt?'/pt/conta':'/en/account')+'?'+({restaurant:'restaurant',agency:'agency',accommodation:'accommodationJob'}[organisationMatch[1]] as string)+'='+encodeURIComponent(organisationMatch[2])+'#'+({restaurant:'recruitment',agency:'travel-recruitment',accommodation:'accommodation-recruitment'}[organisationMatch[1]] as string):null;
  const organisationBadge=!staffPreview&&row.status==='published'&&row.organisation_name?<div className="mt-2 text-xs"><p className="text-sm font-semibold text-emerald-800">{pt?'Organização: ':'Organisation: '}{producerHref?<Link href={producerHref} className="text-emerald-800 underline">{row.organisation_name}</Link>:row.organisation_name}</p>{recruitment&&<p className="mt-1 font-semibold text-emerald-800">{pt?'VAGAS DE EMPREGO DISPONÍVEIS':'JOB OPPORTUNITIES AVAILABLE'} <span aria-hidden="true">|</span> <Link href={recruitment} className="text-[#76570f] underline">{pt?'Pergunta sobre vagas':'Ask about vacancies'}</Link></p>}</div>:null;
  const workBadge=workAvailable?<p className="text-xs font-semibold leading-4 text-emerald-800">{talentWorkAvailabilityLabel[language]}</p>:null;
  if(compact){

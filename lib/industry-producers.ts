@@ -64,7 +64,7 @@ export async function publicProducers(sector: string) {
 export async function publicProducer(sector: string, id: string) {
   if (!producerId(id)) return null;
   await prepareIndustryProducers();
-  return sqlRows(await executePrivateSql("SELECT "+publicFields+", CASE WHEN verified_at IS NOT NULL THEN address ELSE NULL END AS address, CASE WHEN verified_at IS NOT NULL THEN phone ELSE NULL END AS phone FROM industry_producers WHERE id=? AND sector=? AND status='basic' LIMIT 1", [id,sector]))[0] ?? null;
+  return sqlRows(await executePrivateSql("SELECT "+publicFields+", CASE WHEN "+industryHiringSql('industry_producers')+" THEN '1' ELSE '0' END AS hiring, CASE WHEN verified_at IS NOT NULL THEN address ELSE NULL END AS address, CASE WHEN verified_at IS NOT NULL THEN phone ELSE NULL END AS phone FROM industry_producers WHERE id=? AND sector=? AND status='basic' LIMIT 1", [id,sector]))[0] ?? null;
 }
 export async function ownerProducers(userId: string) {
   await prepareIndustryProducers();

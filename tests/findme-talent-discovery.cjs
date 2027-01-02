@@ -10,8 +10,8 @@ function load(file,mocks={}){
 }
 const fields=load('lib/talent-project-fields.ts');
 const Link=({children,...props})=>React.createElement('a',props,children);
-const Card=load('components/TalentProjectCard.tsx',{'next/link':Link,'./AngolaLabIllustrationMark':()=>React.createElement('span',null,'AngolaLab IA'),'@/lib/talent-project-fields':fields}).default;
-const Discovery=load('components/FindMeTalentDiscovery.tsx',{'next/link':Link,'./TalentProjectCard':Card,'@/lib/talent-project-fields':fields}).default;
+const Card=load('components/TalentProjectCard.tsx',{'next/link':Link,'./AngolaLabIllustrationMark':()=>React.createElement('span',null,'AngolaLab IA'),'@/lib/talent-project-fields':fields,'@/lib/industry-recruitment-path':load('lib/industry-recruitment-path.ts')}).default;
+const Discovery=load('components/FindMeTalentDiscovery.tsx',{'next/link':Link,'./TalentProjectCard':Card,'@/lib/talent-project-fields':fields,'@/lib/industry-recruitment-path':load('lib/industry-recruitment-path.ts')}).default;
 const id=n=>'00000000-0000-0000-0000-'+String(n).padStart(12,'0');
 const row=(n,overrides={})=>({id:id(n),title:'Projecto '+n,description:'Descrição',author_name:'Autor '+n,source_language:'pt',kind:'project',stage:'ongoing',collaboration:'general',status:'published',image_source:'angolalab-ai',...overrides});
 const render=(props)=>renderToStaticMarkup(React.createElement(Discovery,{language:'pt',page:1,rows:[],...props}));
