@@ -1,3 +1,6 @@
+import {accountView,meachaAccountPath} from '@/lib/meacha-account-paths';
+import {readMeAchaProfile} from '@/lib/meacha-identity';
+import {activePublicProfilePath} from '@/lib/meacha-profile-destination';
 import IndustryRecruitmentInbox from './IndustryRecruitmentInbox';
 import {industryRecruitmentReferral} from '@/lib/industry-recruitment-path';
 import AccommodationRecruitmentInbox from './AccommodationRecruitmentInbox';
@@ -36,14 +39,17 @@ type Props = {
   findmeReturn?: string | string[];
   accommodationJob?: string | string[];
   producerJob?: string | string[];
+  view?: string | string[];
   accommodationReturn?: string | string[];
   mode: 'sign-in' | 'sign-up' | 'account';
 };
 
-export default async function PilotAccountPage({ language, mode, restaurantId, agencyId, travelRegistration, accommodationRegistration, industryRegistration, bankRegistration, bankReturn, accountReturn, findmeReturn, accommodationReturn, accommodationJob, producerJob }: Props) {
+export default async function PilotAccountPage({ language, mode, restaurantId, agencyId, travelRegistration, accommodationRegistration, industryRegistration, bankRegistration, bankReturn, accountReturn, findmeReturn, accommodationReturn, accommodationJob, producerJob,view }: Props) {
   if (!accountsConfigured()) return <AccountUnavailable language={language} />;
 
   const pt = language === 'pt';
+  const selectedView=accountView(view);
+  const withView=(url:string)=>selectedView?url+(url.includes('?')?'&':'?')+'view='+selectedView:url;
   const addAgency=(url:string)=>agencyId?url+(url.includes('?')?'&':'?')+'agency='+encodeURIComponent(agencyId):url;
   const raw = typeof findmeReturn === 'string' ? findmeReturn : '';
   const safeQuery = new URLSearchParams(raw);
@@ -65,17 +71,37 @@ export default async function PilotAccountPage({ language, mode, restaurantId, a
   const bankId=typeof bankReturn==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(bankReturn)?bankReturn:undefined;
   const bankProfileReturn=bankId?(pt?'/pt/bancos/':'/en/banks/')+bankId:undefined;
   const withBank=(url:string)=>bankRegistration?url+(url.includes('?')?'&':'?')+'bankRegistration=1':bankId?url+(url.includes('?')?'&':'?')+'bankReturn='+encodeURIComponent(bankId):url;
-  const authUrl=(url:string)=>withProducerJob(withBank(withAccountReturn(withIndustry(withJob(withPropertyReturn(withAccommodation(withReturn(addAgency(withRestaurantReferral(url,restaurantId))))))))));
+  const authUrl=(url:string)=>withView(withProducerJob(withBank(withAccountReturn(withIndustry(withJob(withPropertyReturn(withAccommodation(withReturn(addAgency(withRestaurantReferral(url,restaurantId)))))))))));
   const signInUrl = authUrl(pt?'/pt/entrar':'/en/signin');
   const signUpUrl = authUrl(pt?'/pt/registar':'/en/signup');
-  const accountUrl = withProducerJob(withJob(addAgency(withRestaurantReferral(pt ? '/pt/conta' : '/en/account', restaurantId))))+(producerJobId?'#industry-recruitment':jobId?'#accommodation-recruitment':'');
-  const explicitDestination = bankRegistration ? (pt?'/pt/bancos/registar':'/en/banks/register') : industryRegistration ? industryRegistrationPath(language) : accommodationRegistration ? (pt ? '/pt/alojamentos/registar' : '/en/accommodation/register') : travelRegistration ? (pt ? '/pt/viagens/registar' : '/en/travelling/register') : (bankProfileReturn ?? propertyReturn ?? returnPath ?? (accountReturn||restaurantId||agencyId||jobId||producerJobId?accountUrl:undefined));
+  const accountUrl = withView(withProducerJob(withJob(addAgency(withRestaurantReferral(pt ? '/pt/conta' : '/en/account', restaurantId)))))+(producerJobId?'#industry-recruitment':jobId?'#accommodation-recruitment':'');
+  const explicitDestination = bankRegistration ? (pt?'/pt/bancos/registar':'/en/banks/register') : industryRegistration ? industryRegistrationPath(language) : accommodationRegistration ? (pt ? '/pt/alojamentos/registar' : '/en/accommodation/register') : travelRegistration ? (pt ? '/pt/viagens/registar' : '/en/travelling/register') : (bankProfileReturn ?? propertyReturn ?? returnPath ?? (accountReturn||restaurantId||agencyId||jobId||producerJobId||selectedView?accountUrl:undefined));
   const signInDestination = explicitDestination ?? '/findme?lang='+language;
   const signUpDestination = explicitDestination ?? accountUrl;
   const { userId } = await auth();
 
   if (mode === 'account' && !userId) redirect(signInUrl+(signInUrl.includes('?')?'&':'?')+'accountReturn=1');
   if (mode !== 'account' && userId) redirect(mode==='sign-up'?signUpDestination:signInDestination);
+
+  if(mode==='account'&&userId&&selectedView){
+    const profile=selectedView==='profile'?await readMeAchaProfile(userId):null;
+    if(profile){
+      const destination=await activePublicProfilePath(userId,profile.activeKey,profile.businesses,language);
+      if(destination)redirect(destination);
+    }
+    return <main className="mx-auto max-w-3xl px-5 py-10 text-[#242424]">
+      <nav className="mb-5 flex flex-wrap gap-4 text-sm font-semibold text-emerald-800"><Link href={'/findme?lang='+language}>{pt?'← Voltar ao MeAcha':'← Back to FindMe'}</Link><Link href={meachaAccountPath(language)}>{pt?'Gerir a minha conta':'Manage my account'}</Link></nav>
+      {selectedView==='switch'?<><MeAchaProfileSwitch userId={userId} language={language}/><Link href={meachaAccountPath(language,'profile')} className="mt-4 inline-block font-semibold text-emerald-800 underline">{pt?'O meu perfil':'My profile'} →</Link><Link href={'/findme?lang='+language} className="mt-4 block font-semibold text-emerald-800 underline">{pt?'Continuar para o MeAcha':'Continue to FindMe'} →</Link></>:<>
+        <h1 className="text-3xl font-semibold">{pt?'O meu perfil':'My profile'}</h1>
+        <div className="mt-5 flex items-center gap-3 rounded-xl border border-[#ded8c5] bg-white p-4">
+          {profile?.identity.photo&&<img src={profile.identity.photo} alt="" className={'size-14 shrink-0 rounded-full bg-white '+(profile.identity.business?'object-contain':'object-cover')}/>}
+          <div><p className="font-semibold">{profile?.identity.name||(pt?'Perfil pessoal':'Personal profile')}</p><p className="text-sm text-[#555]">{profile?.identity.business?(pt?'Perfil empresarial':'Business profile'):(pt?'Perfil pessoal':'Personal profile')}</p></div>
+        </div>
+        {profile?.identity.business?<p className="mt-4 text-sm">{pt?'O perfil público não está disponível. Pode gerir a publicação em Gerir a minha conta.':'The public profile is not available. You can manage publication in Manage my account.'}</p>:<AccountProfessionalProfile userId={userId} language={language} expanded/>}
+        <Link href={meachaAccountPath(language,'switch')} className="mt-5 inline-block font-semibold text-emerald-800 underline">{pt?'Alternar perfil':'Switch profile'} →</Link>
+      </>}
+    </main>;
+  }
 
   return (
     <ClerkProvider localization={pt ? ptPT : enGB} signInUrl={signInUrl} signUpUrl={signUpUrl}
@@ -102,7 +128,7 @@ export default async function PilotAccountPage({ language, mode, restaurantId, a
             <h1 className="text-3xl font-semibold">{pt ? 'A sua conta AngolaLab' : 'Your AngolaLab account'}</h1>
             <p className="mt-4">{pt ? 'Sessão iniciada no piloto privado.' : 'You are signed in to the private pilot.'}</p>
             {userId&&producerJobId&&<IndustryRecruitmentInbox language={language} producerId={producerJobId}/>}
-            {userId&&<MeAchaProfileSwitch userId={userId} language={language}/>}
+            {userId&&<Link href={meachaAccountPath(language,'switch')} className="mt-5 block rounded-xl border border-[#ded8c5] p-4 font-semibold text-emerald-800">{pt?'Alternar perfil':'Switch profile'} →</Link>}
             <Link href={'/'+language+'/aeis/investors'} className="mt-5 block rounded-xl border border-[#ded8c5] p-4 font-semibold text-emerald-800">{pt?'Conta de Investidor':'Investors Account'} →</Link>
             <Link href={(pt?'/pt/profissionais/projectos':'/en/professionals/projects')+'?collaboration=open'} className="mt-5 block rounded-xl border border-[#b18d32] bg-[#fffdf8] p-4 hover:bg-[#fbf7ed]"><span className="block font-semibold text-emerald-800">{pt?'Descobre talentos e projectos':'Discover talent and projects'} →</span><span className="mt-1 block text-sm text-[#555]">{pt?'Para empresas e instituições: emprego, investigação e colaboração.':'For businesses and institutions: employment, research and collaboration.'}</span></Link>
             <Link href={pt?'/pt/ia/galeria':'/en/ai/gallery'} className="mt-4 block rounded-xl border border-[#b18d32] bg-white p-4 font-semibold text-emerald-800">{pt?'IA Galeria da AngolaLab':'AngolaLab AI Gallery'} →</Link>

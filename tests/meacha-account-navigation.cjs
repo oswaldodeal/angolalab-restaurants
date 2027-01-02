@@ -1,0 +1,22 @@
+const assert=require('node:assert/strict'),{test}=require('node:test'),fs=require('node:fs'),ts=require('typescript');
+function load(file,mocks={}){const code=ts.transpileModule(fs.readFileSync(require('node:path').resolve(__dirname,'..',file),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX,esModuleInterop:true}}).outputText;const m={exports:{}};new Function('module','exports','require',code)(m,m.exports,n=>Object.hasOwn(mocks,n)?mocks[n]:require(n));return m.exports;}
+const paths=load('lib/meacha-account-paths.ts');
+test('all four networks share three distinct account destinations; only recognised views survive sign-in',()=>{
+ for(const lang of ['pt','en']){const root=lang==='pt'?'/pt/conta':'/en/account';assert.equal(paths.meachaAccountPath(lang),root);assert.equal(paths.meachaAccountPath(lang,'profile'),root+'?view=profile');assert.equal(paths.meachaAccountPath(lang,'switch'),root+'?view=switch');}
+ for(const v of ['https://example.com','manage',['switch'],null])assert.equal(paths.accountView(v),undefined);
+ const shell=fs.readFileSync('components/MeAchaNetworkShell.tsx','utf8');assert.match(shell,/const profile=\[profilePath/);assert.match(shell,/href=\{profilePath\}.*O meu perfil/);assert.match(shell,/href=\{accountPath\}.*Gerir a minha conta/);assert.match(shell,/href=\{meachaAccountPath\(language,'switch'\)\}/);
+ const account=fs.readFileSync('components/PilotAccountPage.tsx','utf8');assert.match(account,/const authUrl=.*withView/);assert.match(account,/const accountUrl = withView/);assert.match(account,/if\(destination\)redirect\(destination\)/);assert.match(account,/selectedView==='switch'\?<>/);assert.match(account,/AccountProfessionalProfile userId=\{userId\} language=\{language\} expanded/);
+ for(const route of ['pt/conta','pt/entrar','pt/registar','en/account','en/signin','en/signup'])assert.match(fs.readFileSync('app/'+route+'/page.tsx','utf8'),/view=\{\(await searchParams\).view\}/);
+});
+test('active business public routes use only owned choices, respect publication, and resolve producer sector',async()=>{
+ const id='a1234567-1234-1234-1234-123456789abc',pid='a1234567-1234-1234-1234-123456789abd';
+ let published=true,personalPost=true,directory=false,personalBusiness=false;
+ const ready=async()=>{},publicRecord=async()=>published?{id}:null;
+ const resolver=load('lib/meacha-profile-destination.ts',{'server-only':{},'@/lib/turso':{sqlRows:x=>x,executePrivateSql:async(sql,args)=>{assert.ok(args.includes('owner'));if(sql.includes('industry_producers'))return [{sector:'agriculture'}];if(sql.includes('fpp_posts'))return personalPost?[{id:pid}]:[];return directory?[{id:pid}]:[];}},'@/lib/fpp-community':{prepareFppCommunity:ready,prepareDirectoryLinks:ready,getFppVisitorProfile:async()=>published?{businessId:personalBusiness?id:undefined}:null},'@/lib/fpp-visitor-storage':{prepareVisitorSettings:ready},'@/lib/restaurant-data':{getPublishedRestaurant:publicRecord},'@/lib/travel-agencies':{publicTravelAgency:publicRecord},'@/lib/accommodations':{publicAccommodation:publicRecord},'@/lib/bank-institutions-v1':{publishedBank:publicRecord},'@/lib/industry-producers':{publicProducer:publicRecord},'@/lib/industry-sectors':load('lib/industry-sectors.ts')});
+ const kinds=[['restaurant','/pt/restaurantes/','/en/restaurants/'],['travel','/pt/viagens/','/en/travelling/'],['accommodation','/pt/alojamentos/','/en/accommodation/'],['bank','/pt/bancos/','/en/banks/'],['industry','/pt/industria/agricultura/','/en/industry-connection/agriculture/']];
+ for(const [kind,pt,en] of kinds){const key=kind+':'+id,owned=[{id,key,kind,name:'Test'}];assert.equal(await resolver.activePublicProfilePath('owner',key,owned,'pt'),pt+id);assert.equal(await resolver.activePublicProfilePath('owner',key,owned,'en'),en+id);assert.equal(await resolver.activePublicProfilePath('owner',key,[],'pt'),null);published=false;assert.equal(await resolver.activePublicProfilePath('owner',key,owned,'pt'),null);published=true;}
+ assert.equal(await resolver.activePublicProfilePath('owner','personal',[],'pt'),'/pt/profissionais/perfil/'+pid);
+ personalPost=false;assert.equal(await resolver.activePublicProfilePath('owner','personal',[],'pt'),null);
+ directory=true;assert.equal(await resolver.activePublicProfilePath('owner','personal',[],'en'),'/en/professionals/profile/'+pid);
+ personalBusiness=true;assert.equal(await resolver.activePublicProfilePath('owner','personal',[],'pt'),null);
+});

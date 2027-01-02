@@ -1,3 +1,4 @@
+import {meachaAccountPath} from '@/lib/meacha-account-paths';
 import Link from 'next/link';
 import {ClerkProvider,SignOutButton} from '@clerk/nextjs';
 import {enGB,ptPT} from '@clerk/localizations';
@@ -15,8 +16,9 @@ export function MeAchaNetworks({language,active}:{language:'pt'|'en';active:MeAc
 }
 export function MeAchaAccountPanel({language,identity,group,followingHref}:{language:'pt'|'en';identity:MeAchaIdentity;group:MeAchaGroup;followingHref?:string}){
  const pt=language==='pt', identityName=identity.name,identityPhoto=identity.photo,identityIsBusiness=identity.business;
- const accountPath=pt?'/pt/conta':'/en/account';
- const profile=[accountPath,pt?'O meu perfil':'My profile'];
+ const accountPath=meachaAccountPath(language);
+ const profilePath=meachaAccountPath(language,'profile');
+ const profile=[profilePath,pt?'O meu perfil':'My profile'];
  const community=[pt?'/pt/profissionais':'/en/professionals',pt?'A minha comunidade':'My community'];
  const producers=['/findme?'+new URLSearchParams({lang:language,category:'industry',following:'1'})+'#findme-results',pt?'Todos os produtos dos produtores que sigo':'All products from producers I follow'];
  const links=group==='community'?[profile,[pt?'/pt/profissionais/diretorio':'/en/professionals/directory',pt?'Diretório de pessoas':'People directory'],[(pt?'/pt/profissionais':'/en/professionals')+'#community-following',pt?'Pessoas e negócios que sigo':'People and businesses I follow'],['#community-posts',pt?'Publicações':'Posts']]:group==='talent'?[profile,[talentPath(language)+'?view=mine',pt?'Os meus projectos':'My projects'],[pt?'/pt/conta/colaboracoes':'/en/account/collaborations',pt?'Pedidos de colaboração':'Collaboration requests'],community]:group==='industry'?[profile,producers,[industryPath(language),pt?'Explorar sectores e produtores':'Explore sectors and producers'],community]:[profile,[followingHref||'/findme?lang='+language+'&following=1',pt?'Negócios que sigo':'Businesses I follow'],producers,['/findme?lang='+language+'&category=banking',pt?'Bancos que sigo':'Banks I follow'],community];
@@ -28,9 +30,9 @@ export function MeAchaAccountPanel({language,identity,group,followingHref}:{lang
             <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="size-5 shrink-0 text-[#76570f] transition-transform group-open/account:rotate-180"><path d="m6 9 6 6 6-6"/></svg>
           </summary>
           <div className="mt-3 grid max-w-sm gap-1 rounded-lg border border-[#ded8c5] bg-[#fffdf8] p-2">
-            <Link href={pt?'/pt/conta':'/en/account'} className="rounded-md px-3 py-2 text-sm font-semibold hover:bg-[#f2eee3]">{pt?'O meu perfil':'My profile'}</Link>
-            <Link href={pt?'/pt/conta':'/en/account'} className="rounded-md px-3 py-2 text-sm font-semibold hover:bg-[#f2eee3]">{pt?'Gerir a minha conta':'Manage my account'}</Link>
-            <Link href={(pt?'/pt/conta':'/en/account')+'#active-profile'} className="rounded-md px-3 py-2 text-sm font-semibold text-emerald-800 hover:bg-[#f2eee3]">{pt?'Alternar perfil':'Switch profile'}</Link>
+            <Link href={profilePath} className="rounded-md px-3 py-2 text-sm font-semibold hover:bg-[#f2eee3]">{pt?'O meu perfil':'My profile'}</Link>
+            <Link href={accountPath} className="rounded-md px-3 py-2 text-sm font-semibold hover:bg-[#f2eee3]">{pt?'Gerir a minha conta':'Manage my account'}</Link>
+            <Link href={meachaAccountPath(language,'switch')} className="rounded-md px-3 py-2 text-sm font-semibold text-emerald-800 hover:bg-[#f2eee3]">{pt?'Alternar perfil':'Switch profile'}</Link>
             <ClerkProvider localization={pt ? ptPT : enGB}><SignOutButton redirectUrl={'/findme?lang='+language}><button type="button" className="flex items-center gap-2 rounded-md border-t border-[#ded8c5] px-3 py-2 text-left text-sm font-semibold text-[#9b3030] hover:bg-[#fff0ed]"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="size-5"><path d="M10 17l5-5-5-5M15 12H3M14 3h6a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1h-6"/></svg>{pt?'Terminar sessão':'Sign out'}</button></SignOutButton></ClerkProvider>
           </div>
           </details>

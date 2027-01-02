@@ -7,7 +7,7 @@ import { isPilotContactBlocked, verifiedContactKeys } from '@/lib/pilot-access-b
 import ProfessionalProfileForm from './ProfessionalProfileForm';
 import { getProfessionalProfile } from '@/lib/professional-profile';
 
-export default async function AccountProfessionalProfile({ userId, language }: { userId: string; language: 'en' | 'pt' }) {
+export default async function AccountProfessionalProfile({ userId, language, expanded=false }: { userId: string; expanded?:boolean; language: 'en' | 'pt' }) {
   const pt = language === 'pt';
   const profile = await getProfessionalProfile(userId).catch(() => undefined);
   const settings = profile ? await getFppVisitorSettings(userId).catch(() => null) : null;
@@ -22,7 +22,7 @@ export default async function AccountProfessionalProfile({ userId, language }: {
       <h2 id="account-community-heading" className="text-xl font-semibold">
         {pt ? 'Comunidade da AngolaLab' : 'AngolaLab Community'}
       </h2>
-      <details className="mt-3 rounded-xl border border-[#ded8c5] bg-[#fffdf8] p-4 sm:p-6">
+      <details open={expanded||undefined} className="mt-3 rounded-xl border border-[#ded8c5] bg-[#fffdf8] p-4 sm:p-6">
         <summary className="cursor-pointer font-semibold text-emerald-800">
           {pt ? 'O meu perfil profissional gratuito' : 'My Free Professional Profile'}
         </summary>
