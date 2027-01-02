@@ -78,7 +78,7 @@ export async function publicProductGroups(sector:string,query:string,region:stri
 export async function publicRegionalProducts(sector:string,product:string,province:string,page:number,listing='') {
   await prepareIndustryProducts();
   const today=new Date().toISOString().slice(0,10);
-  return sqlRows(await executePrivateSql(`SELECT ${fields},${hiringField},p.name AS producer_name,p.province,p.municipality,p.address AS public_address,p.phone AS public_phone,
+  return sqlRows(await executePrivateSql(`SELECT ${fields},${hiringField},p.name AS producer_name,p.sector,p.province,p.municipality,p.address AS public_address,p.phone AS public_phone,
     CASE WHEN EXISTS (SELECT 1 FROM industry_producer_pro pr WHERE pr.producer_id=p.id AND pr.producer_verified_at=p.verified_at AND pr.status='active') THEN '1' ELSE '0' END AS pro_active,
     CASE WHEN ph.status='approved' THEN ph.photo_id END AS photo_id,CASE WHEN ph.status='approved' THEN ph.illustration_id END AS photo_illustration_id
     FROM industry_products i JOIN industry_producers p ON p.id=i.producer_id

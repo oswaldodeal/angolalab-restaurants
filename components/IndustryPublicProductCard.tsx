@@ -1,3 +1,4 @@
+import IndustryProducerIdentity from '@/components/IndustryProducerIdentity';
 import type { ProductRow } from '@/lib/industry-products';
 import type { IndustryLanguage } from '@/lib/industry-sectors';
 import { industryProductName } from '@/lib/industry-product-labels';
@@ -6,8 +7,8 @@ import IndustryProductDetails from '@/components/IndustryProductDetails';
 
 export default function IndustryPublicProductCard({row,language}:{row:ProductRow;language:IndustryLanguage}){
  const pt=language==='pt',name=industryProductName(row.name,language);
- return <article id={row.id??undefined} className="scroll-mt-24 overflow-hidden rounded-xl border border-[#ded8c5] bg-white">
-  {row.photo_id&&<IndustryProductImage src={'/api/industry/product-photo/'+row.photo_id} name={name} language={language} illustration={Boolean(row.photo_illustration_id)}/>}
+ return <article id={row.id??undefined} className="relative scroll-mt-24 overflow-hidden rounded-xl border border-[#ded8c5] bg-white">
+  {row.photo_id&&<><IndustryProducerIdentity name={row.producer_name} producerId={row.producer_id} sector={row.sector} language={language} overlay/><IndustryProductImage src={'/api/industry/product-photo/'+row.photo_id} name={name} language={language} illustration={Boolean(row.photo_illustration_id)}/></>}
   <div className="p-5 sm:p-6">
    <h3 className="text-xl font-semibold">{name}</h3>
    <p className="mt-1 text-sm font-semibold text-emerald-800">{pt?'Produto Verificado':'Verified product'}</p>
@@ -15,7 +16,7 @@ export default function IndustryPublicProductCard({row,language}:{row:ProductRow
    <div className="mt-4 border-t border-[#ded8c5] pt-4 text-sm">
     <p className="font-semibold text-emerald-800">{row.pro_active==='1'?(pt?'Produtor Pro Verificado':'Pro Verified producer'):(pt?'Produtor Verificado':'Verified producer')}</p>
     <p className="mt-3 text-xs font-semibold text-[#555]">{pt?'Nome do produtor, fazenda ou empresa':'Producer, farm or business name'}</p>
-    <p className="mt-1 font-semibold">{row.producer_name}</p>
+    <p className="mt-1"><IndustryProducerIdentity name={row.producer_name} producerId={row.producer_id} sector={row.sector} language={language}/></p>
     <p className="mt-1">{[row.public_address,row.municipality,row.province,'Angola'].filter(Boolean).join(', ')}</p>
     {row.public_phone&&<p className="mt-2"><span className="font-semibold">{pt?'Telefone comercial':'Business phone'}: </span><a href={'tel:'+row.public_phone.replace(/[^+0-9]/g,'')} className="font-semibold text-emerald-800 underline">{row.public_phone}</a></p>}
     {row.pro_active==='1'&&row.hiring==='1'&&<div className="mt-4 rounded-lg border border-[#b18d32] bg-[#fffaf0] p-3">
